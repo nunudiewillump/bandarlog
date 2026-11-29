@@ -71,7 +71,7 @@ function canopy(landing = false) {
 function shell(title: string, path: string, body: string, appUrl: string, description: string) {
   const origin = esc(appUrl);
   const landing = path === '/';
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#103b2d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bandarlog"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="description" content="${esc(description)}"><link rel="canonical" href="${origin}${path}"><link rel="icon" href="/icon.svg"><link rel="preload" href="/public-fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/public-fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/typography.css"><link rel="stylesheet" href="/public-site.css"><title>${esc(title)} · Bandarlog</title></head><body class="public-site${landing ? ' public-landing' : ''}"><a class="public-skip" href="#contenido">Saltar al contenido</a><header class="public-header">${canopy(landing)}<nav aria-label="Principal"><a class="public-brand" href="/"><img src="/brand-mark.webp" alt="" width="36" height="36">Bandarlog</a><a class="public-enter" href="/entrar">Entrar ${icon(ArrowRight)}</a></nav></header>${body}<script src="/landing-motion.js" defer></script><footer class="public-footer"><a class="public-brand" href="/"><img src="/brand-mark.webp" alt="" width="26" height="26">Bandarlog</a><nav aria-label="Información pública"><a href="/presentacion">Sobre Bandarlog</a><a href="/privacidad">Privacidad</a><a href="/condiciones">Condiciones de uso</a><a href="/crear-grupo">Solicitar un grupo</a><a href="/privacidad#contacto">Contacto</a></nav></footer></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#103b2d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bandarlog"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="description" content="${esc(description)}"><link rel="canonical" href="${origin}${path}"><link rel="icon" href="/icon.svg"><link rel="preload" href="/public-fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/public-fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/typography.css"><link rel="stylesheet" href="/public-site.css"><title>${esc(title)} · Bandarlog</title></head><body class="public-site${landing ? ' public-landing' : ''}"><a class="public-skip" href="#contenido">Saltar al contenido</a><header class="public-header">${canopy(landing)}<nav aria-label="Principal"><a class="public-brand" href="/"><img src="/brand-mark.webp" alt="" width="36" height="36">Bandarlog</a><a class="public-enter" href="/entrar">Iniciar sesión ${icon(ArrowRight)}</a></nav></header>${body}<script src="/landing-motion.js" defer></script><footer class="public-footer"><a class="public-brand" href="/"><img src="/brand-mark.webp" alt="" width="26" height="26">Bandarlog</a><nav aria-label="Información pública"><a href="/presentacion">Sobre Bandarlog</a><a href="/privacidad">Privacidad</a><a href="/condiciones">Condiciones de uso</a><a href="/crear-grupo">Solicitar un grupo</a><a href="/privacidad#contacto">Contacto</a></nav></footer></body></html>`;
 }
 const introduction = `Bandarlog es una aplicación de coordinación para grupos y equipos. Reúne proyectos, comisiones y tareas para que cada persona sepa qué tiene que hacer y el equipo pueda seguir su avance.`;
 function home() {
@@ -123,8 +123,33 @@ export function renderApprovalPage(
   );
 }
 export function renderPublicForm(path: string, appUrl: string, message = '', token = '') {
-  let title = 'Entrar a tu grupo',
-    content = `<p>Introduce el ID privado que te ha facilitado tu grupo. Cada persona entra después con su correo autorizado.</p><form class="public-form" method="get" action="/entrar"><label>ID de grupo<input name="id" required pattern="[a-f0-9]{32}" autocomplete="off" spellcheck="false"></label><button class="public-primary">Continuar ${icon(ArrowRight)}</button></form><p><a href="/crear-grupo">Solicitar un grupo</a></p>`;
+  let title = 'Iniciar sesión';
+  let content = `<div data-group-entry>
+    <form class="public-form public-login" method="post" action="/api/entry/code/request" data-email-form>
+      <label>Tu correo<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="tucorreo@ejemplo.com"></label>
+      <button class="public-primary">Enviar código ${icon(ArrowRight)}</button>
+      <a class="public-secondary public-google-entry" href="/api/entry/google/start" data-google hidden>Continuar con Google</a>
+    </form>
+    <form class="public-form public-login" method="post" action="/api/entry/code/verify" data-code-form hidden>
+      <p data-code-address></p>
+      <label>Código de seis cifras<input name="code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000"></label>
+      <button class="public-primary">Iniciar sesión ${icon(ArrowRight)}</button>
+      <div class="public-entry-actions"><button type="button" data-change-email>Cambiar correo</button><button type="button" data-resend>Reenviar código</button></div>
+    </form>
+    <p class="public-entry-error" role="alert" data-entry-error></p>
+    <p>¿Quieres crear un grupo? <a href="/crear-grupo">Solicitar un grupo</a></p>
+    <noscript>Activa JavaScript para iniciar sesión.</noscript>
+  </div><script src="/group-entry.js" defer></script>`;
+  if (path === '/tus-grupos') {
+    title = 'Tus grupos';
+    content = `<div data-group-picker><p>Elige el grupo al que quieres entrar.</p>
+      <p role="status" data-groups-status>Cargando tus grupos…</p>
+      <ul class="public-group-list" data-groups></ul>
+      <p class="public-entry-error" role="alert" data-entry-error></p>
+      <a href="/entrar">Volver a iniciar sesión</a>
+      <noscript>Activa JavaScript para ver tus grupos.</noscript>
+    </div><script src="/group-entry.js" defer></script>`;
+  }
   if (path === '/crear-grupo') {
     title = 'Solicitar un grupo';
     content = `<p>El acceso es gratuito y requiere aprobación del responsable. Si se autoriza tu solicitud, recibirás un enlace para confirmar tu correo y activar el grupo.</p><form class="public-form" action="/crear-grupo" method="post"><label>Nombre del grupo<input name="groupName" required minlength="2" maxlength="100" autocomplete="organization"></label><label>Tu nombre<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label><label>Tu correo<input name="email" type="email" required autocomplete="email"></label><fieldset class="public-colors"><legend>Colores de la pañoleta</legend><label>Primer color<input name="colorPrimary" type="color" value="#d75a9e"></label><label>Segundo color<input name="colorSecondary" type="color" value="#7b3d93"></label></fieldset><label class="public-check"><input type="checkbox" name="terms" value="accepted" required><span>Acepto las <a href="/condiciones">condiciones de uso</a> y he leído la <a href="/privacidad">política de privacidad</a>.</span></label><button class="public-primary">Enviar solicitud ${icon(ArrowRight)}</button><p class="public-access-note">No se crea ninguna cuenta hasta recibir aprobación. No se solicita tarjeta.</p></form>`;
@@ -140,7 +165,7 @@ export function renderPublicForm(path: string, appUrl: string, message = '', tok
   return shell(
     title,
     path,
-    `<main id="contenido" class="public-reading"><a class="public-back" href="/presentacion">← Sobre Bandarlog</a><h1>${title}</h1>${message ? `<p class="public-message" role="status">${esc(message)}</p>` : ''}${content}</main>`,
+    `<main id="contenido" class="public-reading">${path === '/entrar' || path === '/tus-grupos' ? '' : '<a class="public-back" href="/presentacion">← Sobre Bandarlog</a>'}<h1>${title}</h1>${message ? `<p class="public-message" role="status">${esc(message)}</p>` : ''}${content}</main>`,
     appUrl,
     title,
   );
@@ -178,6 +203,9 @@ export function renderPublicPage(path: (typeof publicPaths)[number], appUrl: str
 }
 export function publicSite(appUrl: string) {
   const router = express.Router();
+  router.get('/group-entry.js', (_q, r) =>
+    r.sendFile('public/group-entry.js', { root: process.cwd() }),
+  );
   router.get('/auth-link.js', (_q, r) =>
     r.set('Cache-Control', 'no-store').sendFile('public/auth-link.js', { root: process.cwd() }),
   );
@@ -186,11 +214,13 @@ export function publicSite(appUrl: string) {
     r.set('Referrer-Policy', 'origin');
     next();
   });
-  for (const path of ['/crear-grupo', '/entrar', '/suscripcion-demo'])
+  for (const path of ['/crear-grupo', '/entrar', '/tus-grupos', '/suscripcion-demo'])
     router.get(path, (q, r) => {
       if (path === '/entrar' && typeof q.query.id === 'string' && /^[a-f0-9]{32}$/.test(q.query.id))
         return r.redirect(303, '/g/' + q.query.id + '/');
-      if (path === '/suscripcion-demo') r.set('X-Robots-Tag', 'noindex');
+      if (path !== '/crear-grupo') r.set('X-Robots-Tag', 'noindex');
+      if (path === '/entrar' || path === '/tus-grupos')
+        r.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
       r.type('html').send(renderPublicForm(path, appUrl));
     });
   router.get('/public-site.css', (_q, r) =>

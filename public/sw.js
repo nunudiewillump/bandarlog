@@ -86,6 +86,7 @@ self.addEventListener('fetch', (e) => {
       '/platform.html',
       '/aprobar-grupo',
       '/entrar',
+      '/tus-grupos',
       '/suscripcion-demo',
     ].includes(url.pathname) ||
     e.request.method !== 'GET'
