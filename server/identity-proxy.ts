@@ -12,6 +12,7 @@ export function identityPath(path: string) {
     /^(?:\/g\/[a-f0-9]{32})?\/api\/auth\/(?:request|verify|config|code\/(?:request|verify)|google\/(?:start|callback|return|resume))$/.test(
       path,
     ) ||
+    /^\/api\/entry\/(?:config|code\/(?:request|verify)|google\/start|groups|choose)$/.test(path) ||
     [
       '/crear-grupo',
       '/aprobar-grupo',

@@ -26,6 +26,10 @@ La identidad administrativa de migración necesita propiedad de los objetos y pe
 
 ### Grupo inicial y enlaces antiguos
 
+La portada enlaza a `/entrar`. Tras verificar el correo con un código o con Google, el acceso general abre el único grupo disponible o muestra `/tus-grupos` si hay varios. El selector recibe un permiso temporal de un solo uso y la sesión solo se crea para el grupo elegido. Las personas con una invitación pendiente pueden seguir aceptándola desde su enlace. La creación de grupos mantiene su solicitud, revisión y confirmación.
+
+La migración 0059 debe aplicarse antes de actualizar Identidad. Publicar Identidad y HTTP con el mismo commit para que la portada, el proxy y la emisión de sesiones estén disponibles de forma coordinada.
+
 `/acceso` redirige ahora a `/g/ID/` también para el grupo inicial, conservando los parámetros de los enlaces enviados. La sesión existente sigue siendo válida; las API anteriores continúan como transporte compatible para instalaciones y colas antiguas. No registra personas desconocidas ni concede permisos por conocer esa ruta. Tras entrar, Administración encuentra el nuevo enlace en Perfil → Configurar grupo y lo comparte por los canales privados del grupo.
 
 El cambio de dominio no mueve cookies, permisos push ni IndexedDB entre orígenes. **Sincroniza lo pendiente en el origen antiguo antes de cambiar o desinstalar la PWA.** Se conserva el acceso heredado y su API para que no queden cambios pendientes inaccesibles. Los orígenes antiguos solo se admiten como origen de solicitudes cuando el Host coincide y se trata del grupo inicial; se sigue exigiendo sesión y CSRF. Las páginas públicas y los enlaces anónimos del origen antiguo redirigen al nuevo dominio. No se reenvían formularios o credenciales mediante redirecciones de POST.

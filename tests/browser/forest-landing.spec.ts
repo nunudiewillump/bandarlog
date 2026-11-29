@@ -115,7 +115,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.screenshot({ path: `artifacts/forest-landing/home-${width}.png`, fullPage: true });
     await enter.click();
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(page.getByLabel('ID de grupo', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Tu correo', { exact: true })).toBeVisible();
     await page.goBack();
     await expect(heading).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sobre Bandarlog', exact: true })).toHaveAttribute(
@@ -184,6 +184,6 @@ test.describe('forest entrance without JavaScript', () => {
       )
       .toContain('poster.webp');
     await page.getByRole('link', { name: 'Entrar a mi grupo', exact: true }).click();
-    await expect(page.getByLabel('ID de grupo', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Tu correo', { exact: true })).toBeVisible();
   });
 });

@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => ({
         '/confirmar-grupo',
         '/aprobar-grupo',
         '/entrar',
+        '/tus-grupos',
         '/suscripcion-demo',
         '/robots.txt',
         '/sitemap.xml',

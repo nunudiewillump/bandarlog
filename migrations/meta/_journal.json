@@ -407,6 +407,13 @@
       "when": 1794848300000,
       "tag": "0057_adoption",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1794848500000,
+      "tag": "0059_group_discovery_login",
+      "breakpoints": true
     }
   ]
 }

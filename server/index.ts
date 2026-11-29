@@ -3,6 +3,7 @@ import { readWelcome, recordWelcome } from './welcome-presentation.js';
 import { welcomeActions, welcomeVersion } from '../shared/welcome-presentation.js';
 import { createGroupEvaluation, evaluationPublication, groupEvaluationRoutes } from './group-evaluations.js';
 import { evaluationTemplateRoutes } from './evaluation-templates.js';
+import { groupEntryRoutes } from './group-entry.js';
 import { platformAdminRoutes } from './platform-admin.js';
 import { dailyPresenceBudget, authenticationDenials } from './usage-presence.js';
 import { googleResumeCookieName } from './session-cookie.js';
@@ -136,6 +137,7 @@ site.use((q, r, next) => {
     '/confirmar-grupo',
     '/aprobar-grupo',
     '/entrar',
+    '/tus-grupos',
     '/suscripcion-demo',
     '/robots.txt',
     '/sitemap.xml',
@@ -1118,6 +1120,31 @@ async function signingKeys() {
   googleKeys = { keys: json.keys, expires: Date.now() + 5 * 60000 };
   return json.keys;
 }
+async function googleClaims(code: string, verifier: string, nonce: string) {
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    signal: AbortSignal.timeout(1e4),
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      client_id: process.env.GOOGLE_LOGIN_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_LOGIN_CLIENT_SECRET!,
+      redirect_uri: `${appUrl}/api/auth/google/callback`,
+      code_verifier: verifier,
+    }),
+  });
+  if (!response.ok) throw new Error('OAuth exchange failed');
+  const token = await response.json();
+  if (!token.id_token) throw new Error('Missing Google token');
+  return checkedGoogleToken(
+    token.id_token,
+    await signingKeys(),
+    process.env.GOOGLE_LOGIN_CLIENT_ID!,
+    nonce,
+  );
+}
 app.get('/api/auth/google/callback', async (q, r) => {
   r.clearCookie(
     googleBrowserCookieName(typeof q.query.state === 'string' ? q.query.state : undefined),
@@ -1156,29 +1183,7 @@ app.get('/api/auth/google/callback', async (q, r) => {
     }
     if (!flow || q.query.error || typeof q.query.code !== 'string' || q.query.code.length > 4096)
       throw new Error('OAuth cancelled');
-    const response = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      signal: AbortSignal.timeout(1e4),
-      redirect: 'error',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: q.query.code,
-        client_id: process.env.GOOGLE_LOGIN_CLIENT_ID!,
-        client_secret: process.env.GOOGLE_LOGIN_CLIENT_SECRET!,
-        redirect_uri: `${appUrl}/api/auth/google/callback`,
-        code_verifier: flow.verifier,
-      }),
-    });
-    if (!response.ok) throw new Error('OAuth exchange failed');
-    const token = await response.json();
-    if (!token.id_token) throw new Error('Missing Google token');
-    const claims = checkedGoogleToken(
-      token.id_token,
-      await signingKeys(),
-      process.env.GOOGLE_LOGIN_CLIENT_ID!,
-      flow.nonce,
-    );
+    const claims = await googleClaims(q.query.code, flow.verifier, flow.nonce);
     const [linked] = await db
       .select()
       .from(s.googleIdentities)
@@ -3616,6 +3621,32 @@ site.use(
 );
 if (!prod && !process.env.DATABASE_URL)
   site.get('/api/dev/platform-mail', async (_q, r) => r.json(await localPlatformPreview()));
+if (mode === 'identity' || mode === 'development')
+  site.use(groupEntryRoutes({
+    origin: appUrl, production: prod, googleEnabled, challengeSecret, allowedOrigin,
+    run: platform.groupEntry, mail: platformMail, wake: deliverPlatform, googleClaims,
+    async openGroup(q, r, selection) {
+      const group = await platform.resolveGroup(selection.privateId);
+      if (!group || group.plan === 'audit-archived') return fail(403, 'Este grupo ya no está disponible.');
+      await groupContext.run(group, () => sessionContext.run(sessionBearer(q.headers.cookie) || '', async () => {
+        const session = await db.transaction(async (tx) => {
+          const [user] = await tx.select(authUserColumns).from(s.users).where(eq(s.users.id, selection.userId));
+          if (!user || user.disabledAt || (!selection.linked && user.email !== selection.email))
+            fail(403, 'Esta cuenta no tiene acceso.');
+          if (selection.subject) {
+            if (!selection.linked)
+              await issueInsert(s.googleIdentities, { subject: selection.subject, userId: user.id }, tx, true);
+            const [linked] = await tx.select().from(s.googleIdentities)
+              .where(eq(s.googleIdentities.subject, selection.subject));
+            if (linked?.userId !== user.id) fail(403, 'Identidad de Google ya vinculada.');
+          }
+          if (user.email === selection.email) await authenticatedUser(tx, user.email);
+          return createSession(tx, user.id, 'primary', undefined, selection.subject ? 'google' : 'email');
+        });
+        sessionCookie(r, session.raw);
+      }));
+    },
+  }));
 site.use('/g/:groupId', groupResolver(platform), app);
 site.get('/acceso', (q, r) =>
   !legacyGroup

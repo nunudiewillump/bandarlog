@@ -505,6 +505,52 @@ test('production public pages and legacy-domain redirects preserve safe links wi
     assert.equal((await api('/api/me', 'GET', undefined, { ...b, cookie: a.cookie })).status, 401);
     // Synthetic grants exercise the real database/HTTP exchange without contacting Google.
     const digest = (value: string) => hashForTest('sha256').update(value).digest('hex');
+    const [globalAccount] = await ownerDb.select().from(s.users).where(eq(s.users.id, a.userId));
+    const requestedEntry = await api('/api/entry/code/request', 'POST', { email: globalAccount.email });
+    assert.equal(requestedEntry.status, 200);
+    const [queuedEntry] = await ownerDb.select().from(s.platformMail)
+      .where(eq(s.platformMail.dedupe, 'group-entry-code-' + digest(requestedEntry.data.challenge)));
+    const entryCode = decode(queuedEntry).body.match(/código de acceso es: (\d{6})/)![1];
+    const verifiedEntry = await api('/api/entry/code/verify', 'POST', {
+      challenge: requestedEntry.data.challenge, code: entryCode,
+    });
+    assert.equal(verifiedEntry.status, 200);
+    assert.equal(verifiedEntry.data.destination, a.base + '/');
+    assert.equal((await api('/api/entry/code/verify', 'POST', {
+      challenge: requestedEntry.data.challenge, code: entryCode,
+    })).status, 400);
+
+    async function globalGoogle() {
+      const started = await request('/api/entry/google/start');
+      assert.equal(started.status, 302);
+      const oauth = new URL(started.headers.get('location')!);
+      const state = oauth.searchParams.get('state')!;
+      const code = 'synthetic.' + Buffer.from(JSON.stringify({
+        nonce: oauth.searchParams.get('nonce'), sub: 'synthetic-global-' + globalAccount.id,
+        email: globalAccount.email, hd: globalAccount.email.split('@')[1],
+      })).toString('base64url');
+      const browser = started.headers.getSetCookie()
+        .find(c => c.startsWith('__Host-bandarlog-entry-google-'))!.split(';')[0];
+      return request('/api/auth/google/callback?state=' + state + '&code=' + code,
+        'bandarlog.app', 'GET', undefined, browser);
+    }
+    const googleSingle = await globalGoogle();
+    assert.equal(googleSingle.headers.get('location'), a.base + '/');
+    const [otherAccount] = await ownerDb.select().from(s.users).where(eq(s.users.id, b.userId));
+    await ownerDb.update(s.users).set({ email: globalAccount.email }).where(eq(s.users.id, b.userId));
+    const googleMultiple = await globalGoogle();
+    assert.equal(googleMultiple.headers.get('location'), '/tus-grupos');
+    const grant = googleMultiple.headers.getSetCookie()
+      .find(c => c.startsWith('__Host-bandarlog-entry-grant='))!.split(';')[0];
+    const memberships = await request('/api/entry/groups', 'bandarlog.app', 'GET', undefined, grant);
+    assert.equal(memberships.status, 200);
+    const choices = JSON.parse(await memberships.text()).groups;
+    assert.deepEqual(choices.map((group: { id: string }) => '/g/' + group.id).sort(), [a.base, b.base].sort());
+    const picked = await request('/api/entry/choose', 'bandarlog.app', 'POST',
+      JSON.stringify({ group: a.base.split('/').at(-1) }), grant);
+    assert.equal(JSON.parse(await picked.text()).destination, a.base + '/');
+    assert.equal((await request('/api/entry/groups', 'bandarlog.app', 'GET', undefined, grant)).status, 401);
+    await ownerDb.update(s.users).set({ email: otherAccount.email }).where(eq(s.users.id, b.userId));
     const proof = randomBytes(32).toString('hex'),
       ticket = randomBytes(32).toString('hex');
     const groupA = (await ownerDb.select().from(s.users).where(eq(s.users.id, a.userId)))[0]

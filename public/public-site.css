@@ -836,3 +836,78 @@ html {
     height: 0;
   }
 }
+
+.public-login[hidden],
+.public-google-entry[hidden] {
+  display: none;
+}
+.public-login {
+  max-width: 510px;
+}
+.public-login p {
+  margin: 0;
+}
+.public-google-entry {
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+.public-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.public-entry-actions button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  font: inherit;
+  color: #124d38;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.public-entry-actions button:disabled {
+  color: #52675a;
+  cursor: default;
+}
+.public-entry-error {
+  color: #942f29;
+}
+.public-entry-error:empty {
+  display: none;
+}
+.public-reading .public-group-list {
+  display: grid;
+  gap: 10px;
+  max-width: 570px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+.public-group-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 16px;
+  border: 1px solid #8b9d85;
+  border-radius: 10px;
+  background: #fffefa;
+  color: #24352b;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.public-group-list button:hover:not(:disabled) {
+  background: #edf2e9;
+}
+.public-group-action {
+  color: #124d38;
+  text-decoration: underline;
+}
