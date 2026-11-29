@@ -1,3 +1,4 @@
+import { taskInput } from './task-input.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
 import { readWelcome, recordWelcome } from './welcome-presentation.js';
 import { welcomeActions, welcomeVersion } from '../shared/welcome-presentation.js';
@@ -2726,13 +2727,6 @@ app.delete('/api/commissions/:id/members/:uid', async (q, r) => {
       .where(and(eq(s.members.commissionId, cid), eq(s.members.userId, uid)));
   });
   r.json({ ok: true });
-});
-const taskInput = z.object({
-  title: text,
-  commissionId: text,
-  description: z.string().max(5e3).default(''),
-  due: z.iso.datetime({ offset: true }),
-  responsibleIds: z.array(text).min(1).max(100),
 });
 async function createTask(
   tx: Database,

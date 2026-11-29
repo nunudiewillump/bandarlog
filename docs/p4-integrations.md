@@ -1,0 +1,48 @@
+# P4 · Auditoría y diseño de integración
+
+Auditoría sobre `7f0c668` de `main`.
+
+| Área                      | Implementación existente                                                                                                                     | Implicación para P4                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API                       | Express en `server/index.ts`, con enrutamiento privado por grupo                                                                             | Montar las rutas de integración con autenticación propia y conservar las protecciones de las rutas con cookies                                   |
+| Tareas                    | `createTask` agrupa escritura, responsables, actividad y notificaciones                                                                      | Compartir la creación y su transacción con la importación                                                                                        |
+| Comisiones y responsables | `authorize`, `membership`, `activeAccount` y políticas SQL                                                                                   | Resolver y validar el proyecto y sus miembros en el servidor. Los IDs almacenados son texto y hay IDs históricos que no son UUID                 |
+| Pasos                     | `tasks.checklist` y `server/task-checklist.ts`                                                                                               | Crear pasos ordenados con identificadores de servidor y sin marcar                                                                               |
+| Sesiones                  | Cookie HttpOnly, CSRF, expiración y control de origen en `server/index.ts`                                                                   | Utilizar la sesión para aprobar la vinculación y revocar permisos desde Bandarlog                                                                |
+| Aislamiento PostgreSQL    | `server/group-context.ts`, `server/session-context.ts`, `0022_actor_boundary.sql` y migraciones posteriores                                  | El contexto HTTP actual requiere el secreto de una sesión real. La credencial de integración necesita su propia prueba de actor y alcance en SQL |
+| Reintentos                | `withReceipt` usa PostgreSQL y bloquea el recibo en la transacción                                                                           | Persistir el vínculo único entre propuesta y tarea, conservando el vínculo tras revocación                                                       |
+| Notificaciones            | `taskMail` y actividades creadas en la transacción de tarea, con entrega posterior                                                           | Ejecutar la entrega después del commit y compartir los deduplicadores existentes                                                                 |
+| Administración            | `server/platform-admin.ts`, `server/global-operations.ts`, `src/platform-admin.ts`                                                           | Utilizar la sesión y filtros del panel. Agregar métricas en PostgreSQL y excluir contenido de actas                                              |
+| Consumo                   | Pool con contexto transaccional, métricas en `server/metrics.ts` y presencia limitada por día                                                | Reservar cuotas antes del proveedor con una transacción breve. Cerrar la transacción antes de llamar al proveedor                                |
+| Pruebas                   | API y PostgreSQL en `tests/api.test.ts` y `tests/groups-postgres.test.ts`. Playwright cubre autenticación, tareas, administración y adopción | Probar la integración contra un proveedor simulado y ejercitar las fronteras bajo los roles reales de PostgreSQL                                 |
+
+## Google Docs
+
+El complemento de Editor de escritorio admite un panel HTML y `DocumentApp.getSelection()`. El permiso explícito `documents.currentonly` limita el acceso al documento abierto. El envío al servidor se puede hacer con `UrlFetchApp` desde Apps Script y requiere `script.external_request`. El alcance de archivo `drive.file` de los complementos de Workspace permite acceso por archivo con consentimiento. La interfaz de Workspace usa tarjetas, mientras que este flujo necesita controles de revisión y ordenación de pasos en un panel HTML.
+
+- [Tipos de complementos](https://developers.google.com/workspace/add-ons/concepts/types)
+- [Complementos de Editor para Docs](https://developers.google.com/workspace/add-ons/editors/docs)
+- [Permisos de Editor](https://developers.google.com/workspace/add-ons/concepts/editor-scopes)
+- [Selección en Docs](<https://developers.google.com/apps-script/reference/document/document#getSelection()>)
+- [Creación, prueba y publicación](https://developers.google.com/workspace/add-ons/how-tos/building-editor-addons)
+
+## Decisiones de seguridad para el gateway
+
+- Vincular mediante autorización en Bandarlog con PKCE S256, redirección registrada, estado verificado y código de un solo uso. Vincular el acceso a actor, grupo, proveedor y permisos. Resolver estos datos en cada operación y antes de escribir. Guardar únicamente el hash de los secretos y revocar en servidor.
+- Usar un rol SQL con capacidades acotadas y políticas que comprueben la prueba del actor de integración. Mantener el control actual por grupo y derivar identidad y rol de datos vigentes. El modelo no participa en autorización.
+- Volver a validar permisos, proyecto abierto, comisión y cuentas activas al escribir. Coordinar los bloqueos con las operaciones existentes de cierre, cambio de rol y baja. Usar SQL parametrizado y reusar el servicio de tareas. Restringir el contrato a campos explícitos.
+- Reservar cuota y concurrencia de forma atómica por usuario, grupo y proveedor. Usar una concesión con vencimiento mayor que el plazo de la llamada de IA. Limitar bytes y tokens antes de llamar y cuantificar los costes en función de los tokens y del modelo.
+- Tratar las actas y la salida del modelo como datos. Limitar la respuesta, exigir fragmentos literales y revisar incluso las propuestas que parezcan completas. Renderizar el contenido como texto. Mantener destinos HTTP fijos en configuración y desactivar redirecciones al enviar credenciales.
+- Conservar resultados temporales solo durante el tiempo de revisión. Usar huellas con clave para documentos y propuestas. Guardar en auditoría únicamente eventos, contadores y metadatos operativos. Publicar la política de privacidad y comprobar retención y tratamiento de datos del proveedor antes del piloto.
+
+## Consumo previsto
+
+Railway podrá reutilizar el servicio HTTP y la entrega existentes. Cada análisis necesitará una transacción breve para autenticación, lectura y reserva de cuota y otra para confirmar el resultado y actualizar métricas. La memoria por petición será proporcional al límite de entrada y salida. Neon necesitará índices para cuotas y recibos y para la agregación por periodo y grupo. Medir el coste con datos sintéticos y un entorno aislado de PostgreSQL antes de activar el piloto. La limpieza debe aprovechar el mantenimiento existente y evitar polling nuevo.
+
+## Alcance implementado
+
+El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación, la configuración del proveedor de producción, las rutas, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
+
+## Tratamiento de datos del proveedor
+
+El adaptador para OpenAI Responses envía el texto seleccionado para analizar, la referencia temporal y el esquema, con herramientas deshabilitadas y `store: false`. OpenAI distingue el estado persistido de los registros de control de abuso. Estos registros pueden conservar contenido durante hasta 30 días en la configuración estándar. Antes del piloto, verificar las condiciones de la cuenta, la región y si el proyecto está autorizado para Zero Data Retention. [Controles de datos de OpenAI](https://developers.openai.com/api/docs/guides/your-data)
