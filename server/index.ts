@@ -1,3 +1,4 @@
+import { integrationCredentialRoutes } from './integrations/credentials.js';
 import { taskInput } from './task-input.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
 import { readWelcome, recordWelcome } from './welcome-presentation.js';
@@ -1397,6 +1398,11 @@ app.get('/manifest.webmanifest', (_q, r) => {
       ],
     });
 });
+const integrationCredentials =
+  process.env.P4_INTEGRATIONS_ENABLED === 'true' && (mode === 'http' || mode === 'development')
+    ? integrationCredentialRoutes(db)
+    : null;
+if (integrationCredentials) app.use('/api/integrations', integrationCredentials.external);
 app.use('/api', (q, _r, n) => sessionContext.run(sessionBearer(q.headers.cookie) || '', n));
 const presenceBudget = dailyPresenceBudget();
 app.use('/api', async (q, r, n) => {
@@ -1483,6 +1489,7 @@ app.use('/api', async (q, r, n) => {
   }
   n();
 });
+if (integrationCredentials) app.use('/api/integration-settings', integrationCredentials.account);
 async function withReceipt(q: express.Request, r: express.Response, fn: (tx: any) => Promise<any>) {
   const mutation = q.get('X-Mutation-ID');
   if (mutation && !z.uuid().safeParse(mutation).success)

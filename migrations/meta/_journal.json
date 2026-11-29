@@ -414,6 +414,13 @@
       "when": 1794848500000,
       "tag": "0059_group_discovery_login",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794848600000,
+      "tag": "0060_integration_credentials",
+      "breakpoints": true
     }
   ]
 }

@@ -41,8 +41,16 @@ Railway podrá reutilizar el servicio HTTP y la entrega existentes. Cada anális
 
 ## Alcance implementado
 
-El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación, la configuración del proveedor de producción, las rutas, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
+El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación visible en el producto, la configuración del proveedor de producción, las rutas de extracción e importación, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
 
 ## Tratamiento de datos del proveedor
 
 El adaptador para OpenAI Responses envía el texto seleccionado para analizar, la referencia temporal y el esquema, con herramientas deshabilitadas y `store: false`. OpenAI distingue el estado persistido de los registros de control de abuso. Estos registros pueden conservar contenido durante hasta 30 días en la configuración estándar. Antes del piloto, verificar las condiciones de la cuenta, la región y si el proyecto está autorizado para Zero Data Retention. [Controles de datos de OpenAI](https://developers.openai.com/api/docs/guides/your-data)
+
+## Credenciales de integración
+
+La migración 0060 añade dos tablas con RLS y sin acceso directo desde el runtime. Las funciones SQL vinculan las credenciales a un grupo, proveedor y usuario activo. El grupo debe estar habilitado de forma explícita en PostgreSQL y la variable `P4_INTEGRATIONS_ENABLED=true` debe estar presente en el componente HTTP. Dejar la variable desactivada durante el despliegue inicial.
+
+Los endpoints están bajo la ruta privada del grupo. La aprobación y la desconexión usan la sesión y el CSRF de Bandarlog. El canje usa un código opaco de cinco minutos y PKCE S256. El token vence a las ocho horas y por ahora solo permite consultar el estado de la conexión. Un canje correcto reemplaza el token anterior. Eliminar la habilitación de un grupo revoca sus conexiones. Desactivar la variable global suspende las rutas durante la desactivación.
+
+El canje actual es una API JSON interna con PKCE. Todavía necesita una pantalla de consentimiento y un flujo de vinculación instalable antes de usarse desde Google Docs. Las credenciales externas requieren una autorización SQL explícita para cada nueva capacidad. Las políticas y funciones del flujo de sesión existente no se han modificado.
