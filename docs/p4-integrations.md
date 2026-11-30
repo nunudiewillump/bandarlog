@@ -54,3 +54,11 @@ La migración 0060 añade dos tablas con RLS y sin acceso directo desde el runti
 Los endpoints están bajo la ruta privada del grupo. La aprobación y la desconexión usan la sesión y el CSRF de Bandarlog. El canje usa un código opaco de cinco minutos y PKCE S256. El token vence a las ocho horas y por ahora solo permite consultar el estado de la conexión. Un canje correcto reemplaza el token anterior. Eliminar la habilitación de un grupo revoca sus conexiones. Desactivar la variable global suspende las rutas durante la desactivación.
 
 El canje actual es una API JSON interna con PKCE. Todavía necesita una pantalla de consentimiento y un flujo de vinculación instalable antes de usarse desde Google Docs. Las credenciales externas requieren una autorización SQL explícita para cada nueva capacidad. Las políticas y funciones del flujo de sesión existente no se han modificado.
+
+## Reserva de consumo
+
+La migración 0061 añade configuración por proveedor con límites diarios por persona, grupo e integración, concurrencia por grupo e integración, tamaño de entrada y salida y presupuesto estimado en microdólares. Cada persona puede tener un análisis en curso por grupo y proveedor. Una fila de configuración serializa las reservas de ese proveedor durante una transacción corta. La llamada de IA comienza tras el commit y dispone de 20 segundos. Su concesión caduca a los 45 segundos y las siguientes reservas pueden avanzar aunque falle el cierre.
+
+El consumo diario usa UTC. La reserva calcula un coste conservador a partir del tamaño en bytes del prompt, el esquema y el contenido serializados, con margen para el protocolo, y del tope de tokens de salida. Los intentos iniciados siguen contando aunque el proveedor falle, ya que el fallo puede ocurrir después de que el proveedor procese la solicitud. Las filas solo contienen metadatos de consumo. Durante las reservas se eliminan las filas del proveedor anteriores a 30 días. Los proveedores inactivos requieren limpieza por el mantenimiento programado.
+
+La configuración inicial está vacía. El servicio interno de análisis queda preparado para una ruta con consentimiento de alcance explícito. Por ahora, los tokens del complemento conservan el alcance de consulta de conexión.

@@ -4,11 +4,12 @@ import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { analyzeIntegrationDocument } from '../server/integrations/analysis.js';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const random = () => randomBytes(32).toString('hex');
 
-test('integration credentials are scoped to one group and provider and can be consumed or revoked once', async () => {
+test('integration credentials are scoped to one group and provider and enforce analysis quotas and can be revoked', async () => {
   const db = new PGlite();
   try {
     await migrate(drizzle(db), { migrationsFolder: 'migrations' });
@@ -65,6 +66,87 @@ test('integration credentials are scoped to one group and provider and can be co
     assert.equal(await run('p4-a', actor, ['other-provider', token]), null);
     assert.equal(await run('p4-a', actor, [provider, hash(token)]), null);
     assert.equal(await run('p4-b', revoke, [provider, session]), false);
+    const reserve = `select to_jsonb(r) as value from
+      bandarlog_api.integration_reserve_analysis($1,$2,$3::integer,$4::integer) r`;
+    const finish = 'select bandarlog_api.integration_finish_analysis($1,$2::uuid,$3) as value';
+    const reservationParams = [provider, token, '1000', '100'];
+    assert.deepEqual(await run('p4-b', reserve, reservationParams), {
+      status: 'unauthorized',
+      reservation_id: null,
+    });
+    assert.deepEqual(await run('p4-a', reserve, reservationParams), {
+      status: 'unavailable',
+      reservation_id: null,
+    });
+    await db.exec(`insert into bandarlog_api.integration_analysis_limits values
+      ('google-docs',2,3,4,2,3,2000,100,1000000,2000000,2400,5000)`);
+    assert.deepEqual(await run('p4-a', reserve, [provider, token, '2001', '100']), {
+      status: 'too_large',
+      reservation_id: null,
+    });
+    const reservations = (await Promise.all([
+      run('p4-a', reserve, reservationParams),
+      run('p4-a', reserve, reservationParams),
+    ])) as { status: string; reservation_id: string }[];
+    assert.deepEqual(reservations.map(({ status }) => status).sort(), ['limited', 'reserved']);
+    const [first] = reservations.filter(({ status }) => status === 'reserved');
+    assert.equal(await run('p4-b', finish, [provider, first.reservation_id, 'completed']), false);
+    assert.equal(await run('p4-a', finish, [provider, first.reservation_id, 'failed']), true);
+    assert.equal(await run('p4-a', finish, [provider, first.reservation_id, 'completed']), false);
+    assert.deepEqual(await run('p4-a', reserve, [provider, token, '1001', '100']), {
+      status: 'limited',
+      reservation_id: null,
+    });
+    const second = (await run('p4-a', reserve, reservationParams)) as {
+      status: string;
+      reservation_id: string;
+    };
+    assert.equal(second.status, 'reserved');
+    assert.equal(await run('p4-a', finish, [provider, second.reservation_id, 'completed']), true);
+    assert.deepEqual(await run('p4-a', reserve, reservationParams), {
+      status: 'limited',
+      reservation_id: null,
+    });
+    await db.exec(`
+      update bandarlog_api.integration_analysis_limits set
+        daily_user=4, daily_group=5, daily_provider=6, max_input_bytes=20000,
+        daily_group_microusd=50000, daily_provider_microusd=50000;
+      select set_config('bandarlog.group_id','p4-a',false);
+      set role bandarlog_user_app;
+    `);
+    try {
+      const document = {
+        content: 'Logística se compromete a pedir presupuestos.',
+        referenceDate: '2026-11-30',
+        timeZone: 'Europe/Madrid',
+      };
+      await assert.rejects(
+        analyzeIntegrationDocument(
+          drizzle(db),
+          {
+            extract: async () => {
+              throw new Error('Synthetic outage');
+            },
+          },
+          { provider, bearer: token },
+          document,
+          { signal: AbortSignal.timeout(5000), maxOutputTokens: 100 },
+        ),
+        /Synthetic outage/,
+      );
+      assert.deepEqual(
+        await analyzeIntegrationDocument(
+          drizzle(db),
+          { extract: async () => ({ items: [] }) },
+          { provider, bearer: token },
+          document,
+          { signal: AbortSignal.timeout(5000), maxOutputTokens: 100 },
+        ),
+        [],
+      );
+    } finally {
+      await db.exec('reset role');
+    }
     await db.exec(
       "update bandarlog_api.integration_connections set token_expires=now()-interval '1 second'",
     );

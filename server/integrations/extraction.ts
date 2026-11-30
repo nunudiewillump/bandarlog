@@ -22,10 +22,20 @@ const instructions = [
   'Identifica referencias a tareas existentes únicamente cuando aparezcan en el documento.',
 ].join(' ');
 
+export const defaultMaxOutputTokens = 4500;
+
+export function estimateExtractionInputBytes(input: z.infer<typeof analysisInput>) {
+  // Include the full prompt, structured schema, and an allowance for provider framing.
+  return (
+    Buffer.byteLength(JSON.stringify({ instructions, input: JSON.stringify(input), schema })) + 4096
+  );
+}
+
 export async function extractCommitments(
   provider: ExtractionProvider,
   input: unknown,
   signal: AbortSignal,
+  maxOutputTokens = defaultMaxOutputTokens,
 ) {
   const document = analysisInput.parse(input);
   signal.throwIfAborted();
@@ -34,7 +44,7 @@ export async function extractCommitments(
       instructions,
       input: JSON.stringify(document),
       schema,
-      maxOutputTokens: 4500,
+      maxOutputTokens,
       signal,
     }),
   );
