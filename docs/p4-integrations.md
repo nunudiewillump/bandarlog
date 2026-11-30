@@ -18,6 +18,8 @@ Auditoría sobre `7f0c668` de `main`.
 
 ## Google Docs
 
+El código del complemento y los pasos de instalación están en la [guía de Google Docs](../integrations/google-docs/README.md).
+
 El complemento de Editor de escritorio admite un panel HTML y `DocumentApp.getSelection()`. El permiso explícito `documents.currentonly` limita el acceso al documento abierto. El envío al servidor se puede hacer con `UrlFetchApp` desde Apps Script y requiere `script.external_request`. El alcance de archivo `drive.file` de los complementos de Workspace permite acceso por archivo con consentimiento. La interfaz de Workspace usa tarjetas, mientras que este flujo necesita controles de revisión y ordenación de pasos en un panel HTML.
 
 - [Tipos de complementos](https://developers.google.com/workspace/add-ons/concepts/types)
@@ -41,7 +43,7 @@ Railway podrá reutilizar el servicio HTTP y la entrega existentes. Cada anális
 
 ## Alcance implementado
 
-El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación visible en el producto, la configuración del proveedor de producción, la ruta de importación, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
+El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. El complemento de Editor y la pantalla de consentimiento permiten preparar el piloto de análisis. Quedan pendientes la configuración en un entorno de prueba, la importación, las métricas y la verificación en Google Docs. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
 
 ## Tratamiento de datos del proveedor
 
@@ -53,7 +55,7 @@ La migración 0060 añade dos tablas con RLS y sin acceso directo desde el runti
 
 Los endpoints están bajo la ruta privada del grupo. La aprobación y la desconexión usan la sesión y el CSRF de Bandarlog. El canje usa un código opaco de cinco minutos y PKCE S256. El token vence a las ocho horas. Permite consultar el estado de la conexión y puede incluir autorización expresa para analizar documentos. Un canje correcto reemplaza el token anterior. Eliminar la habilitación de un grupo revoca sus conexiones. Desactivar la variable global suspende las rutas durante la desactivación.
 
-El canje actual es una API JSON interna con PKCE. Todavía necesita una pantalla de consentimiento y un flujo de vinculación instalable antes de usarse desde Google Docs. Las credenciales externas requieren una autorización SQL explícita para cada nueva capacidad. Las políticas y funciones del flujo de sesión existente no se han modificado.
+El canje usa una API JSON con PKCE. El panel de Google Docs genera la solicitud y abre la pantalla de consentimiento de Bandarlog en una pestaña aparte. Tras autorizar explícitamente, el usuario copia el código de un solo uso en el panel. La misma página, sin el fragmento de vinculación, permite revocar el acceso. Las credenciales externas requieren una autorización SQL explícita para cada nueva capacidad. Las políticas y funciones del flujo de sesión existente no se han modificado.
 
 ## Reserva de consumo
 
@@ -67,4 +69,10 @@ La configuración inicial de cuotas está vacía. El límite de salida aplicado 
 
 El componente HTTP necesita `P4_INTEGRATIONS_ENABLED=true`, `P4_OPENAI_API_KEY` y `P4_OPENAI_MODEL`. La clave es un secreto del servicio HTTP. El grupo debe seguir la habilitación descrita arriba y contar con cuotas para el proveedor de integración. Las migraciones 0060 y 0061 del borrador incorporan los alcances antes de su primer despliegue.
 
-Una aprobación con cookie y CSRF puede incluir `allow_analysis: true`. El canje PKCE devuelve `document:analyze` solo cuando consta en el código autorizado. El cliente puede enviar contenido, fecha de referencia y zona horaria a `POST /g/:groupId/api/integrations/google-docs/analysis` con ese token Bearer. El endpoint devuelve propuestas para revisión. La interfaz de consentimiento y el complemento de Google Docs todavía están pendientes.
+Una aprobación con cookie y CSRF puede incluir `allow_analysis: true`. El canje PKCE devuelve `document:analyze` solo cuando consta en el código autorizado. El cliente puede enviar contenido, fecha de referencia y zona horaria a `POST /g/:groupId/api/integrations/google-docs/analysis` con ese token Bearer. El endpoint devuelve propuestas para revisión. La respuesta conserva las sugerencias y añade el identificador del análisis y un identificador por propuesta.
+
+## Identificadores temporales de propuestas
+
+La migración 0062 vincula los identificadores de las propuestas al usuario, grupo y proveedor a través de la reserva de análisis. La publicación vuelve a comprobar el permiso vigente y marca la reserva como completada en la misma transacción. Los identificadores caducan a las 24 horas y se limpian por lotes al publicar; el borrado de reservas también elimina sus identificadores asociados. PostgreSQL solo conserva los identificadores y su caducidad. El texto de revisión se devuelve al cliente en la respuesta.
+
+Estos identificadores permiten comprobar la procedencia de las propuestas cuando se implemente la importación. Todavía falta la confirmación transaccional idempotente.

@@ -428,6 +428,13 @@
       "when": 1794848700000,
       "tag": "0061_integration_analysis_quota",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794848800000,
+      "tag": "0062_integration_proposals",
+      "breakpoints": true
     }
   ]
 }

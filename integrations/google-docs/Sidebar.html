@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <base target="_blank" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <style>
+      :root {
+        color-scheme: light;
+        --deep: #103b2d;
+        --green: #124d38;
+        --hover: #1b674b;
+        --cream: #faf8f2;
+        --field: #fffefb;
+        --field-border: #52675a;
+        --ink: #24352b;
+        --muted: #52675a;
+        --line: #dfe5da;
+        --red: #9f2d28;
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--cream);
+        accent-color: var(--green);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+      }
+      ::selection {
+        background: #dfe5da;
+        color: var(--deep);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 58px;
+        padding: 12px 17px;
+        background: var(--deep);
+        color: var(--cream);
+      }
+      header img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+      header p {
+        font-weight: 800;
+        margin: 0;
+      }
+      main {
+        padding: 17px;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--deep);
+        line-height: 1.24;
+        text-wrap: balance;
+      }
+      h1 {
+        margin: 0 0 7px;
+        font-size: 21px;
+        letter-spacing: -0.025em;
+      }
+      h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      p {
+        margin: 0;
+      }
+      .intro,
+      .hint {
+        color: var(--muted);
+      }
+      .hint {
+        font-size: 12px;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 2px;
+      }
+      form {
+        display: grid;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      label,
+      legend {
+        font-weight: 700;
+      }
+      .field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      input:not([type='radio']),
+      button,
+      .button {
+        font: inherit;
+        width: 100%;
+        min-height: 39px;
+        border: 1px solid var(--field-border);
+        border-radius: 8px;
+        background: var(--field);
+        color: var(--ink);
+        padding: 8px 10px;
+      }
+      input:not([type='radio']) {
+        min-width: 0;
+      }
+      .button,
+      button {
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+      }
+      .button {
+        display: block;
+        text-decoration: none;
+      }
+      .primary {
+        background: var(--green);
+        color: var(--cream);
+        border-color: var(--green);
+      }
+      .primary:hover {
+        background: var(--hover);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      :focus-visible {
+        outline: 2px solid var(--focus, #21865c);
+        outline-offset: 2px;
+      }
+      .text-button {
+        background: transparent;
+        color: var(--green);
+        border: 0;
+        padding: 0;
+        width: auto;
+        min-height: 38px;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      legend {
+        margin-bottom: 5px;
+      }
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        font-weight: 500;
+      }
+      .option input {
+        margin: 0;
+      }
+      #feedback:not(:empty) {
+        overflow-wrap: anywhere;
+        border: 1px solid var(--line);
+        background: var(--field);
+        border-radius: 9px;
+        margin-top: 12px;
+        padding: 9px 10px;
+      }
+      #feedback.error {
+        color: var(--red);
+      }
+      #manage {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 12px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      #results {
+        margin-top: 18px;
+      }
+      #results > p {
+        margin: 5px 0 0;
+      }
+      #suggestions {
+        padding: 0;
+        margin: 10px 0 0;
+        list-style: none;
+      }
+      #suggestions > li {
+        border-top: 1px solid var(--line);
+        padding: 13px 0;
+        overflow-wrap: anywhere;
+      }
+      dl {
+        margin: 7px 0;
+      }
+      dt,
+      dd {
+        display: inline;
+        margin: 0;
+        font-size: 12px;
+      }
+      dt {
+        font-weight: 700;
+      }
+      blockquote {
+        margin: 9px 0 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #e9eddf;
+        color: var(--ink);
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      details {
+        margin-top: 8px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      ol {
+        padding-inline-start: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img
+        src="data:image/png;base64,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"
+        alt=""
+        width="28"
+        height="28"
+      />
+      <p>Bandarlog</p>
+    </header>
+    <main>
+      <section id="link-panel" hidden aria-labelledby="link-title">
+        <h1 id="link-title">Vincular Bandarlog</h1>
+        <p class="intro">Autoriza el análisis desde tu grupo de Bandarlog.</p>
+        <form id="link-form">
+          <div class="field">
+            <label for="group-url">Enlace privado del grupo</label>
+            <input
+              id="group-url"
+              type="url"
+              placeholder="https://bandarlog.app/g/…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <button id="prepare" class="primary" type="submit">Preparar vinculación</button>
+          <a id="consent" class="button primary" rel="noopener noreferrer" hidden
+            >Abrir Bandarlog para autorizar</a
+          >
+          <div id="code-field" class="field" hidden>
+            <label for="code">Código de autorización</label>
+            <input
+              id="code"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="64"
+              disabled
+            />
+          </div>
+          <button id="exchange" class="primary" type="submit" hidden>Vincular</button>
+          <button id="cancel-link" class="text-button" type="button" hidden>
+            Cambiar el enlace del grupo
+          </button>
+        </form>
+      </section>
+      <section id="analysis-panel" hidden aria-labelledby="analysis-title">
+        <h1 id="analysis-title">Detectar tareas</h1>
+        <p class="intro">El texto que elijas se envía al servicio de análisis de Bandarlog.</p>
+        <form id="analysis-form">
+          <fieldset>
+            <legend>Texto que se analizará</legend>
+            <label class="option"
+              ><input type="radio" name="scope" value="selection" checked /> Solo la
+              selección</label
+            >
+            <label class="option"
+              ><input type="radio" name="scope" value="document" /> Documento completo</label
+            >
+          </fieldset>
+          <div class="field">
+            <label for="reference-date">Fecha del acta</label>
+            <input id="reference-date" type="date" required aria-describedby="timezone" />
+            <p id="timezone" class="hint"></p>
+          </div>
+          <button class="primary" type="submit">Detectar tareas</button>
+        </form>
+        <div id="manage">
+          <a id="account" rel="noopener noreferrer">Gestionar conexión en Bandarlog</a>
+          <button id="forget" class="text-button" type="button">Quitar de este complemento</button>
+        </div>
+      </section>
+      <p id="feedback" role="status" aria-live="polite">Abriendo Bandarlog…</p>
+      <section id="results" hidden aria-labelledby="results-title">
+        <h2 id="results-title" tabindex="-1"></h2>
+        <p id="results-summary" class="intro"></p>
+        <ul id="suggestions"></ul>
+      </section>
+    </main>
+    <script>
+      const find = (id) => document.getElementById(id);
+      const origin = 'https://bandarlog.app';
+      const groupPath = /^\/g\/[a-f0-9]{32}\/?$/;
+      const linkPanel = find('link-panel');
+      const analysisPanel = find('analysis-panel');
+      const groupInput = find('group-url');
+      const codeInput = find('code');
+      const consent = find('consent');
+      const resultList = find('suggestions');
+      let state;
+      let verifier;
+      let busy = false;
+
+      function feedback(message, isError = false) {
+        find('feedback').textContent = message;
+        find('feedback').classList.toggle('error', isError);
+      }
+
+      function rpc(method, ...args) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          runner[method](...args);
+        });
+      }
+
+      function toggleBusy(value) {
+        busy = value;
+        for (const button of document.querySelectorAll('button')) button.disabled = value;
+      }
+
+      function clearResults() {
+        resultList.replaceChildren();
+        find('results').hidden = true;
+      }
+
+      function resetLink() {
+        verifier = null;
+        groupInput.readOnly = false;
+        codeInput.disabled = true;
+        codeInput.required = false;
+        codeInput.value = '';
+        consent.removeAttribute('href');
+        for (const id of ['consent', 'code-field', 'exchange', 'cancel-link'])
+          find(id).hidden = true;
+        find('prepare').hidden = false;
+      }
+
+      function applyState(next) {
+        state = next;
+        linkPanel.hidden = Boolean(next.group);
+        analysisPanel.hidden = !next.group;
+        if (next.group) find('account').href = next.group + 'integraciones/google-docs';
+        find('timezone').textContent = 'Zona horaria del complemento · ' + next.timeZone;
+      }
+
+      function checkedGroup() {
+        let group;
+        try {
+          group = new URL(groupInput.value.trim());
+        } catch {}
+        if (
+          !group ||
+          group.origin !== origin ||
+          group.username ||
+          group.password ||
+          !groupPath.test(group.pathname) ||
+          group.search ||
+          group.hash
+        ) {
+          throw new Error('Pega el enlace privado de tu grupo en Bandarlog.');
+        }
+        return origin + group.pathname.replace(/\/$/, '') + '/';
+      }
+
+      function base64url(bytes) {
+        return btoa(String.fromCharCode(...bytes))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+      }
+
+      async function prepareLink(group) {
+        const secret = base64url(crypto.getRandomValues(new Uint8Array(32)));
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+        verifier = secret;
+        consent.href =
+          group + 'integraciones/google-docs#challenge=' + base64url(new Uint8Array(digest));
+        consent.hidden = false;
+        groupInput.readOnly = true;
+        codeInput.disabled = false;
+        codeInput.required = true;
+        find('prepare').hidden = true;
+        for (const id of ['code-field', 'exchange', 'cancel-link']) find(id).hidden = false;
+        consent.focus();
+      }
+
+      async function perform(work) {
+        if (busy) return;
+        toggleBusy(true);
+        try {
+          await work();
+        } catch (error) {
+          feedback(error.message || 'No se pudo completar la operación.', true);
+        } finally {
+          toggleBusy(false);
+        }
+      }
+
+      find('link-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        void perform(async () => {
+          const group = checkedGroup();
+          if (!verifier) {
+            await prepareLink(group);
+            feedback('Autoriza el análisis en Bandarlog y pega aquí el código de un solo uso.');
+            return;
+          }
+          feedback('Vinculando…');
+          const next = await rpc('linkBandarlog', group, codeInput.value.trim(), verifier);
+          resetLink();
+          groupInput.value = '';
+          applyState(next);
+          feedback('Bandarlog vinculado.');
+          find('reference-date').focus();
+        });
+      });
+
+      find('cancel-link').addEventListener('click', () => {
+        resetLink();
+        feedback('');
+        groupInput.focus();
+      });
+
+      find('analysis-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        void perform(async () => {
+          clearResults();
+          feedback('Buscando compromisos…');
+          const scope = new FormData(event.currentTarget).get('scope');
+          const response = await rpc(
+            'analyzeBandarlog',
+            scope,
+            find('reference-date').value,
+            state.timeZone,
+          );
+          renderSuggestions(response.suggestions);
+          feedback('');
+          find('results-title').focus();
+        });
+      });
+
+      find('forget').addEventListener('click', () => {
+        void perform(async () => {
+          applyState(await rpc('forgetBandarlog'));
+          clearResults();
+          feedback('Conexión quitada de este complemento.');
+          groupInput.focus();
+        });
+      });
+
+      function element(name, content) {
+        const node = document.createElement(name);
+        node.textContent = content;
+        return node;
+      }
+
+      function renderSuggestions(items) {
+        find('results-title').textContent =
+          items.length === 1 ? '1 propuesta' : items.length + ' propuestas';
+        find('results-summary').textContent = items.length
+          ? 'Revisa los datos junto con el fragmento del acta.'
+          : 'No se han encontrado compromisos ni acciones pendientes.';
+        for (const item of items) {
+          const row = document.createElement('li');
+          row.append(element('h3', item.title));
+          const metadata = document.createElement('dl');
+          for (const [label, value] of [
+            ['Proyecto', item.projectName],
+            ['Comisión', item.commissionName],
+            ['Responsables', item.responsibleNames.join(', ')],
+            ['Fecha límite', item.deadline],
+            ['Tarea mencionada', item.existingTaskReference],
+          ]) {
+            if (label === 'Tarea mencionada' && !value) continue;
+            const pair = document.createElement('div');
+            pair.append(
+              element('dt', label + ' · '),
+              element('dd', value || 'Pendiente de revisión'),
+            );
+            metadata.append(pair);
+          }
+          row.append(metadata, element('blockquote', item.excerpt));
+          if (item.steps.length) {
+            const details = document.createElement('details');
+            const list = document.createElement('ol');
+            for (const step of item.steps) list.append(element('li', step));
+            details.append(element('summary', 'Pasos acordados'), list);
+            row.append(details);
+          }
+          resultList.append(row);
+        }
+        find('results').hidden = false;
+      }
+
+      void perform(async () => {
+        applyState(await rpc('getBandarlogState'));
+        feedback('');
+      });
+    </script>
+  </body>
+</html>

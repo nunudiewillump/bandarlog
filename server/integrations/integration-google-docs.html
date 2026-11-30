@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Google Docs · Bandarlog</title>
+    <link rel="stylesheet" href="../typography.css" />
+    <style>
+      :root {
+        color-scheme: light;
+        background: #103b2d;
+        color: #103b2d;
+        font-family: Poppins, system-ui, sans-serif;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        margin: 0;
+        min-height: 100vh;
+        padding: 1rem;
+      }
+      main {
+        box-sizing: border-box;
+        width: min(100%, 33rem);
+        background: #faf8f2;
+        border-radius: 1.25rem;
+        padding: clamp(1.25rem, 6vw, 2.5rem);
+        box-shadow: 0 12px 38px #08281f80;
+      }
+      .brand {
+        font-family: Bungee, system-ui, sans-serif;
+        letter-spacing: 0;
+        margin: 0;
+      }
+      h1 {
+        margin: 0.75rem 0 0.5rem;
+        font-size: clamp(1.55rem, 5vw, 2rem);
+        line-height: 1.2;
+      }
+      p {
+        line-height: 1.55;
+      }
+      button,
+      input {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0.65rem 0.95rem;
+        font: inherit;
+        border: 1px solid #103b2d;
+        border-radius: 0.6rem;
+      }
+      button {
+        color: #faf8f2;
+        background: #103b2d;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.62;
+        cursor: wait;
+      }
+      input {
+        width: 100%;
+        margin: 0.45rem 0 0.7rem;
+        background: transparent;
+        color: inherit;
+        font-family: monospace;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+      :focus-visible {
+        outline: 3px solid #805006;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+    <script src="./google-docs.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <p class="brand">Bandarlog</p>
+      <h1>Google Docs</h1>
+      <p id="group" hidden></p>
+      <div id="consent" hidden>
+        <p>
+          Al vincular, el complemento podrá enviar a Bandarlog el texto que elijas analizar. El
+          proveedor de IA lo usará para detectar compromisos. Tú decidirás qué hacer con las
+          propuestas.
+        </p>
+        <button id="approve" type="button">Autorizar análisis de actas</button>
+      </div>
+      <div id="approved" hidden>
+        <label for="code"
+          >Copia este código en el panel de Google Docs. Caduca en cinco minutos.</label
+        >
+        <input id="code" type="text" readonly spellcheck="false" autocomplete="off" />
+        <button id="copy" type="button">Copiar código</button>
+      </div>
+      <div id="disconnect" hidden>
+        <p>Desconecta el complemento para revocar su acceso al grupo.</p>
+        <button id="revoke" type="button">Revocar acceso</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">Comprobando tu sesión…</p>
+      <a id="signin" target="_blank" rel="noopener noreferrer" hidden
+        >Abre Bandarlog e inicia sesión</a
+      >
+    </main>
+  </body>
+</html>

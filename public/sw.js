@@ -76,6 +76,7 @@ self.addEventListener('fetch', (e) => {
     url.origin !== location.origin ||
     ['token', 'ticket', 'proof', 'code', 'state'].some((k) => url.searchParams.has(k)) ||
     /^\/(?:g\/[a-f0-9]{32}\/)?api(?:\/|$)/.test(url.pathname) ||
+    /^\/g\/[a-f0-9]{32}\/integraciones\/google-docs(?:\.js)?$/.test(url.pathname) ||
     [
       '/presentacion',
       '/privacidad',

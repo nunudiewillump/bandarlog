@@ -74,7 +74,7 @@ export async function connect() {
         const integrationsEnabled = process.env.P4_INTEGRATIONS_ENABLED === 'true';
         const requiredVersion =
           mode === 'identity' ? 59
-          : mode === 'http' ? (integrationsEnabled ? 61 : 57)
+          : mode === 'http' ? (integrationsEnabled ? 62 : 57)
           : evaluationsEnabled ? 55
           : campaignsEnabled ? 52
           : feedbackEnabled ? 50

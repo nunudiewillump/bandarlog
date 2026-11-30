@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
       [
         '/api',
         '^/g/[a-f0-9]{32}/api',
-        '^/g/[a-f0-9]{32}/(manifest.webmanifest|sw.js|offline-store.js|offline.html)',
+        '^/g/[a-f0-9]{32}/(manifest.webmanifest|sw.js|offline-store.js|offline.html|integraciones/google-docs)',
         '/presentacion',
         '/privacidad',
         '/condiciones',

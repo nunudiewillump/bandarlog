@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import express from 'express';
 import { integrationCredentialRoutes } from '../server/integrations/credentials.js';
@@ -111,6 +112,12 @@ test('integration credentials are scoped to one group and provider and enforce a
     ])) as { status: string; reservation_id: string }[];
     assert.deepEqual(reservations.map(({ status }) => status).sort(), ['limited', 'reserved']);
     const [first] = reservations.filter(({ status }) => status === 'reserved');
+    const publish =
+      'select bandarlog_api.integration_publish_proposals($1,$2,$3::uuid,array[$4::uuid]) as value';
+    assert.equal(
+      await run('p4-b', publish, [provider, token, first.reservation_id, randomUUID()]),
+      false,
+    );
     assert.equal(await run('p4-b', finish, [provider, first.reservation_id, 'completed']), false);
     assert.equal(await run('p4-a', finish, [provider, first.reservation_id, 'failed']), true);
     assert.equal(await run('p4-a', finish, [provider, first.reservation_id, 'completed']), false);
@@ -135,6 +142,8 @@ test('integration credentials are scoped to one group and provider and enforce a
       select set_config('bandarlog.group_id','p4-a',false);
       set role bandarlog_user_app;
     `);
+    let publishedAnalysis: string | undefined;
+    let publishedProposal: string | undefined;
     try {
       const document = {
         content: 'Logística se compromete a pedir presupuestos.',
@@ -156,13 +165,15 @@ test('integration credentials are scoped to one group and provider and enforce a
         { status: 502, message: 'El proveedor de análisis no está disponible.' },
       );
       assert.deepEqual(
-        await analyzeIntegrationDocument(
-          drizzle(db),
-          { extract: async () => ({ items: [] }) },
-          { provider, bearer: token },
-          document,
-          { signal: AbortSignal.timeout(5000), maxOutputTokens: 100 },
-        ),
+        (
+          await analyzeIntegrationDocument(
+            drizzle(db),
+            { extract: async () => ({ items: [] }) },
+            { provider, bearer: token },
+            document,
+            { signal: AbortSignal.timeout(5000), maxOutputTokens: 100 },
+          )
+        ).suggestions,
         [],
       );
       const app = express();
@@ -174,7 +185,22 @@ test('integration credentials are scoped to one group and provider and enforce a
           async extract(request) {
             calls++;
             assert.equal(request.maxOutputTokens, 100);
-            return { items: [] };
+            return {
+              items: [
+                {
+                  kind: 'commitment',
+                  title: 'Pedir presupuestos',
+                  projectName: null,
+                  commissionName: null,
+                  responsibleNames: [],
+                  deadline: null,
+                  description: null,
+                  steps: [],
+                  existingTaskReference: null,
+                  excerpt: document.content,
+                },
+              ],
+            };
           },
         }).external,
       );
@@ -193,7 +219,16 @@ test('integration credentials are scoped to one group and provider and enforce a
         assert.equal((await post(random())).status, 401);
         const success = await post(token);
         assert.equal(success.status, 200);
-        assert.deepEqual(await success.json(), { suggestions: [] });
+        const result = await success.json();
+        assert.match(result.analysisId, /^[a-f0-9-]{36}$/);
+        assert.equal(result.suggestions.length, 1);
+        assert.match(result.suggestions[0].id, /^[a-f0-9-]{36}$/);
+        assert.equal(result.suggestions[0].excerpt, document.content);
+        publishedAnalysis = result.analysisId;
+        publishedProposal = result.suggestions[0].id;
+        await assert.rejects(db.query('select * from bandarlog_api.integration_proposals'), {
+          code: '42501',
+        });
         assert.equal((await post(token)).status, 429);
         assert.equal(calls, 1);
       } finally {
@@ -204,6 +239,19 @@ test('integration credentials are scoped to one group and provider and enforce a
     } finally {
       await db.exec('reset role');
     }
+    assert.deepEqual(
+      (
+        await db.query(`
+      select id, analysis_id from bandarlog_api.integration_proposals
+      where expires_at > now() and expires_at <= now() + interval '24 hours'
+    `)
+      ).rows,
+      [{ id: publishedProposal, analysis_id: publishedAnalysis }],
+    );
+    assert.equal(
+      await run('p4-a', publish, [provider, token, publishedAnalysis!, randomUUID()]),
+      false,
+    );
     await db.exec(
       "update bandarlog_api.integration_connections set token_expires=now()-interval '1 second'",
     );

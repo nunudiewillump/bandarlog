@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db.js';
 import { analysisInput } from './contracts.js';
@@ -48,30 +49,49 @@ export async function analyzeIntegrationDocument(
       throw new IntegrationAnalysisError(503, 'El análisis no está disponible.');
   }
 
-  let outcome: 'completed' | 'failed' = 'failed';
+  const analysisId = String(reservation.reservation_id);
+  let published = false;
   try {
     // The reservation query has committed before any external IO.
-    const suggestions = await extractCommitments(
+    const extracted = await extractCommitments(
       extractionProvider,
       document,
       AbortSignal.any([options.signal, AbortSignal.timeout(20_000)]),
       Number(reservation.output_tokens),
-    );
-    outcome = 'completed';
-    return suggestions;
-  } catch {
+    ).catch(() => {
+      options.signal.throwIfAborted();
+      throw new IntegrationAnalysisError(502, 'El proveedor de análisis no está disponible.');
+    });
     options.signal.throwIfAborted();
-    throw new IntegrationAnalysisError(502, 'El proveedor de análisis no está disponible.');
+    const suggestions = extracted.map((suggestion) => ({ ...suggestion, id: randomUUID() }));
+    const ids = sql.join(
+      suggestions.map(({ id }) => sql`${id}::uuid`),
+      sql`, `,
+    );
+    const result = await db.execute(sql`
+      select bandarlog_api.integration_publish_proposals(
+        ${provider}, ${bearer}, ${analysisId}::uuid, array[${ids}]::uuid[]
+      ) as published
+    `);
+    published = result.rows[0]?.published === true;
+    if (!published)
+      throw new IntegrationAnalysisError(
+        409,
+        'La reserva o el permiso de análisis ya no están vigentes.',
+      );
+    return { analysisId, suggestions };
   } finally {
-    try {
-      await db.execute(sql`
-        select bandarlog_api.integration_finish_analysis(
-          ${provider}, ${reservation.reservation_id}::uuid, ${outcome}
-        )
-      `);
-    } catch {
-      // If finalization is unavailable, the lease expires and the quota remains charged.
-      console.error('No se pudo cerrar la reserva de análisis.');
+    if (!published) {
+      try {
+        await db.execute(sql`
+          select bandarlog_api.integration_finish_analysis(
+            ${provider}, ${analysisId}::uuid, 'failed'
+          )
+        `);
+      } catch {
+        // If finalization is unavailable, the lease expires and the quota remains charged.
+        console.error('No se pudo cerrar la reserva de análisis.');
+      }
     }
   }
 }

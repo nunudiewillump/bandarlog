@@ -118,14 +118,14 @@ export function integrationCredentialRoutes(
     const cancel = () => controller.abort();
     r.once('close', cancel);
     try {
-      const suggestions = await analyzeIntegrationDocument(
+      const result = await analyzeIntegrationDocument(
         db,
         extraction,
         { provider, bearer },
         q.body,
         { signal: controller.signal },
       );
-      if (!controller.signal.aborted) r.json({ suggestions });
+      if (!controller.signal.aborted) r.json(result);
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof IntegrationAnalysisError) {

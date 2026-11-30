@@ -1411,7 +1411,21 @@ const integrationCredentials =
           : undefined,
       )
     : null;
-if (integrationCredentials) app.use('/api/integrations', integrationCredentials.external);
+if (integrationCredentials) {
+  app.use('/api/integrations', integrationCredentials.external);
+  for (const [route, file] of [
+    ['/integraciones/google-docs', 'integration-google-docs.html'],
+    ['/integraciones/google-docs.js', 'integration-google-docs.js'],
+  ]) {
+    app.get(route, (_q, r) =>
+      r.set({
+        'Cache-Control': 'private, no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow',
+      }).sendFile(file, { root: 'server/integrations' }),
+    );
+  }
+}
 app.use('/api', (q, _r, n) => sessionContext.run(sessionBearer(q.headers.cookie) || '', n));
 const presenceBudget = dailyPresenceBudget();
 app.use('/api', async (q, r, n) => {
