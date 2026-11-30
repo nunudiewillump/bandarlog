@@ -11,8 +11,10 @@ CREATE TABLE bandarlog_api.integration_connections (
   code_hash text CHECK (code_hash ~ '^[a-f0-9]{64}$'),
   challenge text CHECK (challenge ~ '^[a-f0-9]{64}$'),
   code_expires timestamptz,
+  code_allows_analysis boolean NOT NULL DEFAULT false,
   token_hash text CHECK (token_hash ~ '^[a-f0-9]{64}$'),
   token_expires timestamptz,
+  token_allows_analysis boolean NOT NULL DEFAULT false,
   PRIMARY KEY (group_id, provider, user_id),
   FOREIGN KEY (group_id, provider) REFERENCES bandarlog_api.integration_groups ON DELETE CASCADE,
   FOREIGN KEY (group_id, user_id) REFERENCES public.users(group_id, id) ON DELETE CASCADE,
@@ -39,7 +41,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
 $$;
 --> statement-breakpoint
 CREATE FUNCTION bandarlog_api.integration_issue(
-  p_provider text, p_session text, p_code text, p_challenge text
+  p_provider text, p_session text, p_code text, p_challenge text, p_analysis boolean
 ) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE g text:=nullif(current_setting('bandarlog.group_id',true),'');
@@ -50,34 +52,38 @@ BEGIN
   ) THEN RETURN false; END IF;
 
   INSERT INTO bandarlog_api.integration_connections
-    (group_id,provider,user_id,code_hash,challenge,code_expires)
-    VALUES(g,p_provider,u,p_code,p_challenge,statement_timestamp()+interval '5 minutes')
+    (group_id,provider,user_id,code_hash,challenge,code_expires,code_allows_analysis)
+    VALUES(g,p_provider,u,p_code,p_challenge,statement_timestamp()+interval '5 minutes',coalesce(p_analysis,false))
   ON CONFLICT (group_id,provider,user_id) DO UPDATE
-    SET code_hash=excluded.code_hash, challenge=excluded.challenge, code_expires=excluded.code_expires;
+    SET code_hash=excluded.code_hash, challenge=excluded.challenge, code_expires=excluded.code_expires, code_allows_analysis=excluded.code_allows_analysis;
   RETURN true;
 END;
 $$;
 --> statement-breakpoint
 CREATE FUNCTION bandarlog_api.integration_exchange(
   p_provider text, p_code text, p_verifier text, p_token text
-) RETURNS boolean
+) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE allows_analysis boolean;
 BEGIN
   IF p_token IS NULL OR p_verifier IS NULL OR p_verifier !~ '^[A-Za-z0-9._~-]{43,128}$'
-    THEN RETURN false; END IF;
+    THEN RETURN NULL; END IF;
   UPDATE bandarlog_api.integration_connections c
-    SET code_hash=NULL, challenge=NULL, code_expires=NULL,
+    SET code_hash=NULL, challenge=NULL, code_expires=NULL, code_allows_analysis=false,
+      token_allows_analysis=c.code_allows_analysis,
       token_hash=p_token, token_expires=statement_timestamp()+interval '8 hours'
     FROM public.users u
     WHERE c.group_id=nullif(current_setting('bandarlog.group_id',true),'')
       AND c.provider=p_provider AND c.code_hash=p_code AND c.code_expires>statement_timestamp()
       AND c.challenge=encode(sha256(convert_to(p_verifier,'UTF8')),'hex')
-      AND (u.group_id,u.id)=(c.group_id,c.user_id) AND u.disabled_at IS NULL;
-  RETURN FOUND;
+      AND (u.group_id,u.id)=(c.group_id,c.user_id) AND u.disabled_at IS NULL
+    RETURNING c.token_allows_analysis INTO allows_analysis;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  RETURN CASE WHEN allows_analysis THEN 'connection:read document:analyze' ELSE 'connection:read' END;
 END;
 $$;
 --> statement-breakpoint
-CREATE FUNCTION bandarlog_api.integration_actor(p_provider text,p_token text) RETURNS text
+CREATE FUNCTION bandarlog_api.integration_actor(p_provider text,p_token text,p_analysis boolean DEFAULT false) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
   SELECT c.user_id
   FROM bandarlog_api.integration_connections c
@@ -86,6 +92,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
     AND c.provider=p_provider AND p_token ~ '^[a-f0-9]{64}$'
     AND c.token_hash=encode(sha256(convert_to(p_token,'UTF8')),'hex')
     AND c.token_expires>statement_timestamp() AND u.disabled_at IS NULL
+    AND (NOT p_analysis OR c.token_allows_analysis)
 $$;
 --> statement-breakpoint
 CREATE FUNCTION bandarlog_api.integration_revoke(p_provider text,p_session text) RETURNS boolean
@@ -99,14 +106,14 @@ END;
 $$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION bandarlog_api.integration_session(text),
-  bandarlog_api.integration_issue(text,text,text,text),
+  bandarlog_api.integration_issue(text,text,text,text,boolean),
   bandarlog_api.integration_exchange(text,text,text,text),
-  bandarlog_api.integration_actor(text,text),
+  bandarlog_api.integration_actor(text,text,boolean),
   bandarlog_api.integration_revoke(text,text) FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION bandarlog_api.integration_issue(text,text,text,text),
+GRANT EXECUTE ON FUNCTION bandarlog_api.integration_issue(text,text,text,text,boolean),
   bandarlog_api.integration_exchange(text,text,text,text),
-  bandarlog_api.integration_actor(text,text),
+  bandarlog_api.integration_actor(text,text,boolean),
   bandarlog_api.integration_revoke(text,text) TO bandarlog_group_app, bandarlog_user_app;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION bandarlog_api.runtime_contract_version() RETURNS integer

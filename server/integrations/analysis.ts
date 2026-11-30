@@ -37,7 +37,7 @@ export async function analyzeIntegrationDocument(
   const reservation = rows[0];
   switch (reservation?.status) {
     case 'unauthorized':
-      throw new IntegrationAnalysisError(401, 'La conexión ha caducado o se ha revocado.');
+      throw new IntegrationAnalysisError(401, 'La conexión no tiene acceso al análisis.');
     case 'limited':
       throw new IntegrationAnalysisError(429, 'Se ha alcanzado el límite de análisis.');
     case 'too_large':
@@ -55,10 +55,13 @@ export async function analyzeIntegrationDocument(
       extractionProvider,
       document,
       AbortSignal.any([options.signal, AbortSignal.timeout(20_000)]),
-      maxOutputTokens,
+      Number(reservation.output_tokens),
     );
     outcome = 'completed';
     return suggestions;
+  } catch {
+    options.signal.throwIfAborted();
+    throw new IntegrationAnalysisError(502, 'El proveedor de análisis no está disponible.');
   } finally {
     try {
       await db.execute(sql`

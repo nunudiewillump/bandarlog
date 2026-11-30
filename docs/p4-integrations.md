@@ -41,7 +41,7 @@ Railway podrá reutilizar el servicio HTTP y la entrega existentes. Cada anális
 
 ## Alcance implementado
 
-El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación visible en el producto, la configuración del proveedor de producción, las rutas de extracción e importación, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
+El contrato y la extracción estructurada son módulos internos. La extracción valida el formato y exige que cada cita exista en el acta. Una cita literal no verifica por sí sola que las inferencias del modelo sean correctas. La vinculación visible en el producto, la configuración del proveedor de producción, la ruta de importación, el complemento instalable y las métricas requieren implementación y pruebas adicionales. Para publicar harán falta un proyecto de Google Cloud, la configuración de consentimiento y Marketplace y la revisión de Google.
 
 ## Tratamiento de datos del proveedor
 
@@ -51,7 +51,7 @@ El adaptador para OpenAI Responses envía el texto seleccionado para analizar, l
 
 La migración 0060 añade dos tablas con RLS y sin acceso directo desde el runtime. Las funciones SQL vinculan las credenciales a un grupo, proveedor y usuario activo. El grupo debe estar habilitado de forma explícita en PostgreSQL y la variable `P4_INTEGRATIONS_ENABLED=true` debe estar presente en el componente HTTP. Dejar la variable desactivada durante el despliegue inicial.
 
-Los endpoints están bajo la ruta privada del grupo. La aprobación y la desconexión usan la sesión y el CSRF de Bandarlog. El canje usa un código opaco de cinco minutos y PKCE S256. El token vence a las ocho horas y por ahora solo permite consultar el estado de la conexión. Un canje correcto reemplaza el token anterior. Eliminar la habilitación de un grupo revoca sus conexiones. Desactivar la variable global suspende las rutas durante la desactivación.
+Los endpoints están bajo la ruta privada del grupo. La aprobación y la desconexión usan la sesión y el CSRF de Bandarlog. El canje usa un código opaco de cinco minutos y PKCE S256. El token vence a las ocho horas. Permite consultar el estado de la conexión y puede incluir autorización expresa para analizar documentos. Un canje correcto reemplaza el token anterior. Eliminar la habilitación de un grupo revoca sus conexiones. Desactivar la variable global suspende las rutas durante la desactivación.
 
 El canje actual es una API JSON interna con PKCE. Todavía necesita una pantalla de consentimiento y un flujo de vinculación instalable antes de usarse desde Google Docs. Las credenciales externas requieren una autorización SQL explícita para cada nueva capacidad. Las políticas y funciones del flujo de sesión existente no se han modificado.
 
@@ -61,4 +61,10 @@ La migración 0061 añade configuración por proveedor con límites diarios por 
 
 El consumo diario usa UTC. La reserva calcula un coste conservador a partir del tamaño en bytes del prompt, el esquema y el contenido serializados, con margen para el protocolo, y del tope de tokens de salida. Los intentos iniciados siguen contando aunque el proveedor falle, ya que el fallo puede ocurrir después de que el proveedor procese la solicitud. Las filas solo contienen metadatos de consumo. Durante las reservas se eliminan las filas del proveedor anteriores a 30 días. Los proveedores inactivos requieren limpieza por el mantenimiento programado.
 
-La configuración inicial está vacía. El servicio interno de análisis queda preparado para una ruta con consentimiento de alcance explícito. Por ahora, los tokens del complemento conservan el alcance de consulta de conexión.
+La configuración inicial de cuotas está vacía. El límite de salida aplicado es el menor entre el máximo del servicio y el máximo fijado en PostgreSQL.
+
+## API de análisis
+
+El componente HTTP necesita `P4_INTEGRATIONS_ENABLED=true`, `P4_OPENAI_API_KEY` y `P4_OPENAI_MODEL`. La clave es un secreto del servicio HTTP. El grupo debe seguir la habilitación descrita arriba y contar con cuotas para el proveedor de integración. Las migraciones 0060 y 0061 del borrador incorporan los alcances antes de su primer despliegue.
+
+Una aprobación con cookie y CSRF puede incluir `allow_analysis: true`. El canje PKCE devuelve `document:analyze` solo cuando consta en el código autorizado. El cliente puede enviar contenido, fecha de referencia y zona horaria a `POST /g/:groupId/api/integrations/google-docs/analysis` con ese token Bearer. El endpoint devuelve propuestas para revisión. La interfaz de consentimiento y el complemento de Google Docs todavía están pendientes.

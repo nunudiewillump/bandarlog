@@ -1,3 +1,4 @@
+import { openAIExtractionProvider } from './integrations/openai-extraction.js';
 import { integrationCredentialRoutes } from './integrations/credentials.js';
 import { taskInput } from './task-input.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
@@ -1400,7 +1401,15 @@ app.get('/manifest.webmanifest', (_q, r) => {
 });
 const integrationCredentials =
   process.env.P4_INTEGRATIONS_ENABLED === 'true' && (mode === 'http' || mode === 'development')
-    ? integrationCredentialRoutes(db)
+    ? integrationCredentialRoutes(
+        db,
+        process.env.P4_OPENAI_API_KEY && process.env.P4_OPENAI_MODEL
+          ? openAIExtractionProvider({
+              apiKey: process.env.P4_OPENAI_API_KEY,
+              model: process.env.P4_OPENAI_MODEL,
+            })
+          : undefined,
+      )
     : null;
 if (integrationCredentials) app.use('/api/integrations', integrationCredentials.external);
 app.use('/api', (q, _r, n) => sessionContext.run(sessionBearer(q.headers.cookie) || '', n));

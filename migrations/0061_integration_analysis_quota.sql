@@ -39,7 +39,7 @@ REVOKE ALL ON bandarlog_api.integration_analysis_limits,
 --> statement-breakpoint
 CREATE FUNCTION bandarlog_api.integration_reserve_analysis(
   p_provider text, p_token text, p_input_bytes integer, p_output_tokens integer
-) RETURNS TABLE(status text, reservation_id uuid)
+) RETURNS TABLE(status text, reservation_id uuid, output_tokens integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
   g text:=nullif(current_setting('bandarlog.group_id',true),'');
@@ -52,13 +52,13 @@ DECLARE
   active record;
   reservation uuid;
 BEGIN
-  IF bandarlog_api.integration_actor(p_provider,p_token) IS NULL
-    THEN RETURN QUERY SELECT 'unauthorized',NULL::uuid; RETURN; END IF;
+  IF bandarlog_api.integration_actor(p_provider,p_token,true) IS NULL
+    THEN RETURN QUERY SELECT 'unauthorized',NULL::uuid,NULL::integer; RETURN; END IF;
 
   -- One short critical section per provider, shared by all replicas.
   SELECT * INTO limits FROM bandarlog_api.integration_analysis_limits
     WHERE provider=p_provider FOR UPDATE;
-  IF NOT FOUND THEN RETURN QUERY SELECT 'unavailable',NULL::uuid; RETURN; END IF;
+  IF NOT FOUND THEN RETURN QUERY SELECT 'unavailable',NULL::uuid,NULL::integer; RETURN; END IF;
   ts:=clock_timestamp();
   today:=(ts AT TIME ZONE 'UTC')::date;
 
@@ -68,16 +68,17 @@ BEGIN
     JOIN public.users a ON (a.group_id,a.id)=(c.group_id,c.user_id)
     WHERE c.group_id=g AND c.provider=p_provider
       AND c.token_hash=encode(sha256(convert_to(p_token,'UTF8')),'hex')
-      AND c.token_expires>ts AND a.disabled_at IS NULL;
-  IF u IS NULL THEN RETURN QUERY SELECT 'unauthorized',NULL::uuid; RETURN; END IF;
+      AND c.token_expires>ts AND c.token_allows_analysis AND a.disabled_at IS NULL;
+  IF u IS NULL THEN RETURN QUERY SELECT 'unauthorized',NULL::uuid,NULL::integer; RETURN; END IF;
 
   IF p_input_bytes IS NULL OR p_input_bytes NOT BETWEEN 1 AND limits.max_input_bytes
-    OR p_output_tokens IS NULL OR p_output_tokens NOT BETWEEN 1 AND limits.max_output_tokens
-    THEN RETURN QUERY SELECT 'too_large',NULL::uuid; RETURN; END IF;
+    OR p_output_tokens IS NULL OR p_output_tokens NOT BETWEEN 1 AND 4500
+    THEN RETURN QUERY SELECT 'too_large',NULL::uuid,NULL::integer; RETURN; END IF;
 
   -- Reserve against the byte bound for input tokens and the requested output cap.
+  output_tokens:=least(p_output_tokens,limits.max_output_tokens);
   cost:=(p_input_bytes*limits.input_microusd_per_million
-    +p_output_tokens*limits.output_microusd_per_million+999999)/1000000;
+    +output_tokens*limits.output_microusd_per_million+999999)/1000000;
   SELECT count(*) AS provider_count, coalesce(sum(reserved_microusd),0) AS provider_cost,
     count(*) FILTER (WHERE group_id=g) AS group_count,
     coalesce(sum(reserved_microusd) FILTER (WHERE group_id=g),0) AS group_cost,
@@ -94,7 +95,7 @@ BEGIN
     OR used.group_cost+cost>limits.daily_group_microusd
     OR active.provider_count>=limits.concurrent_provider OR active.group_count>=limits.concurrent_group
     OR active.user_count>=1
-    THEN RETURN QUERY SELECT 'limited',NULL::uuid; RETURN; END IF;
+    THEN RETURN QUERY SELECT 'limited',NULL::uuid,NULL::integer; RETURN; END IF;
 
   DELETE FROM bandarlog_api.integration_analysis_reservations
     WHERE provider=p_provider AND quota_day<today-30;
@@ -102,7 +103,7 @@ BEGIN
     (provider,group_id,user_id,quota_day,lease_until,reserved_microusd)
     VALUES(p_provider,g,u,today,ts+interval '45 seconds',cost)
     RETURNING id INTO reservation;
-  RETURN QUERY SELECT 'reserved',reservation;
+  RETURN QUERY SELECT 'reserved',reservation,output_tokens;
 END;
 $$;
 --> statement-breakpoint

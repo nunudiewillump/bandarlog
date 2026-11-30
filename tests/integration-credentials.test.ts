@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import express from 'express';
+import { integrationCredentialRoutes } from '../server/integrations/credentials.js';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { test } from 'node:test';
@@ -31,15 +34,15 @@ test('integration credentials are scoped to one group and provider and enforce a
         const { rows } = await tx.query<{ value: unknown }>(query, params);
         return rows[0]?.value;
       });
-    const issue = 'select bandarlog_api.integration_issue($1,$2,$3,$4) as value';
+    const issue = 'select bandarlog_api.integration_issue($1,$2,$3,$4,$5::boolean) as value';
     const exchange = 'select bandarlog_api.integration_exchange($1,$2,$3,$4) as value';
     const actor = 'select bandarlog_api.integration_actor($1,$2) as value';
     const revoke = 'select bandarlog_api.integration_revoke($1,$2) as value';
     const provider = 'google-docs';
     const code = random();
     const verifier = random();
-    const token = random();
-    const issueParams = [provider, session, hash(code), hash(verifier)];
+    let token = random();
+    const issueParams = [provider, session, hash(code), hash(verifier), 'false'];
     const exchangeParams = [provider, hash(code), verifier, hash(token)];
     assert.equal(await run('p4-a', issue, issueParams), false);
     await db.exec(
@@ -50,8 +53,8 @@ test('integration credentials are scoped to one group and provider and enforce a
     });
     assert.equal(await run('p4-b', issue, issueParams), false);
     assert.equal(await run('p4-a', issue, issueParams), true);
-    assert.equal(await run('p4-b', exchange, exchangeParams), false);
-    assert.equal(await run('p4-a', exchange, [provider, hash(code), random(), hash(token)]), false);
+    assert.equal(await run('p4-b', exchange, exchangeParams), null);
+    assert.equal(await run('p4-a', exchange, [provider, hash(code), random(), hash(token)]), null);
     assert.deepEqual(
       (
         await Promise.all([
@@ -59,16 +62,34 @@ test('integration credentials are scoped to one group and provider and enforce a
           run('p4-a', exchange, exchangeParams),
         ])
       ).sort(),
-      [false, true],
+      ['connection:read', null],
     );
     assert.equal(await run('p4-a', actor, [provider, token]), 'p4-user');
     assert.equal(await run('p4-b', actor, [provider, token]), null);
     assert.equal(await run('p4-a', actor, ['other-provider', token]), null);
     assert.equal(await run('p4-a', actor, [provider, hash(token)]), null);
     assert.equal(await run('p4-b', revoke, [provider, session]), false);
-    const reserve = `select to_jsonb(r) as value from
+    const reserve = `select jsonb_build_object('status',r.status,'reservation_id',r.reservation_id) as value from
       bandarlog_api.integration_reserve_analysis($1,$2,$3::integer,$4::integer) r`;
     const finish = 'select bandarlog_api.integration_finish_analysis($1,$2::uuid,$3) as value';
+    assert.deepEqual(await run('p4-a', reserve, [provider, token, '1000', '100']), {
+      status: 'unauthorized',
+      reservation_id: null,
+    });
+    const analysisCode = random();
+    assert.equal(
+      await run('p4-a', issue, [provider, session, hash(analysisCode), hash(verifier), 'true']),
+      true,
+    );
+    assert.deepEqual(await run('p4-a', reserve, [provider, token, '1000', '100']), {
+      status: 'unauthorized',
+      reservation_id: null,
+    });
+    token = random();
+    assert.equal(
+      await run('p4-a', exchange, [provider, hash(analysisCode), verifier, hash(token)]),
+      'connection:read document:analyze',
+    );
     const reservationParams = [provider, token, '1000', '100'];
     assert.deepEqual(await run('p4-b', reserve, reservationParams), {
       status: 'unauthorized',
@@ -109,7 +130,7 @@ test('integration credentials are scoped to one group and provider and enforce a
     });
     await db.exec(`
       update bandarlog_api.integration_analysis_limits set
-        daily_user=4, daily_group=5, daily_provider=6, max_input_bytes=20000,
+        daily_user=5, daily_group=6, daily_provider=7, max_input_bytes=20000,
         daily_group_microusd=50000, daily_provider_microusd=50000;
       select set_config('bandarlog.group_id','p4-a',false);
       set role bandarlog_user_app;
@@ -132,7 +153,7 @@ test('integration credentials are scoped to one group and provider and enforce a
           document,
           { signal: AbortSignal.timeout(5000), maxOutputTokens: 100 },
         ),
-        /Synthetic outage/,
+        { status: 502, message: 'El proveedor de análisis no está disponible.' },
       );
       assert.deepEqual(
         await analyzeIntegrationDocument(
@@ -144,6 +165,42 @@ test('integration credentials are scoped to one group and provider and enforce a
         ),
         [],
       );
+      const app = express();
+      app.use(express.json());
+      let calls = 0;
+      app.use(
+        '/integrations',
+        integrationCredentialRoutes(drizzle(db), {
+          async extract(request) {
+            calls++;
+            assert.equal(request.maxOutputTokens, 100);
+            return { items: [] };
+          },
+        }).external,
+      );
+      const server = app.listen(0, '127.0.0.1');
+      try {
+        await once(server, 'listening');
+        const address = server.address();
+        assert.ok(address && typeof address !== 'string');
+        const url = `http://127.0.0.1:${address.port}/integrations/google-docs/analysis`;
+        const post = (bearer: string) =>
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer },
+            body: JSON.stringify(document),
+          });
+        assert.equal((await post(random())).status, 401);
+        const success = await post(token);
+        assert.equal(success.status, 200);
+        assert.deepEqual(await success.json(), { suggestions: [] });
+        assert.equal((await post(token)).status, 429);
+        assert.equal(calls, 1);
+      } finally {
+        await new Promise<void>((resolve, reject) =>
+          server.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
     } finally {
       await db.exec('reset role');
     }
