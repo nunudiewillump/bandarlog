@@ -301,7 +301,7 @@ for (const reduced of [false, true])
       'animation-name',
       reduced ? 'none' : 'tutorial-notes',
     );
-    await expect(celebration.locator('img')).toHaveCSS(
+    await expect(celebration.locator('.neckerchief-mascot')).toHaveCSS(
       'animation-name',
       reduced ? 'none' : 'tutorial-trumpet',
     );

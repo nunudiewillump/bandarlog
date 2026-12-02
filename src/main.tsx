@@ -204,6 +204,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [groupEvaluationsOpen, setGroupEvaluationsOpen] = useState(false),
     [initialEvaluationId, setInitialEvaluationId] = useState<string>(),
+    [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false),
     [productFeedbackEnabled, setProductFeedbackEnabled] = useState(false),
     [productCampaignsEnabled, setProductCampaignsEnabled] = useState(false),
     [groupEvaluationsEnabled, setGroupEvaluationsEnabled] = useState(false),
@@ -543,6 +544,7 @@ function App() {
       const visible = dataResult.value.users.find((user) => user.id === session.user.id);
       setMe({ ...session.user, ...visible });
       setDevelopment(session.development);
+      setCalendarSyncEnabled(session.calendarSyncEnabled === true);
       setProductFeedbackEnabled(session.productFeedbackEnabled === true);
       setProductCampaignsEnabled(session.productCampaignsEnabled === true);
       setGroupEvaluationsEnabled(session.groupEvaluationsEnabled === true);
@@ -1903,8 +1905,7 @@ function App() {
                   )}
                   {welcomeEligible && ['guide', 'prepare', 'resume'].includes(invitation ?? '') && (
                     <HomeNotice ref={adoptionNoticeRef} aria-labelledby="adoption-prepare-title">
-                      {invitation === 'prepare' && <img className="adoption-preparation-mascot"
-                        src="/monkey-wave-2d.png" alt="" width="48" height="55" />}
+                      {invitation === 'prepare' && <NeckerchiefMascot kind="wave" className="adoption-preparation-mascot" />}
                       <h2 id="adoption-prepare-title">
                         {invitation === 'prepare' ? '¿Empezamos la aventura?' : 'Puesta en marcha del grupo'}
                       </h2>
@@ -2581,6 +2582,7 @@ function App() {
                   </div>
                 </div>
                 <ProfilePanel
+                  calendarSyncEnabled={calendarSyncEnabled}
                   group={data.group}
                   user={me}
                   onViewPresentation={(event) => welcome.open('profile', event)}

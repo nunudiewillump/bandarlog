@@ -1096,6 +1096,91 @@ test('service LOGINs reject foreign capabilities, forged credentials and group r
   await exerciseServiceBoundary(ownerPool, testUrl!, TEST_CONTEXT_SECRET);
 });
 
+test('calendar sync isolates PostgreSQL LOGINs and reports aggregate adoption', async () => {
+  const rolePool = (role: 'http' | 'identity' | 'delivery') => {
+    const url = new URL(testUrl!);
+    url.username = 'bandarlog_' + role;
+    url.password = '';
+    return new pg.Pool({ connectionString: url.toString() });
+  };
+  const http = rolePool('http'), identity = rolePool('identity'), delivery = rolePool('delivery');
+  const bearer = randomBytes(32).toString('hex'), adminToken = randomBytes(32).toString('hex');
+  const hash = (raw: string) => hashForTest('sha256').update(raw).digest('hex');
+  const linkHash = hash(randomBytes(32).toString('hex'));
+  const preferences = { assigned: true, commissions: false, projects: false, commissionIds: null, projectIds: null };
+  const baseline = (await ownerPool.query('select * from bandarlog_api.calendar_totals')).rows[0];
+  const [group] = await ownerDb.insert(s.groups).values({ name: 'Calendario aislado' }).returning();
+  const user = 'calendar-' + group.id;
+  const [admin] = (await ownerPool.query(
+    "insert into bandarlog_api.platform_admins(name,email) values ('Calendario','calendar-p5@example.test') returning id",
+  )).rows;
+  try {
+    await ownerDb.insert(s.users).values({ id: user, groupId: group.id, name: 'Calendario', email: 'calendar-user@example.test', role: 'member' });
+    await ownerPool.query("insert into public.sessions(id,group_id,user_id,expires,csrf) values($1,$2,$3,now()+interval '1 hour','calendar-csrf')",
+      [hash(bearer),group.id,user]);
+    await ownerPool.query("insert into bandarlog_api.platform_sessions(id,admin_id,csrf) values($1,$2,'test')", [hash(adminToken),admin.id]);
+    const readMetrics = async () => (await identity.query('select bandarlog_api.calendar_metrics($1) as value', [adminToken])).rows[0].value;
+    const before = await readMetrics();
+    async function configure(action: string, version: number, tokenHash: string | null, settings: unknown) {
+      const conn = await http.connect();
+      try {
+        await conn.query('begin');
+        await conn.query("select set_config('bandarlog.group_id',$1,true),set_config('bandarlog.session_token',$2,true)", [group.id,bearer]);
+        await conn.query('set local role bandarlog_user_app');
+        return (await conn.query('select bandarlog_api.calendar_settings($1,$2,$3,$4) value',
+          [action,version,tokenHash,settings])).rows[0].value;
+      } finally {
+        try {
+          await conn.query('commit');
+        } finally {
+          conn.release();
+        }
+      }
+    }
+    await assert.rejects(http.query('select * from bandarlog_api.calendar_subscriptions'), { code: '42501' });
+    const activations = await Promise.all([
+      configure('enable',0,linkHash,preferences),
+      configure('enable',0,linkHash,preferences),
+    ]);
+    assert.equal(activations.filter(Boolean).length,1);
+    assert.equal((await readMetrics()).enabled,before.enabled+1);
+    assert.equal((await readMetrics()).consulted,before.consulted);
+    await assert.rejects(delivery.query('select bandarlog_api.calendar_feed($1,false)', [linkHash]), { code: '42501' });
+    await assert.rejects(http.query('select bandarlog_api.calendar_metrics($1)',[adminToken]), { code: '42501' });
+    await assert.rejects(identity.query("select bandarlog_api.calendar_metrics('invalid')"), { code: '28000' });
+    const feed = () => http.query('select bandarlog_api.calendar_feed($1,true) as value',[linkHash]).then(r => r.rows[0].value);
+    const start = performance.now();
+    const results = await Promise.all(Array.from({ length: 10 },feed));
+    for (const result of results) assert.deepEqual(result.events,[]);
+    const observation = await readMetrics();
+    assert.equal(observation.groups,before.groups+1);
+    assert.equal(observation.consulted,before.consulted+1);
+    assert.equal(observation.active7,before.active7+1);
+    assert.equal(observation.active30,before.active30+1);
+    const elapsed = Math.round(performance.now()-start);
+    await http.query('select bandarlog_api.calendar_record(10,1,2,9,$1,2048)',[elapsed]);
+    const counters = await readMetrics();
+    assert.equal(counters.requests,before.requests+10);
+    assert.equal(counters.errors,before.errors+1);
+    assert.equal(counters.not_modified,before.not_modified+2);
+    assert.equal(counters.bytes,before.bytes+2048);
+    await configure('disable',1,null,null);
+    assert.equal(await feed(),null);
+    assert.equal((await readMetrics()).revoked,before.revoked+1);
+  } finally {
+    await ownerPool.query('delete from bandarlog_api.platform_sessions where admin_id=$1',[admin.id]);
+    await ownerPool.query('delete from bandarlog_api.platform_admins where id=$1',[admin.id]);
+    await ownerPool.query('delete from public.sessions where user_id=$1',[user]);
+    await ownerPool.query('delete from public.users where id=$1',[user]);
+    await ownerPool.query('delete from public.scout_groups where id=$1',[group.id]);
+    await ownerPool.query(`update bandarlog_api.calendar_totals set requests=$1,errors=$2,not_modified=$3,
+      generated=$4,generation_ms=$5,bytes=$6,revoked=$7,rotated=$8 where id`,
+      [baseline.requests,baseline.errors,baseline.not_modified,baseline.generated,baseline.generation_ms,
+        baseline.bytes,baseline.revoked,baseline.rotated]);
+    await Promise.all([http.end(),identity.end(),delivery.end()]);
+  }
+});
+
 test('a disposable backup restores tasks/history and preserves the HTTP boundary', async () => {
   await exerciseRestore(ownerPool, testUrl!);
 });

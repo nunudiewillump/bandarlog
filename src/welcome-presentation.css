@@ -142,18 +142,6 @@
   height: auto;
   display: block;
 }
-.welcome-monkey::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    125deg,
-    var(--welcome-primary) 0 8%,
-    var(--welcome-secondary) 8% 15%
-  );
-  mask: var(--welcome-scarf-mask) center / 100% 100% no-repeat;
-}
 .welcome-jump {
   animation: welcome-jump 0.62s ease-out both;
 }

@@ -1092,6 +1092,38 @@ function renderView(main: HTMLElement) {
       ]),
       coverage(u),
     );
+    if (view === 'metrics' && data.calendar) {
+      const c = data.calendar;
+      main.append(
+        el(
+          'section',
+          { 'aria-labelledby': 'calendar-metrics-title' },
+          el('h2', { id: 'calendar-metrics-title' }, 'Sincronización de calendarios'),
+          metrics([
+            ['Cuentas habilitadas', c.enabled, 'Cuentas activas con enlace'],
+            ['Grupos con calendarios', c.groups, 'Al menos una cuenta habilitada'],
+            ['Enlaces consultados', c.consulted, 'De los enlaces vigentes'],
+            ['Activos en 7 días', c.active7, 'Consultas a enlaces vigentes'],
+            ['Activos en 30 días', c.active30, 'Consultas a enlaces vigentes'],
+            ['Solicitudes de feeds', c.requests, 'Acumulado aproximado'],
+            ['Errores de generación', c.errors, 'Acumulado aproximado'],
+            ['Respuestas 304', c.notModified, 'Acumulado aproximado'],
+            [
+              'Tiempo medio',
+              c.generated ? Math.round(c.generationMs / c.generated) + ' ms' : null,
+              'Consulta y generación del feed',
+            ],
+            [
+              'Datos enviados',
+              c.bytes ? (c.bytes / 1024).toFixed(1) + ' KiB' : '0 KiB',
+              'Cuerpo del feed · acumulado',
+            ],
+            ['Enlaces revocados', c.revoked, 'Acumulado'],
+            ['Enlaces regenerados', c.rotated, 'Acumulado'],
+          ]),
+        ),
+      );
+    }
     if (view === 'overview')
       main.append(
         el(

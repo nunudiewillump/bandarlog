@@ -223,6 +223,23 @@ button.pending-evaluation-sign::before {
   --mascot-mask-primary: url('/mascot-masks/evaluation-primary.png');
   --mascot-mask-secondary: url('/mascot-masks/evaluation-secondary.png');
 }
+.neckerchief-mascot > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.neckerchief-mascot-wave {
+  --mascot-mask-primary: url('/mascot-masks/wave-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/wave-secondary.webp');
+}
+.neckerchief-mascot-horn {
+  --mascot-mask-primary: url('/mascot-masks/horn-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/horn-secondary.webp');
+}
+.neckerchief-mascot-calendar {
+  --mascot-mask-primary: url('/mascot-masks/calendar-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/calendar-secondary.webp');
+}
 .neckerchief-mascot::before,
 .neckerchief-mascot::after {
   content: '';
@@ -240,6 +257,34 @@ button.pending-evaluation-sign::before {
 .neckerchief-mascot::after {
   background-color: var(--mascot-secondary, transparent);
   mask-image: var(--mascot-mask-secondary);
+}
+.mascot-friendship-knot {
+  position: absolute;
+  z-index: 2;
+  width: var(--knot-size);
+  left: var(--knot-x);
+  top: var(--knot-y);
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+.neckerchief-mascot-wave {
+  --knot-size: 7%;
+  --knot-x: 52.3%;
+  --knot-y: 51.8%;
+}
+.neckerchief-mascot-task {
+  --knot-size: 4.5%;
+  --knot-x: 57%;
+  --knot-y: 57%;
+}
+.neckerchief-mascot-evaluation {
+  --knot-size: 4.4%;
+  --knot-x: 52.3%;
+  --knot-y: 64%;
+}
+.neckerchief-mascot-calendar {
+  --knot-size: 7.5%;
+  --knot-x: 48.5%;
+  --knot-y: 51.4%;
 }
 .pending-evaluation-leaves {
   position: absolute;

@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { lazy, Suspense, useRef, useState, type MouseEvent } from 'react';
+import { Neckerchief } from './Neckerchief';
 import { SessionSettings } from './SessionSettings';
-import { useRef, useState, type MouseEvent } from 'react';
 import { ChevronRight, LogOut, Pencil } from 'lucide-react';
 import type { User, ScoutGroup } from './types';
 import { api } from './api';
@@ -9,8 +9,11 @@ import './profile-panel.css';
 import { TutorialStats } from './TutorialStats';
 import { DeviceNotifications } from './DeviceNotifications';
 
+const CalendarSettings = lazy(() => import('./CalendarSettings'));
+
 type Props = {
   group?: ScoutGroup;
+  calendarSyncEnabled: boolean;
   onViewPresentation?: (event: MouseEvent<HTMLButtonElement>) => void;
   onReplayTutorial?: () => void;
   onReplayAdminGuide?: () => void;
@@ -21,43 +24,9 @@ type Props = {
   onSaved: (user: User) => void;
   onLogout: () => void | Promise<void>;
 };
-export function Neckerchief({ group }: { group?: ScoutGroup }) {
-  const patternId = useId();
-  return (
-    <svg className="profile-neckerchief" viewBox="0 0 52 60" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern
-          id={patternId}
-          patternUnits="userSpaceOnUse"
-          width="12"
-          height="12"
-          patternTransform="rotate(35)"
-        >
-          <rect width="12" height="12" fill={group?.colorPrimary || '#d75a9e'} />
-          <rect width="6" height="12" fill={group?.colorSecondary || '#7b3d93'} />
-        </pattern>
-      </defs>
-      <path
-        d="M4 8Q26-2 48 8L34 34 31 38 38 54 26 49 14 54 21 38 18 34Z M13 9Q26 16 39 9L26 30Z"
-        fillRule="evenodd"
-        fill={`url(#${patternId})`}
-        stroke="#633174"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M21 30 31 30 32 39 20 39Z"
-        fill={`url(#${patternId})`}
-        stroke="#633174"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="m23 32 6 5" stroke="#ed9cc5" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
 export function ProfilePanel({
   group,
+  calendarSyncEnabled,
   user,
   busy,
   run,
@@ -281,6 +250,11 @@ export function ProfilePanel({
           )}
           {user.role === 'admin' && <TutorialStats />}
         </details>
+      )}
+      {calendarSyncEnabled && (
+        <Suspense fallback={<p role="status">Cargando Calendarios…</p>}>
+          <CalendarSettings key={group?.id + user.id} />
+        </Suspense>
       )}
       <SessionSettings />
       <button
