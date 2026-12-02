@@ -38,8 +38,25 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     expect((await page.request.post('/api/calendar/settings', { data: {} })).status()).toBe(403);
     await page.setViewportSize({ width: 390, height: 1440 });
     await page.goto('/?view=profile');
-    await page.getByText('Calendarios', { exact: true }).click();
+    const sessions = page.locator('details').filter({
+      has: page.locator('summary').getByText('Sesiones abiertas', { exact: true }),
+    });
+    const sessionsTrigger = sessions.locator('summary');
+    await expect(sessionsTrigger).toHaveCSS('display', 'grid');
+    await expect(sessionsTrigger.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    const indicator = () => sessionsTrigger.evaluate(el => getComputedStyle(el, '::after').backgroundSize);
+    const closedIndicator = await indicator();
+    await sessionsTrigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(sessions).toHaveAttribute('open', '');
+    expect(await indicator()).not.toBe(closedIndicator);
+    await page.keyboard.press('Space');
+    await expect(sessions).not.toHaveAttribute('open');
+    expect(await indicator()).toBe(closedIndicator);
+
     const settings = page.locator('.calendar-settings');
+    await settings.locator('summary').filter({ hasText: /^Calendarios$/ }).focus();
+    await page.keyboard.press('Enter');
     await expect(settings.getByText('Sincronización desactivada', { exact: true })).toBeVisible();
     await expect(settings.getByLabel('Mis tareas asignadas')).toBeChecked();
     await expect(settings.locator('.calendar-mascot-desktop')).toBeHidden();

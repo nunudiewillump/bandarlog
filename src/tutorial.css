@@ -171,15 +171,6 @@
   padding: 16px 0;
   color: #24352b;
 }
-.profile-help > summary,
-.tutorial-stats > summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  min-height: 44px;
-  font-weight: 700;
-}
 .profile-help > button {
   margin-top: 12px;
 }

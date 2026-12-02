@@ -1,3 +1,5 @@
+import { Users } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useState, useMemo } from 'react';
 import { HomeTaskAction } from './HomeTaskAction';
 import { taskPeople } from './task-people';
@@ -205,7 +207,7 @@ export function ProjectOverview({ project }: { project: ProjectSummary }) {
       {project.nextDue && <p>Próximo plazo: {date(project.nextDue, true)}</p>}
       {project.commissions.length > 0 && (
         <details className="project-commission-summary">
-          <summary>Ver comisiones</summary>
+          <DisclosureSummary icon={Users}>Ver comisiones</DisclosureSummary>
           <ul>
             {project.commissions.map((commission) => (
               <li key={commission.id}>

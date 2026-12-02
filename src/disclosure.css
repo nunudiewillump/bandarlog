@@ -1,0 +1,60 @@
+details > summary.disclosure-summary {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, #dfe5da);
+  list-style: none;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: start;
+  text-decoration: none;
+}
+
+details > summary.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary.disclosure-summary::marker {
+  content: '';
+}
+
+details > summary.disclosure-summary::after {
+  content: '';
+  grid-column: 3;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
+}
+
+details[open] > summary.disclosure-summary::after {
+  background-size: 14px 1.5px, 0 0;
+}
+
+details > summary.disclosure-summary > .disclosure-icon {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+
+details > summary.disclosure-summary > .disclosure-label {
+  display: block;
+  position: static;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  clip-path: none;
+}
+
+details > summary.disclosure-summary:focus-visible {
+  outline: 3px solid #e8a33c;
+  outline-offset: 3px;
+}

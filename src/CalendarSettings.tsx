@@ -1,5 +1,7 @@
+import { Folder, Users } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useId, useRef, useState } from 'react';
-import { Apple, Calendar, CalendarDays, Copy, Link2, Mail, Minus, Plus } from 'lucide-react';
+import { Apple, Calendar, CalendarDays, Copy, Link2, Mail } from 'lucide-react';
 import type { CalendarPreferences, CalendarSettings as Settings } from '../shared/calendar-sync';
 import { api } from './api';
 import { NeckerchiefMascot } from './NeckerchiefMascot';
@@ -141,7 +143,7 @@ export default function CalendarSettings() {
         </label>
         {draft[kind] && settings.options[kind].length > 0 && (
           <details className="calendar-scope-options">
-            <summary>{kind === 'commissions' ? 'Elegir comisiones' : 'Elegir proyectos'}</summary>
+            <DisclosureSummary icon={kind === 'commissions' ? Users : Folder}>{kind === 'commissions' ? 'Elegir comisiones' : 'Elegir proyectos'}</DisclosureSummary>
             <label className="checkbox-line">
               <input
                 type="checkbox"
@@ -186,13 +188,7 @@ export default function CalendarSettings() {
         if (event.target === event.currentTarget && event.currentTarget.open) void load();
       }}
     >
-      <summary>
-        <span>
-          <CalendarDays size={19} aria-hidden="true" /> Calendarios
-        </span>
-        <Plus className="calendar-expand" size={18} aria-hidden="true" />
-        <Minus className="calendar-collapse" size={18} aria-hidden="true" />
-      </summary>
+      <DisclosureSummary icon={CalendarDays}>Calendarios</DisclosureSummary>
       <section className="profile-preferences-content" aria-labelledby={title} aria-busy={busy}>
         <div className="calendar-hero">
           <div>
@@ -328,7 +324,7 @@ export default function CalendarSettings() {
             <p>Este enlace es privado. Quien lo tenga puede ver las tareas incluidas.</p>
             <p>Las actualizaciones dependen de tu proveedor.</p>
             <details className="calendar-scope-options calendar-link-management">
-              <summary>Gestionar enlace</summary>
+              <DisclosureSummary icon={Link2}>Gestionar enlace</DisclosureSummary>
               <div className="calendar-actions">
                 <button
                   type="button"

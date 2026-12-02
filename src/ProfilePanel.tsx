@@ -1,7 +1,9 @@
+import { CircleHelp, Settings, SlidersHorizontal } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { lazy, Suspense, useRef, useState, type MouseEvent } from 'react';
 import { Neckerchief } from './Neckerchief';
 import { SessionSettings } from './SessionSettings';
-import { ChevronRight, LogOut, Pencil } from 'lucide-react';
+import { LogOut, Pencil } from 'lucide-react';
 import type { User, ScoutGroup } from './types';
 import { api } from './api';
 import { ProfileForm, profilePreferences } from './ProfileForm';
@@ -109,7 +111,7 @@ export function ProfilePanel({
       </section>
       {group && user.role === 'admin' && (
         <details className="profile-group-settings">
-          <summary>Configurar grupo</summary>
+          <DisclosureSummary icon={Settings}>Configurar grupo</DisclosureSummary>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -151,10 +153,7 @@ export function ProfilePanel({
           if (!event.currentTarget.open && editing === 'notifications') setEditing(null);
         }}
       >
-        <summary>
-          Preferencias
-          <ChevronRight size={18} aria-hidden="true" />
-        </summary>
+        <DisclosureSummary icon={SlidersHorizontal}>Preferencias</DisclosureSummary>
         <div className="profile-preferences-content">
           {editing === 'notifications' ? (
             <ProfileForm
@@ -229,9 +228,7 @@ export function ProfilePanel({
       </details>
       {(onReplayTutorial || onViewPresentation) && (
         <details className="profile-help">
-          <summary>
-            Ayuda <ChevronRight size={18} />
-          </summary>
+          <DisclosureSummary icon={CircleHelp}>Ayuda</DisclosureSummary>
           {onReplayTutorial && <button type="button" className="secondary" onClick={onReplayTutorial}>
             Repetir tutorial
           </button>}

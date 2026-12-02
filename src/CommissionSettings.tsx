@@ -1,3 +1,4 @@
+import { DisclosureSummary } from './DisclosureSummary';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { api } from './api';
@@ -25,9 +26,7 @@ export function CommissionSettings({
   return (
     <>
       <details className="commission-edit">
-        <summary>
-          <Pencil size={18} aria-hidden="true" /> Editar comisión
-        </summary>
+        <DisclosureSummary icon={Pencil}>Editar comisión</DisclosureSummary>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -89,9 +88,7 @@ export function CommissionSettings({
         </form>
       </details>
       <details className="commission-delete">
-        <summary>
-          <Trash2 size={18} aria-hidden="true" /> Eliminar comisión
-        </summary>
+        <DisclosureSummary icon={Trash2}>Eliminar comisión</DisclosureSummary>
         <p>
           Se quitará la comisión y sus tareas de los listados y avisos. Conservaremos el historial.
           Se cancelarán las invitaciones pendientes.

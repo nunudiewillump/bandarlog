@@ -1,5 +1,6 @@
+import { ChartColumn } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { api } from './api';
 import type { summarizeTutorial } from '../server/tutorial';
 type Stats = ReturnType<typeof summarizeTutorial>;
@@ -25,9 +26,7 @@ export function TutorialStats() {
         if (e.target === e.currentTarget && e.currentTarget.open) void load();
       }}
     >
-      <summary>
-        Estadísticas del tutorial <ChevronRight size={18} />
-      </summary>
+      <DisclosureSummary icon={ChartColumn}>Estadísticas del tutorial</DisclosureSummary>
       {error && (
         <p className="error" role="alert">
           {error}
