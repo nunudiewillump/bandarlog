@@ -181,7 +181,7 @@ export default function CalendarSettings() {
 
   return (
     <details
-      className="profile-preferences calendar-settings"
+      className="calendar-settings"
       onToggle={(event) => {
         if (event.target === event.currentTarget && event.currentTarget.open) void load();
       }}
