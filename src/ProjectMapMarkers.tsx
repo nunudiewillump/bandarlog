@@ -1,5 +1,6 @@
 import { Check, Minus } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { labels } from './types';
 import { groupLabel, summarizeTasks, taskStates, type TaskGroup } from './project-timeline';
 
 export const stateNames = {
@@ -21,8 +22,13 @@ export function TaskSymbol({ status }: { status: string }) {
 export function groupBreakdown(group: TaskGroup, now: number) {
   const { counts, late } = summarizeTasks(group.tasks, now);
   return [
-    ...taskStates.filter((state) => counts[state]).map((state) => `${counts[state]} ${stateNames[state].toLowerCase()}`),
-    `${late} vencidas`,
+    ...taskStates
+      .filter((state) => counts[state])
+      .map(
+        (state) =>
+          `${counts[state]} ${(counts[state] === 1 ? labels[state] : stateNames[state]).toLowerCase()}`,
+      ),
+    `${late} ${late === 1 ? 'vencida' : 'vencidas'}`,
   ].join(' · ');
 }
 
@@ -36,12 +42,16 @@ export function GroupRing({ group, now }: { group: TaskGroup; now: number }) {
     return [`var(--pm-${state}) ${start}% ${angle}%`];
   });
   return (
-    <span className="pm-ring" aria-hidden="true" data-late={late > 0}
-      style={{ '--pm-ring-fill': `conic-gradient(${segments.join(', ')})` } as CSSProperties}>
+    <span
+      className="pm-ring"
+      aria-hidden="true"
+      data-late={late > 0}
+      style={{ '--pm-ring-fill': `conic-gradient(${segments.join(', ')})` } as CSSProperties}
+    >
       <span>{total}</span>
     </span>
   );
 }
 
 export const groupDescription = (group: TaskGroup, now: number) =>
-  `${groupLabel(group)} · ${group.tasks.length} tareas · ${groupBreakdown(group, now)}`;
+  `${groupLabel(group)} · ${group.tasks.length} ${group.tasks.length === 1 ? 'tarea' : 'tareas'} · ${groupBreakdown(group, now)}`;

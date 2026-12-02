@@ -781,7 +781,11 @@ function App() {
     }
   };
   const taskStatus = async (
-    task: Task, status: string, blockedReason?: string, home = false, requireCurrent = false,
+    task: Task,
+    status: string,
+    blockedReason?: string,
+    home = false,
+    requireCurrent = false,
   ) => {
     const t = dataRef.current.tasks.find((item) => item.id === task.id) || task;
     const owner = meRef.current?.id;
@@ -2332,13 +2336,15 @@ function App() {
                       openTask={openTask}
                       taskPeople={taskUsers}
                       taskDialogOpen={Boolean(selected)}
+                      pendingTaskIds={homeQueue}
                       taskActions={(task) => ({
                         canAct: canActOnTask(task),
                         busy,
                         error,
                         queued: homeQueue.has(task.id),
                         run,
-                        changeStatus: (task, status, reason) => taskStatus(task, status, reason, false, true),
+                        changeStatus: (task, status, reason) =>
+                          taskStatus(task, status, reason, false, true),
                       })}
                     />
                   </Suspense>

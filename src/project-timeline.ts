@@ -12,18 +12,20 @@ export function calendarDay(value?: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  const local = /^(\d{4}-\d{2}-\d{2})(?:$|[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$)/.exec(value);
-  const iso = local?.[1] ?? zone.format(date);
-  const parsed = new Date(iso);
-  return parsed.toISOString().slice(0, 10) === iso ? +parsed / day : null;
+  const source = /^(\d{4}-\d{2}-\d{2})(?=$|T| )/.exec(value)?.[1];
+  if (source && new Date(source).toISOString().slice(0, 10) !== source) return null;
+  const local =
+    source && /^(?:$|[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$)/.test(value.slice(source.length));
+  return Date.parse(local ? source : zone.format(date)) / day;
 }
 
 export function timelineTicks(start: number, end: number, width: number) {
   const daysPerLabel = (end - start) / Math.max(1, Math.floor(width / 105));
   const ticks: number[] = [];
-  if (daysPerLabel <= 7) {
-    const step = daysPerLabel <= 1 ? 1 : 7;
-    const first = step === 1 ? start : start + ((7 - ((((start + 3) % 7) + 7) % 7)) % 7);
+  const pixelsPerDay = width / Math.max(1, end - start);
+  if (pixelsPerDay >= 29 || daysPerLabel <= 7) {
+    const step = pixelsPerDay >= 54 ? 1 : pixelsPerDay >= 29 ? 2 : 7;
+    const first = step === 7 ? periodFor(start + 6, 'week').from : start;
     for (let n = first; n <= end; n += step) ticks.push(n);
     return { ticks, month: false };
   }
@@ -52,7 +54,6 @@ export const formatDay = (value: number | null) =>
 export const formatTick = (value: number, month: boolean) =>
   (month ? monthLabel : tickLabel).format(value * day);
 
-
 export const taskStates = ['pending', 'in_progress', 'blocked', 'done'] as const;
 export type TaskState = (typeof taskStates)[number];
 export type TimelinePeriod = 'day' | 'week' | 'month' | 'year';
@@ -65,8 +66,8 @@ export function taskDates(task: Task) {
 
 export function markerPeriod(pixelsPerDay: number): TimelinePeriod {
   if (pixelsPerDay >= 38) return 'day';
-  if (pixelsPerDay >= 8) return 'week';
-  if (pixelsPerDay >= 2) return 'month';
+  if (pixelsPerDay >= 5) return 'week';
+  if (pixelsPerDay >= 1.25) return 'month';
   return 'year';
 }
 
@@ -145,4 +146,25 @@ export function minorTimelineTicks(start: number, end: number, pixelsPerDay: num
   const ticks = [];
   for (let tick = first; tick <= end; tick += step) ticks.push(tick);
   return ticks;
+}
+
+export function intervalTracks(
+  groups: readonly TaskGroup[],
+  start: number,
+  end: number,
+  position: (day: number) => number,
+) {
+  const positions: number[] = [];
+  const markers = groups
+    .filter((group) => group.from !== null && group.to !== null)
+    .sort((a, b) => a.from! - b.from!)
+    .map((group) => {
+      const x = position((Math.max(start, group.from!) + Math.min(end, group.to!)) / 2);
+      // A partial interval at either end can be narrower than a marker.
+      const free = positions.findIndex((previous) => x - previous >= 36);
+      const slot = free === -1 ? positions.length : free;
+      positions[slot] = x;
+      return { group, x, slot };
+    });
+  return { markers, trackCount: Math.max(1, positions.length) };
 }
