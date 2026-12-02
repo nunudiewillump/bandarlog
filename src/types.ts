@@ -112,7 +112,8 @@ export const labels: Record<string, string> = {
   blocked: 'Bloqueada',
   done: 'Terminada',
 };
-export const overdue = (t: Task) => t.status !== 'done' && new Date(t.due) < new Date();
+export const overdueAt = (t: Task, now: number) => t.status !== 'done' && Date.parse(t.due) < now;
+export const overdue = (t: Task) => overdueAt(t, Date.now());
 export const progress = (ts: Task[]) =>
   ts.length ? Math.round((ts.filter((t) => t.status === 'done').length / ts.length) * 100) : 0;
 export function date(v: string, full = false) {
