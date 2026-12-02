@@ -1,3 +1,5 @@
+import { FriendshipKnot } from './Neckerchief';
+
 const poses = {
   task: ['/monkey-vine-2d.webp', 569, 650],
   evaluation: ['/evaluation-pending.webp', 560, 560],
@@ -20,6 +22,11 @@ export function NeckerchiefMascot({
       aria-hidden="true"
     >
       <img src={src} width={width} height={height} alt="" decoding="async" />
+      {kind !== 'horn' && (
+        <svg className="mascot-friendship-knot" viewBox="0 0 20 20" focusable="false">
+          <FriendshipKnot />
+        </svg>
+      )}
     </span>
   );
 }

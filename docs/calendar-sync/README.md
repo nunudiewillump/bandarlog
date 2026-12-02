@@ -31,6 +31,8 @@ Calendarios presenta las cuatro opciones en botones y muestra solo las instrucci
 
 Las poses oficiales toman los dos colores activos del grupo mediante el componente compartido. El saludo aparece en la preparación de Inicio y en la presentación. La trompeta aparece en la presentación y la celebración del tutorial. La liana aparece al completar una tarea y en la presentación. La pose de evaluación aparece en Inicio. Perfil y los documentos de evaluación comparten la pañoleta vectorial. La página pública usa identidad de marca porque se visita antes de elegir un grupo.
 
+El diseño representa la pañoleta enrollada, con el primer color como base, franjas diagonales del segundo, dos puntas y el nudo de la amistad. En la pose con trompeta, el brazo oculta el nudo.
+
 La matriz compara Rosales, verde/dorado, azul/coral y blanco/negro. Chromium comprueba que cada combinación de pose y paleta contenga los dos colores.
 
 ![Matriz de colores y todas las poses](panoletas-por-grupo.png)

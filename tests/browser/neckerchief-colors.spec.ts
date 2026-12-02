@@ -90,7 +90,7 @@ test('all group mascot poses and the profile scarf show both colors across four 
       i{display:inline-block;width:16px;height:16px;border:1px solid #68786b;border-radius:4px}
       figure{margin:0;text-align:center;background:#fffefa;padding:8px;border-radius:8px}
       .art{height:146px;display:grid;place-items:center}
-      .art .neckerchief-mascot{width:125px}.art svg{width:57px;height:67px} figcaption{margin-top:5px}
+      .art .neckerchief-mascot{width:125px}.art .profile-neckerchief{width:57px;height:67px} figcaption{margin-top:5px}
     </style>
     <main><h1>Pañoletas por grupo</h1>${markup}</main></html>`,
     }),
