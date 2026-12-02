@@ -1,3 +1,4 @@
+import { calendarFeedRoutes, calendarOptions, calendarSettingsRoutes } from './calendar-sync.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
 import { readWelcome, recordWelcome } from './welcome-presentation.js';
 import { welcomeActions, welcomeVersion } from '../shared/welcome-presentation.js';
@@ -120,6 +121,8 @@ const legacyGroup = await platform.resolveGroup('legacy');
 const site = express();
 site.disable('x-powered-by');
 if (prod) site.set('trust proxy', 1);
+const calendarSyncEnabled = (mode === 'http' || mode === 'development') && calendarOptions(!prod);
+const calendarFeed = calendarSyncEnabled ? calendarFeedRoutes(site, platform, appUrl, prod) : null;
 site.use(sensitiveNavigation);
 site.use(securityEvents());
 site.use((q, r, next) =>
@@ -240,7 +243,7 @@ const dataRevision = () => {
   return `${r.epoch}:${r.value}`;
 };
 app.use('/api', (q, r, next) => {
-  if (/^\/(tutorial|welcome-presentation)(\/|$)/.test(q.path)) return next();
+  if (/^\/(tutorial|welcome-presentation|calendar\/settings)(\/|$)/.test(q.path)) return next();
   const changedGroupId = groupContext.getStore()!?.id;
   if (!['GET', 'HEAD'].includes(q.method) || q.path === '/auth/google/callback')
     r.on('finish', () => {
@@ -1512,6 +1515,7 @@ async function withReceipt(q: express.Request, r: express.Response, fn: (tx: any
     return result;
   });
 }
+if (calendarSyncEnabled) calendarSettingsRoutes(app, db, appUrl, mode === 'development');
 const evaluationTemplatesEnabled = process.env.EVALUATION_TEMPLATES_ENABLED === 'true';
 if (evaluationTemplatesEnabled)
   app.use('/api/evaluation-templates', evaluationTemplateRoutes(db));
@@ -2007,6 +2011,7 @@ app.get('/api/me', (_q, r) => {
     ),
     development: !prod,
     groupEvaluationsEnabled,
+    calendarSyncEnabled,
     productFeedbackEnabled,
     productCampaignsEnabled,
     evaluationTemplatesEnabled: evaluationTemplatesEnabled && globalManage(r.locals.user),
@@ -3716,6 +3721,7 @@ process.on('SIGTERM', () => {
     () =>
       void denialMetrics
         .flush()
+        .then(() => calendarFeed?.flush())
         .then(close)
         .then(() => process.exit(0)),
   );

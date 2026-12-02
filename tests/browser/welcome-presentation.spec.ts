@@ -140,12 +140,12 @@ test('the founder can explore, replay, dismiss preparation and start it from pro
   }
   expect(
     await dialog.evaluate((element) =>
-      getComputedStyle(element).getPropertyValue('--welcome-primary').trim(),
+      getComputedStyle(element).getPropertyValue('--mascot-primary').trim(),
     ),
   ).toBe(group.colorPrimary);
   expect(
     await dialog.evaluate((element) =>
-      getComputedStyle(element).getPropertyValue('--welcome-secondary').trim(),
+      getComputedStyle(element).getPropertyValue('--mascot-secondary').trim(),
     ),
   ).toBe(group.colorSecondary);
   await dialog.getByRole('button', { name: 'Siguiente' }).click();

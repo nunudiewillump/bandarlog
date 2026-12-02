@@ -223,6 +223,23 @@ button.pending-evaluation-sign::before {
   --mascot-mask-primary: url('/mascot-masks/evaluation-primary.png');
   --mascot-mask-secondary: url('/mascot-masks/evaluation-secondary.png');
 }
+.neckerchief-mascot > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.neckerchief-mascot-wave {
+  --mascot-mask-primary: url('/mascot-masks/wave-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/wave-secondary.webp');
+}
+.neckerchief-mascot-horn {
+  --mascot-mask-primary: url('/mascot-masks/horn-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/horn-secondary.webp');
+}
+.neckerchief-mascot-calendar {
+  --mascot-mask-primary: url('/mascot-masks/calendar-primary.webp');
+  --mascot-mask-secondary: url('/mascot-masks/calendar-secondary.webp');
+}
 .neckerchief-mascot::before,
 .neckerchief-mascot::after {
   content: '';

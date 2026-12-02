@@ -1,12 +1,25 @@
-export function NeckerchiefMascot({ kind }: { kind: 'task' | 'evaluation' }) {
+const poses = {
+  task: ['/monkey-vine-2d.webp', 569, 650],
+  evaluation: ['/evaluation-pending.webp', 560, 560],
+  wave: ['/monkey-wave-2d.png', 210, 240],
+  horn: ['/monkey-trumpeter-2d.webp', 350, 400],
+  calendar: ['/calendar-monkey.webp', 360, 400],
+} as const;
+
+export function NeckerchiefMascot({
+  kind,
+  className = '',
+}: {
+  kind: keyof typeof poses;
+  className?: string;
+}) {
+  const [src, width, height] = poses[kind];
   return (
-    <span className={'neckerchief-mascot neckerchief-mascot-' + kind} aria-hidden="true">
-      <img
-        src={kind === 'task' ? '/monkey-vine-2d.webp' : '/evaluation-pending.webp'}
-        width={kind === 'task' ? 569 : 560}
-        height={kind === 'task' ? 650 : 560}
-        alt=""
-      />
+    <span
+      className={`neckerchief-mascot neckerchief-mascot-${kind} ${className}`}
+      aria-hidden="true"
+    >
+      <img src={src} width={width} height={height} alt="" decoding="async" />
     </span>
   );
 }

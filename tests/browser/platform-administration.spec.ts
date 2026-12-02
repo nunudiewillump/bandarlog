@@ -47,6 +47,11 @@ const group = {
 const snapshot = {
   usage,
   stock: { groups: 1, pendingRequests: 1, mailPending: 1, mailFailed: 0 },
+  calendar: {
+    enabled: 8, groups: 3, consulted: 5, active7: 4, active30: 5,
+    requests: 42, errors: 1, notModified: 12, generated: 41, generationMs: 205,
+    bytes: 2048, revoked: 2, rotated: 1,
+  },
   groups: [group],
   series: [
     { day: '2026-11-10', end: '2026-11-14', active: 9 },
@@ -180,6 +185,15 @@ test('live panel renders only authorized aggregates and an ordinary group is not
   await page.getByRole('button', { name: 'Volver a grupos', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Grupos', exact: true })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Métricas', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sincronización de calendarios' })).toBeVisible();
+  await expect(page.locator('dl').filter({ hasText: 'Enlaces consultados' })).toContainText('5 ms');
+  await expect(page.locator('dl').filter({ hasText: 'Enlaces consultados' })).toContainText('2.0 KiB');
+  const captures = process.env.CALENDAR_CAPTURE_DIR;
+  if (captures) {
+    await mkdir(captures, { recursive: true });
+    await page.getByRole('region', { name: 'Sincronización de calendarios' })
+      .screenshot({ path: captures + '/administracion.png', animations: 'disabled' });
+  }
   await page.getByLabel('Periodo', { exact: true }).selectOption('30');
   await expect(page.getByRole('table', { name: 'Recurrencia', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
