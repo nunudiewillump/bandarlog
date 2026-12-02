@@ -665,6 +665,9 @@ function App() {
     [data.users, data.tasks, data.members, data.assignments],
   );
   const usersOf = (t: Task) => taskUsers.get(t.id) || [];
+  const canActOnTask = (task: Task) =>
+    (canManage(task.commissionId) || usersOf(task).some((user) => user.id === me?.id)) &&
+    pOf(cOf(task))?.archived !== 'true';
   const myTasks = data.tasks.filter((t) => usersOf(t).some((user) => user.id === me?.id));
   const myTaskIds = new Set(myTasks.map((task) => task.id));
   let scoped = data.tasks.filter(
@@ -777,11 +780,13 @@ function App() {
         confirmTaskTransition(pending.task, current, pending.home);
     }
   };
-  const taskStatus = async (task: Task, status: string, blockedReason?: string, home = false) => {
+  const taskStatus = async (
+    task: Task, status: string, blockedReason?: string, home = false, requireCurrent = false,
+  ) => {
     const t = dataRef.current.tasks.find((item) => item.id === task.id) || task;
     const owner = meRef.current?.id;
     if (!owner) return;
-    if (home && t.updatedAt !== task.updatedAt) {
+    if ((home || requireCurrent) && t.updatedAt !== task.updatedAt) {
       setError('La tarea ha cambiado. Revisa su estado antes de continuar.');
       return;
     }
@@ -828,6 +833,7 @@ function App() {
       if (status !== 'done') setUndo((current) => (current?.task.id === t.id ? null : current));
       if (saved && meRef.current?.id === owner) confirmTaskTransition(t, saved, home);
       requestAnimationFrame(() => window.scrollTo(scroll.x, scroll.y));
+      return true;
     } finally {
       taskLocks.current.delete(t.id);
       if (home) homeOperations.current--;
@@ -2324,6 +2330,16 @@ function App() {
                       data={data}
                       commissionIcon={(c) => <CIcon c={c} />}
                       openTask={openTask}
+                      taskPeople={taskUsers}
+                      taskDialogOpen={Boolean(selected)}
+                      taskActions={(task) => ({
+                        canAct: canActOnTask(task),
+                        busy,
+                        error,
+                        queued: homeQueue.has(task.id),
+                        run,
+                        changeStatus: (task, status, reason) => taskStatus(task, status, reason, false, true),
+                      })}
                     />
                   </Suspense>
                 )}
@@ -2822,11 +2838,7 @@ function App() {
                   canManage={
                     canManage(detail.commissionId) && pOf(cOf(detail))?.archived !== 'true'
                   }
-                  canAct={
-                    (canManage(detail.commissionId) ||
-                      usersOf(detail).some((u) => u.id === me.id)) &&
-                    pOf(cOf(detail))?.archived !== 'true'
-                  }
+                  canAct={canActOnTask(detail)}
                 />
                 <h3>Actividad reciente</h3>
                 <div className="activity-list">
@@ -2847,8 +2859,7 @@ function App() {
                     )}
                   </PagedActivity>
                 </div>
-                {(canManage(detail.commissionId) || usersOf(detail).some((u) => u.id === me.id)) &&
-                  pOf(cOf(detail))?.archived !== 'true' && (
+                {canActOnTask(detail) && (
                     <form
                       className="comment-form"
                       onSubmit={async (e) => {
@@ -2884,8 +2895,7 @@ function App() {
                       </button>
                     </form>
                   )}
-                {(canManage(detail.commissionId) || usersOf(detail).some((u) => u.id === me.id)) &&
-                  pOf(cOf(detail))?.archived !== 'true' && (
+                {canActOnTask(detail) && (
                     <div className="detail-actions">
                       {pendingAction && (
                         <div className="action-confirm">

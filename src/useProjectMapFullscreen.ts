@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { lockBodyScroll } from './body-scroll';
+import { lockBodyScroll } from './scroll-lock';
 
 export function useProjectMapFullscreen() {
   const [expanded, setExpanded] = useState(false);
