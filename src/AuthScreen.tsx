@@ -1,3 +1,5 @@
+import { Inbox } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { installedApp, validGoogleReturn, proofChallenge } from './google-return';
 import { groupBasePath } from './group-location';
 import { useEffect, useRef, useState } from 'react';
@@ -466,7 +468,7 @@ export function AuthScreen({
         {busy && <BananaLoader compact label="Comprobando acceso…" />}
         {development && (
           <details className="dev-mail">
-            <summary>Bandeja de desarrollo</summary>
+            <DisclosureSummary icon={Inbox}>Bandeja de desarrollo</DisclosureSummary>
             <button
               type="button"
               className="text-link"

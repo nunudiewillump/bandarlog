@@ -1,3 +1,5 @@
+import { History } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useState } from 'react';
 import { Archive } from 'lucide-react';
 import { api } from './api';
@@ -108,7 +110,7 @@ export function ProjectLifecycle({
       )}
       {!!state.lifecycle?.length && (
         <details>
-          <summary>Revisiones de cierre</summary>
+          <DisclosureSummary icon={History}>Revisiones de cierre</DisclosureSummary>
           <ul>
             {state.lifecycle.map((event) => (
               <li key={event.id}>

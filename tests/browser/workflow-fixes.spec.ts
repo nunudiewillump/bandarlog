@@ -177,7 +177,10 @@ test('desktop surfaces and profile use readable cream containers and striped sco
     );
     await page.screenshot({ path: `artifacts/workflow-fixes/desktop-${view}.png`, fullPage: true });
   }
-  await expect(page.locator('.profile-neckerchief pattern rect')).toHaveCount(2);
+  const scarf = page.locator('.profile-neckerchief');
+  await expect(scarf.locator(':scope > path')).toHaveCSS('fill', 'rgb(215, 90, 158)');
+  await expect(scarf.locator(':scope > g[clip-path] path').first())
+    .toHaveCSS('fill', 'rgb(123, 61, 147)');
   await page.getByText('Preferencias', { exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Activar notificaciones', exact: true }),

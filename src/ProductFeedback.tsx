@@ -1,3 +1,5 @@
+import { MessageSquare } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useState } from 'react';
 import { api } from './api';
 import './evaluation-templates.css';
@@ -8,7 +10,7 @@ export function ProductFeedback() {
   const [error, setError] = useState('');
   return (
     <details className="panel evaluation-templates">
-      <summary>Ayúdanos a mejorar</summary>
+      <DisclosureSummary icon={MessageSquare}>Ayúdanos a mejorar</DisclosureSummary>
       <form
         onSubmit={async (event) => {
           event.preventDefault();

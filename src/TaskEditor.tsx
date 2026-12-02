@@ -1,3 +1,4 @@
+import { DisclosureSummary } from './DisclosureSummary';
 import { useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { api } from './api';
@@ -68,10 +69,7 @@ export function TaskEditor({
         }
       }}
     >
-      <summary>
-        <Pencil size={18} aria-hidden="true" />
-        <span>Editar tarea</span>
-      </summary>
+      <DisclosureSummary icon={Pencil}>Editar tarea</DisclosureSummary>
       {draft && (
         <form
           className="task-edit-form"

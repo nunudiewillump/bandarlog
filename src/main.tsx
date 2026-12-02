@@ -1,3 +1,5 @@
+import { ListFilter } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { adoptionInvitation, type AdoptionAction } from '../shared/adoption';
 import { HomeNotice } from './HomeNotice';
 import { useWelcomePresentation } from './useWelcomePresentation';
@@ -95,6 +97,7 @@ import './desktop-forest.css';
 import './workflow-fixes.css';
 import './project-experience.css';
 import './mobile-performance.css';
+import './disclosure.css';
 import { DeviceNotifications } from './DeviceNotifications';
 import { Workload } from './Workload';
 import { SyncStatus } from './SyncStatus';
@@ -1031,7 +1034,7 @@ function App() {
     <>
       <div className="desktop-only">{filterControls()}</div>
       <details className="mobile-only mobile-task-filters">
-        <summary>Buscar y filtrar</summary>
+        <DisclosureSummary icon={ListFilter}>Buscar y filtrar</DisclosureSummary>
         {filterControls()}
       </details>
     </>
@@ -2738,10 +2741,7 @@ function App() {
                         {canManage(detail.commissionId) &&
                           pOf(cOf(detail))?.archived !== 'true' && (
                             <details className="delete-task">
-                              <summary>
-                                <Trash2 size={18} aria-hidden="true" />
-                                <span>Eliminar tarea</span>
-                              </summary>
+                              <DisclosureSummary icon={Trash2}>Eliminar tarea</DisclosureSummary>
                               <p>
                                 Se quitará de los listados y del progreso. Conservaremos el
                                 historial.
@@ -3068,7 +3068,7 @@ function App() {
                         className="email-preview"
                       />
                       <details>
-                        <summary>Versión de texto</summary>
+                        <DisclosureSummary icon={FileText}>Versión de texto</DisclosureSummary>
                         <pre>{m.body}</pre>
                       </details>
                     </article>
@@ -3227,7 +3227,7 @@ function People() {
                   Cerrar las sesiones de {u.name}
                 </button>
                 <details className="person-removal">
-                  <summary className="text-link danger">Eliminar usuario</summary>
+                  <DisclosureSummary icon={Trash2} className="danger">Eliminar usuario</DisclosureSummary>
                   <p>
                     Se retirará el acceso de {u.name} y se quitarán sus asignaciones. Su historial
                     se conserva; las tareas que queden sin responsables se podrán reasignar.

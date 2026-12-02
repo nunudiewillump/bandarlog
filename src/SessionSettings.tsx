@@ -1,3 +1,5 @@
+import { Monitor } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useState } from 'react';
 import { api } from './api';
 import { clearOffline } from './offline';
@@ -25,7 +27,7 @@ export function SessionSettings() {
   };
   return (
     <details className="panel">
-      <summary>Sesiones abiertas</summary>
+      <DisclosureSummary icon={Monitor}>Sesiones abiertas</DisclosureSummary>
       <p>
         Consulta dónde tienes accesos activos y revoca los que ya no necesites. Para revocarlos
         debes haber iniciado sesión en los últimos 15 minutos.

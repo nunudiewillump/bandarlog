@@ -1,3 +1,5 @@
+import { History } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Plus, Save, Trash2, X } from 'lucide-react';
 import { api } from './api';
@@ -779,7 +781,7 @@ export default function EvaluationTemplates({
           </fieldset>
           {selected && (versions.length > 0 || older !== null) && (
             <details>
-              <summary>Versiones publicadas</summary>
+              <DisclosureSummary icon={History}>Versiones publicadas</DisclosureSummary>
               <div className="evaluation-controls">
                 {versions.map((version) => (
                   <button
