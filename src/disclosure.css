@@ -54,7 +54,24 @@ details > summary.disclosure-summary > .disclosure-label {
   clip-path: none;
 }
 
+@media (hover: hover) {
+  details > summary.disclosure-summary:hover {
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+  }
+}
+
 details > summary.disclosure-summary:focus-visible {
   outline: 3px solid #e8a33c;
   outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  details > summary.disclosure-summary::after {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  details > summary.disclosure-summary:focus-visible {
+    outline-color: Highlight;
+  }
 }
