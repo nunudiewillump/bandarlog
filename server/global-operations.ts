@@ -1,7 +1,8 @@
+import type { CalendarFeed } from './calendar-ics.js';
 import { component } from './components.js';
 import { createHmac } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { groupContext, type Group } from './group-context.js';
+import { groupContext, signGroupAuthority, type Group } from './group-context.js';
 
 function camel(value: any): any {
   if (Array.isArray(value)) return value.map(camel);
@@ -41,6 +42,13 @@ export function globalOperations(connection: any, scoped: any) {
       one(sql`select bandarlog_api.register_dispatch_key(${id},${fingerprint}) as value`),
     dispatchKeyFingerprint: (id: string): Promise<string | null> =>
       one(sql`select bandarlog_api.dispatch_key_fingerprint(${id}) as value`),
+    calendarFeed: (hash: string, observe: boolean): Promise<CalendarFeed | null> =>
+      one(sql`select bandarlog_api.calendar_feed(${hash},${observe}) as value`),
+    recordCalendar: (data: { requests: number; errors: number; notModified: number; generated: number; ms: number; bytes: number }) =>
+      execute(sql`select bandarlog_api.calendar_record(${data.requests},${data.errors},
+        ${data.notModified},${data.generated},${data.ms},${data.bytes})`),
+    calendarMetrics: (token: string) =>
+      one(sql`select bandarlog_api.calendar_metrics(${token}) as value`),
     resolveGroup: (key: string): Promise<Group | null> =>
       one(sql`select bandarlog_api.resolve_group(${key}) as value`),
     oauthGroup: (hash: string): Promise<Group | null> =>
@@ -120,6 +128,12 @@ export function globalOperations(connection: any, scoped: any) {
           ? sql`select bandarlog_api.platform_next_v2() as value`
           : sql`select bandarlog_api.platform_next() as value`,
       ),
+    groupEntry: (action: string, values: Record<string, unknown>) => {
+      const body = JSON.stringify(values);
+      const deadline = Date.now() + 30000;
+      const proof = signGroupAuthority(['group-entry-v1', action, String(deadline), body].join('\n'));
+      return one(sql`select bandarlog_api.group_entry(${action},${body},${deadline},${proof}) as value`);
+    },
     adminAuth: (action: string, body: string, deadline: number, proof: string) =>
       one(
         sql`select bandarlog_api.platform_admin_auth(${action},${body},${deadline},${proof}) as value`,

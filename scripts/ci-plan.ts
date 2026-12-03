@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { selectTests, reusableRun, validTree } from './ci-scope';
+import { adoptionMigrationPath, isVerifiedAdoptionAppend, selectTests, reusableRun, validTree } from './ci-scope';
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, 'utf8'));
@@ -90,9 +91,22 @@ try {
 } catch {
   full = true;
 }
+let adoptionAppendVerified = false;
+if (!full && paths.includes(adoptionMigrationPath) && paths.includes('migrations/meta/_journal.json')) {
+  try {
+    const journal = 'migrations/meta/_journal.json';
+    adoptionAppendVerified = isVerifiedAdoptionAppend(
+      JSON.parse(git('show', base + ':' + journal)),
+      JSON.parse(readFileSync(journal, 'utf8')),
+      createHash('sha256').update(readFileSync(adoptionMigrationPath)).digest('hex'),
+    );
+  } catch {
+    // Invalid/missing history keeps the normal expanded coverage.
+  }
+}
 const plan = reused
   ? { node: [], browser: [], full: false, reasons: ['Contenido idéntico ya verificado: ' + reused] }
-  : selectTests(paths, undefined, full);
+  : selectTests(paths, undefined, full, adoptionAppendVerified);
 const output = {
   node: JSON.stringify(plan.node),
   browser: JSON.stringify(plan.browser),

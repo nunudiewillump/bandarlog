@@ -167,6 +167,8 @@ test('existing group migration preserves IDs, memberships, completed work and hi
         ),
       );
     const old = await snapshot();
+    // Existing projects keep their original appearance and every original field.
+    old[1] = old[1].map((row) => ({ ...row, icon_color: null }));
     // New additive telemetry must preserve historical content without inventing events.
     old[6] = old[6].map((row) => ({
       ...row,

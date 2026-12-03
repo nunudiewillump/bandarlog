@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { DisclosureSummary } from './DisclosureSummary';
+import { useId, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { api } from './api';
 import type { Commission } from './types';
@@ -21,13 +22,12 @@ export function CommissionSettings({
     name: commission.name,
     description: commission.description,
   }));
+  const deleteHintId = useId();
   const [error, setError] = useState('');
   return (
     <>
       <details className="commission-edit">
-        <summary>
-          <Pencil size={18} aria-hidden="true" /> Editar comisión
-        </summary>
+        <DisclosureSummary icon={Pencil}>Editar comisión</DisclosureSummary>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -88,16 +88,14 @@ export function CommissionSettings({
           </button>
         </form>
       </details>
-      <details className="commission-delete">
-        <summary>
-          <Trash2 size={18} aria-hidden="true" /> Eliminar comisión
-        </summary>
-        <p>
-          Se quitará la comisión y sus tareas de los listados y avisos. Conservaremos el historial.
-          Se cancelarán las invitaciones pendientes.
+      <div className="settings-delete-block">
+        <p id={deleteHintId}>
+          Se quitará la comisión y sus tareas de los listados y avisos, y se cancelarán las invitaciones pendientes. El historial se conserva.
         </p>
         <button
-          className="secondary danger"
+          type="button"
+          className="settings-delete-action danger"
+          aria-describedby={deleteHintId}
           disabled={busy}
           onClick={async () => {
             if (
@@ -108,9 +106,9 @@ export function CommissionSettings({
               onDeleted();
           }}
         >
-          Confirmar eliminación de comisión
+          <Trash2 size={18} aria-hidden="true" /> Eliminar comisión
         </button>
-      </details>
+      </div>
     </>
   );
 }

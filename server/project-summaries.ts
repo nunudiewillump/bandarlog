@@ -1,10 +1,11 @@
+import type { ProjectIconColor } from '../shared/project-icon-colors.js';
 import { component } from './components.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from './db.js';
 import { commissions, tasks } from './schema.js';
 export async function projectSummaries(
   db: Database,
-  projects: { id: string; name: string; type: string }[],
+  projects: { id: string; name: string; type: string; iconColor?: ProjectIconColor | null }[],
 ) {
   if (!projects.length) return [];
   const at = new Date().toISOString();
@@ -73,6 +74,7 @@ export async function projectSummaries(
       id: project.id,
       name: project.name,
       type: project.type,
+      ...(project.iconColor ? { iconColor: project.iconColor } : {}),
       total: sum('total'),
       open: sum('open'),
       done: sum('done'),

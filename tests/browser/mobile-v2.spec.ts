@@ -294,7 +294,18 @@ test('detail back navigation preserves filters and the scroll position', async (
     .getByRole('navigation', { name: 'Navegación principal' })
     .getByRole('button', { name: 'Mis tareas' })
     .click();
-  await page.locator('.mobile-task-filters > summary').click();
+  const filters = page.locator('.mobile-task-filters');
+  const filterToggle = filters.locator('summary');
+  await expect(filterToggle).toHaveText('Buscar y filtrar');
+  await expect(filters.getByRole('textbox', { name: 'Buscar tarea' })).toBeHidden();
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await filterToggle.evaluate(el => getComputedStyle(el, '::after').forcedColorAdjust))
+    .toBe('none');
+  await filterToggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(filters.getByRole('textbox', { name: 'Buscar tarea' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.emulateMedia({ forcedColors: 'none' });
   await page
     .locator('.mobile-task-filters')
     .getByRole('button', { name: 'Terminadas', exact: true })

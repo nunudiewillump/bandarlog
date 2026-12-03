@@ -95,6 +95,12 @@ test('a new person accepts the first invitation email and enters without request
 }) => {
   await login(page);
   const { recipient, link } = await personalInvitation(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?view=people');
+  const pending = page.locator('.invitation').filter({ hasText: recipient });
+  await expect(pending).toContainText('Pendiente');
+  await expect(pending.getByRole('button', { name: 'Reinvitar' })).toBeVisible();
+  await expect(pending.getByRole('button', { name: 'Revocar' })).toBeVisible();
   const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
   try {
     const invited = await context.newPage();
@@ -122,6 +128,10 @@ test('a new person accepts the first invitation email and enters without request
     const me = await (await invited.request.get('http://127.0.0.1:5174/api/me')).json();
     expect(me.user.email).toBe(recipient);
     expect(me.user.role).toBe('member');
+    await page.reload();
+    await expect(pending).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Personas', exact: true })).toBeVisible();
+
     const data = await (await invited.request.get('http://127.0.0.1:5174/api/data')).json();
     expect(data.commissions.map((c: any) => c.id)).toEqual(['cocina']);
     expect(requestedEmails).toBe(0);
@@ -423,8 +433,11 @@ test('Responsible has a scoped panel and can create, reschedule and delete an un
   await dialog.getByRole('button', { name: 'Completar', exact: true }).click();
   await expect(dialog.getByText('Terminada', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
-  await dialog.getByText('Eliminar tarea', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Confirmar eliminación' }).click();
+  const deleted = page.waitForResponse(
+    (response) => response.request().method() === 'DELETE' && /\/api\/tasks\/[^/?]+$/.test(response.url()),
+  );
+  await dialog.getByRole('button', { name: 'Eliminar tarea', exact: true }).click();
+  expect((await deleted).ok()).toBe(true);
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 });
@@ -874,4 +887,39 @@ test('coordination uploads a new matching pair and can use it after reloading', 
     await page.getByRole('button', { name: 'Ajustes de la comisión', exact: true }).click();
   await page.getByRole('button', { name: 'Elegir icono', exact: true }).click();
   await dialog.getByRole('button', { name: 'Elegir automáticamente' }).click();
+});
+
+test('People shows only active or expired invitations, with management actions', async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const states = ['pending', 'expired', 'accepted', 'revoked'];
+  await page.route(/\/api\/data(?:\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...data,
+        invitations: states.map(status => ({
+          id: 'list-' + status,
+          name: 'Invitación ' + status,
+          email: status + '@example.test',
+          commissionId: null,
+          projectId: null,
+          role: 'scouter',
+          status,
+        })),
+      },
+    });
+  });
+  await page.goto('/?view=people');
+  const pending = page.locator('.invitation').filter({ hasText: 'pending@example.test' });
+  const expired = page.locator('.invitation').filter({ hasText: 'expired@example.test' });
+  await expect(page.locator('.invitation')).toHaveCount(2);
+  await expect(pending).toContainText('Pendiente');
+  await expect(expired).toContainText('Caducada');
+  for (const row of [pending, expired]) {
+    await expect(row.getByRole('button', { name: 'Reinvitar', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Revocar', exact: true })).toBeVisible();
+  }
 });

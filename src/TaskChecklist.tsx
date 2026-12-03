@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Check, Circle, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Check, Circle, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { api } from './api';
 import type { Task } from './types';
 import type { ChecklistChange } from '../server/task-checklist';
@@ -28,6 +28,42 @@ export function TaskChecklist({
     } | null>(null),
     [error, setError] = useState('');
   const addButton = useRef<HTMLButtonElement>(null);
+  const [openStep, setOpenStep] = useState<string | null>(null);
+  const popupRoot = useRef<HTMLDivElement>(null);
+  const popupTrigger = useRef<HTMLButtonElement>(null);
+  const popupPrefix = useId();
+
+  useLayoutEffect(() => {
+    const root = popupRoot.current;
+    const menu = root?.querySelector<HTMLElement>('.checklist-actions');
+    if (!root || !menu) return;
+    const anchor = root.getBoundingClientRect();
+    const scrollport = root.closest('.dialog-body')?.getBoundingClientRect();
+    const bottom = Math.min(scrollport?.bottom ?? window.innerHeight, window.innerHeight);
+    const top = Math.max(scrollport?.top ?? 0, 0);
+    root.toggleAttribute('data-opens-up',
+      bottom - anchor.bottom < menu.offsetHeight + 4 && anchor.top - top > bottom - anchor.bottom);
+  }, [openStep]);
+
+  useEffect(() => {
+    if (!openStep) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !popupRoot.current?.contains(event.target)) setOpenStep(null);
+    };
+    const dismissWithEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      popupTrigger.current?.focus();
+      setOpenStep(null);
+    };
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('keydown', dismissWithEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('keydown', dismissWithEscape, true);
+    };
+  }, [openStep]);
   async function save(change: ChecklistChange, version = task.updatedAt) {
     setError('');
     return run(async () => {
@@ -140,40 +176,39 @@ export function TaskChecklist({
                 </span>
               )}
               {canManage && !draft && (
-                <details className="checklist-options">
-                  <summary aria-label={`Acciones del paso: ${item.title}`}>
-                    <MoreHorizontal size={19} />
-                  </summary>
-                  <div>
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={busy}
-                      onClick={(event) => {
-                        event.currentTarget.closest('details')?.removeAttribute('open');
-                        setDraft({
-                          id: item.id,
-                          title: item.title,
-                          version: task.updatedAt,
-                          adding: false,
-                        });
+                <div className="checklist-options" ref={openStep === item.id ? popupRoot : undefined}>
+                  <button
+                    type="button"
+                    className="checklist-trigger"
+                    ref={openStep === item.id ? popupTrigger : undefined}
+                    aria-label={`Acciones del paso: ${item.title}`}
+                    aria-expanded={openStep === item.id}
+                    aria-controls={openStep === item.id ? popupPrefix + item.id : undefined}
+                    disabled={busy}
+                    onClick={() => setOpenStep(openStep === item.id ? null : item.id)}
+                  >
+                    {openStep === item.id ? <Minus size={19} aria-hidden="true" /> : <Plus size={19} aria-hidden="true" />}
+                  </button>
+                  {openStep === item.id && (
+                    <div className="checklist-actions" id={popupPrefix + item.id}>
+                      <button type="button" className="text-link" disabled={busy} onClick={() => {
+                        setOpenStep(null);
+                        setDraft({ id: item.id, title: item.title, version: task.updatedAt, adding: false });
                         setError('');
-                      }}
-                    >
-                      <Pencil size={16} />
-                      Editar paso
-                    </button>
-                    <button
-                      type="button"
-                      className="text-link danger"
-                      disabled={busy}
-                      onClick={() => void save({ action: 'remove', id: item.id })}
-                    >
-                      <Trash2 size={16} />
-                      Eliminar paso
-                    </button>
-                  </div>
-                </details>
+                      }}>
+                        <Pencil size={16} aria-hidden="true" /> Editar paso
+                      </button>
+                      <button type="button" className="text-link danger" disabled={busy} onClick={async () => {
+                        if (await save({ action: 'remove', id: item.id })) {
+                          setOpenStep(null);
+                          requestAnimationFrame(() => addButton.current?.focus());
+                        }
+                      }}>
+                        <Trash2 size={16} aria-hidden="true" /> Eliminar paso
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
               {draft?.id === item.id && !draft.adding && editor()}
             </li>

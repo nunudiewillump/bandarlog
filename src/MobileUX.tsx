@@ -1,3 +1,5 @@
+import { Users } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useState, useMemo } from 'react';
 import { HomeTaskAction } from './HomeTaskAction';
 import { taskPeople } from './task-people';
@@ -30,13 +32,14 @@ export function ProjectIdentity({
   project,
   commission,
 }: {
-  project?: Project;
+  project?: Pick<Project, 'name' | 'type' | 'iconColor'>;
   commission?: string;
 }) {
   const Icon = projectType(project?.type) === 'camp' ? Tent : CalendarDays;
   return (
     <span
       className={`project-identity ${projectType(project?.type) === 'camp' ? 'camp' : 'round'}`}
+      data-project-icon-color={project?.iconColor ?? undefined}
     >
       <Icon size={14} aria-hidden="true" />
       <span>
@@ -193,7 +196,7 @@ export function ProjectOverview({ project }: { project: ProjectSummary }) {
   return (
     <div className="project-overview">
       <ProjectIdentity
-        project={{ id: project.id, name: project.name, type: project.type || 'camp' } as Project}
+        project={{ name: project.name, type: project.type || 'camp', iconColor: project.iconColor }}
       />
       <MobileProgress total={project.total} done={project.done} />
       <p>
@@ -205,7 +208,7 @@ export function ProjectOverview({ project }: { project: ProjectSummary }) {
       {project.nextDue && <p>Próximo plazo: {date(project.nextDue, true)}</p>}
       {project.commissions.length > 0 && (
         <details className="project-commission-summary">
-          <summary>Ver comisiones</summary>
+          <DisclosureSummary icon={Users}>Ver comisiones</DisclosureSummary>
           <ul>
             {project.commissions.map((commission) => (
               <li key={commission.id}>

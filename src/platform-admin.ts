@@ -1,4 +1,5 @@
 import './platform-admin.css';
+import './disclosure.css';
 import { deadlineDay, deadlineISO } from './deadline';
 // This entry has no ordinary app imports, Service Worker, IndexedDB or web storage.
 type Child = Node | string | number | null | undefined | false;
@@ -20,6 +21,23 @@ function el(
     if (child !== null && child !== undefined && child !== false)
       node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   return node;
+}
+function disclosureSummary(label: string, lines: string) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  icon.setAttribute('class', 'disclosure-icon');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.setAttribute('focusable', 'false');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '2');
+  icon.setAttribute('stroke-linecap', 'round');
+  icon.setAttribute('stroke-linejoin', 'round');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', lines);
+  icon.append(path);
+  return el('summary', { class: 'disclosure-summary' }, icon, el('span', { class: 'disclosure-label' }, label));
 }
 const root = document.getElementById('platform-root')!;
 const nf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
@@ -136,7 +154,7 @@ function help(...children: Child[]) {
   return el(
     'details',
     { class: 'definition' },
-    el('summary', null, 'Definiciones y fuentes'),
+    disclosureSummary('Definiciones y fuentes', 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5'),
     ...children,
   );
 }
@@ -236,7 +254,7 @@ function campaignEditor(rows: Campaign[]) {
     ...rows.map((row) => el('option', { value: row.campaign }, row.configuration.title)),
   ]) as HTMLSelectElement;
   const body = el('div');
-  const wrap = el('details', null, el('summary', null, 'Gestionar campañas'), host) as HTMLDetailsElement;
+  const wrap = el('details', null, disclosureSummary('Gestionar campañas', 'M3 9h4l13-5v16L7 15H3z M7 15l2 5'), host) as HTMLDetailsElement;
   host.append(el('label', null, 'Campaña', select), body);
   const render = (row?: Campaign, draft?: CampaignConfig) => {
     const initial = row?.configuration ?? draft;
@@ -443,7 +461,7 @@ function adoptionInsightsPanel() {
 
 function insightSegments() {
   const output = el('div', { 'aria-live': 'polite' });
-  return el('details', null, el('summary', null, 'Evolución y segmentos'),
+  return el('details', null, disclosureSummary('Evolución y segmentos', 'M4 4v16h16 M8 15l4-5 3 2 5-6'),
     el('p', null, 'Últimas 12 semanas completas. Las filas requieren al menos tres grupos y cinco respuestas en cada conjunto publicado.'),
     el('label', null, 'Dimensión', el('select', { onchange: async (event: Event) => {
       const control = event.currentTarget as HTMLSelectElement;
@@ -1092,6 +1110,38 @@ function renderView(main: HTMLElement) {
       ]),
       coverage(u),
     );
+    if (view === 'metrics' && data.calendar) {
+      const c = data.calendar;
+      main.append(
+        el(
+          'section',
+          { 'aria-labelledby': 'calendar-metrics-title' },
+          el('h2', { id: 'calendar-metrics-title' }, 'Sincronización de calendarios'),
+          metrics([
+            ['Cuentas habilitadas', c.enabled, 'Cuentas activas con enlace'],
+            ['Grupos con calendarios', c.groups, 'Al menos una cuenta habilitada'],
+            ['Enlaces consultados', c.consulted, 'De los enlaces vigentes'],
+            ['Activos en 7 días', c.active7, 'Consultas a enlaces vigentes'],
+            ['Activos en 30 días', c.active30, 'Consultas a enlaces vigentes'],
+            ['Solicitudes de feeds', c.requests, 'Acumulado aproximado'],
+            ['Errores de generación', c.errors, 'Acumulado aproximado'],
+            ['Respuestas 304', c.notModified, 'Acumulado aproximado'],
+            [
+              'Tiempo medio',
+              c.generated ? Math.round(c.generationMs / c.generated) + ' ms' : null,
+              'Consulta y generación del feed',
+            ],
+            [
+              'Datos enviados',
+              c.bytes ? (c.bytes / 1024).toFixed(1) + ' KiB' : '0 KiB',
+              'Cuerpo del feed · acumulado',
+            ],
+            ['Enlaces revocados', c.revoked, 'Acumulado'],
+            ['Enlaces regenerados', c.rotated, 'Acumulado'],
+          ]),
+        ),
+      );
+    }
     if (view === 'overview')
       main.append(
         el(
@@ -1339,7 +1389,7 @@ function renderView(main: HTMLElement) {
                 if (node.isConnected) node.replaceWith(editor);
               } catch (error) { node.open = false; failure(error); }
             }
-          } }, el('summary', null, 'Gestionar campañas')),
+          } }, disclosureSummary('Gestionar campañas', 'M3 9h4l13-5v16L7 15H3z M7 15l2 5')),
           insightSegments(),
         ] : []),
         el('label', null, 'Periodo', el('select', {

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { inventory, selectTests, reusableRun } from '../scripts/ci-scope';
+import { adoptionMigrationHash, adoptionMigrationPath, inventory, isVerifiedAdoptionAppend, selectTests, reusableRun } from '../scripts/ci-scope';
 
 test('a landing-only edit selects public flows and asset/API checks, without task or tutorial suites', () => {
   const plan = selectTests([
@@ -271,4 +271,24 @@ test('the actual planner emits valid job outputs and uses full coverage for an i
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('only the exact append-only adoption migration narrows SQL coverage', () => {
+  const prior = { idx: 60, version: '7', when: 100, tag: '0061_project_icon_color', breakpoints: true };
+  const entry = { ...prior, idx: 61, when: 101, tag: '0062_adoption_exclude_audit_groups' };
+  const before = { dialect: 'postgresql', entries: [prior] };
+  const after = { ...before, entries: [prior, entry] };
+  const files = [adoptionMigrationPath, 'migrations/meta/_journal.json', 'scripts/ci-plan.ts'];
+  assert.equal(isVerifiedAdoptionAppend(before, after, adoptionMigrationHash), true);
+  assert.equal(isVerifiedAdoptionAppend(before, after, 'unexpected'), false);
+  assert.equal(isVerifiedAdoptionAppend(before, { ...after, entries: [{...prior, when: 99}, entry] }, adoptionMigrationHash), false);
+  assert.equal(isVerifiedAdoptionAppend(before, { ...after, entries: [prior, {...entry, when: 99}] }, adoptionMigrationHash), false);
+  assert.equal(selectTests(files).full, true);
+  const narrow = selectTests(files, inventory(), false, true);
+  assert.equal(narrow.full, false);
+  assert.deepEqual(narrow.browser, ['tests/browser/adoption-insights.spec.ts']);
+  assert.ok(narrow.node.includes('tests/groups-postgres.test.ts'));
+  assert.ok(narrow.node.includes('tests/adoption.test.ts'));
+  assert.equal(selectTests([...files, 'server/schema.ts'], inventory(), false, true).full, true);
+  assert.equal(selectTests(files, inventory(), true, true).full, true);
 });

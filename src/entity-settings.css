@@ -150,6 +150,7 @@
 .entity-settings-panel .task-management summary {
   justify-content: flex-start;
   min-height: 48px;
+  border-bottom: 0;
 }
 .entity-settings-panel .task-management summary > span {
   position: static;
@@ -157,4 +158,34 @@
   height: auto;
   overflow: visible;
   clip-path: none;
+}
+
+.entity-settings-panel .settings-delete-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border: 0;
+  border-top: 1px solid #dce2d5;
+  border-radius: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: #a52c22;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.entity-settings-panel .settings-delete-block {
+  border-top: 1px solid #dce2d5;
+  padding-block-start: 8px;
+}
+.entity-settings-panel .settings-delete-block p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.entity-settings-panel .settings-delete-block .settings-delete-action {
+  border-top: 0;
+  width: 100%;
 }

@@ -147,10 +147,10 @@ test('group signup, path-scoped sessions, profile colors and offline storage sta
   await page.getByLabel('Primer color de la pañoleta').fill('#276cae');
   await page.getByLabel('Segundo color de la pañoleta').fill('#f7c948');
   await page.getByRole('button', { name: 'Guardar grupo', exact: true }).click();
-  await expect(page.locator('.profile-neckerchief pattern rect').first()).toHaveAttribute(
-    'fill',
-    '#276cae',
-  );
+  const scarf = page.locator('.profile-neckerchief');
+  await expect(scarf.locator(':scope > path')).toHaveCSS('fill', 'rgb(39, 108, 174)');
+  await expect(scarf.locator(':scope > g[clip-path] path').first())
+    .toHaveCSS('fill', 'rgb(247, 201, 72)');
   await page.screenshot({ path: 'artifacts/publication/group-profile-390.png', fullPage: true });
   const b = await createGroup(page, 'Grupo de la montaña', 'public-groups@example.test');
   expect(b.base).not.toBe(baseA);

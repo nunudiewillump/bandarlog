@@ -411,8 +411,29 @@
     {
       "idx": 58,
       "version": "7",
-      "when": 1794848400000,
-      "tag": "0058_adoption_exclude_audit_groups",
+      "when": 1794848500000,
+      "tag": "0059_group_discovery_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794848600000,
+      "tag": "0060_calendar_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796315400000,
+      "tag": "0061_project_icon_color",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796319420000,
+      "tag": "0062_adoption_exclude_audit_groups",
       "breakpoints": true
     }
   ]

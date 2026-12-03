@@ -1,3 +1,5 @@
+import type { ProjectIconColor } from '../shared/project-icon-colors';
+
 export type ScoutGroup = {
   id: string;
   privateId: string;
@@ -25,6 +27,7 @@ export type Project = {
   ends: string;
   archived: string;
   artworkTheme?: 'scout' | 'christmas';
+  iconColor?: ProjectIconColor | null;
 };
 export type Commission = {
   id: string;
@@ -56,6 +59,7 @@ export type Task = {
 export type Member = { id: string; commissionId: string; userId: string; role: string };
 export type ProjectSummary = {
   type?: string;
+  iconColor?: ProjectIconColor;
   id: string;
   name: string;
   total: number;
@@ -112,7 +116,8 @@ export const labels: Record<string, string> = {
   blocked: 'Bloqueada',
   done: 'Terminada',
 };
-export const overdue = (t: Task) => t.status !== 'done' && new Date(t.due) < new Date();
+export const overdueAt = (t: Task, now: number) => t.status !== 'done' && Date.parse(t.due) < now;
+export const overdue = (t: Task) => overdueAt(t, Date.now());
 export const progress = (ts: Task[]) =>
   ts.length ? Math.round((ts.filter((t) => t.status === 'done').length / ts.length) * 100) : 0;
 export function date(v: string, full = false) {

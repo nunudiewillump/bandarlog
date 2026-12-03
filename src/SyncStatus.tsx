@@ -1,3 +1,5 @@
+import { RefreshCw } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useState } from 'react';
 import { offline, notifyDataChanged, type OfflineConfirmation, type PendingTask } from './offline';
 import { groupBasePath } from './group-location';
@@ -92,7 +94,7 @@ export function SyncStatus({
       )}
       {state.error && (
         <details>
-          <summary>Resolver cambios pendientes</summary>
+          <DisclosureSummary icon={RefreshCw}>Resolver cambios pendientes</DisclosureSummary>
           <p>
             Si el servidor ha cambiado, descarta los cambios de este dispositivo para volver a
             consultar los datos actuales.

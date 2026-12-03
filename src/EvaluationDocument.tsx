@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EvaluationStructure } from '../shared/evaluations';
-import { Neckerchief } from './ProfilePanel';
+import { Neckerchief } from './Neckerchief';
 import type { ScoutGroup } from './types';
 import './evaluation-document.css';
 

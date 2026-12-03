@@ -11,6 +11,7 @@ async function setup(
     archived?: boolean;
     team?: boolean;
     blockedOverdue?: boolean;
+    editableSchedule?: boolean;
     sharedFixture?: ReturnType<typeof mobileFixture>;
   } = {},
 ) {
@@ -21,6 +22,13 @@ async function setup(
   fixture.allTasks.forEach((t, i) => {
     t.status = i === 0 ? 'pending' : i === 1 ? 'in_progress' : i === 2 ? 'blocked' : 'done';
   });
+  if (options.editableSchedule) {
+    fixture.data.members[0].role = 'responsible';
+    fixture.allTasks.slice(0, 4).forEach((task, i) => {
+      task.due = `2028-05-0${i + 1}T12:00:00Z`;
+    });
+    fixture.allTasks[3].status = 'pending';
+  }
   if (options.archived) fixture.data.projects.forEach((p) => (p.archived = 'true'));
   if (options.team)
     fixture.data.assignments = fixture.data.assignments.filter((a) => a.userId !== fixture.user.id);
@@ -32,6 +40,7 @@ async function setup(
     if (path === '/api/me')
       return route.fulfill({ json: { user: fixture.user, csrf: 'synthetic-csrf' } });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
+    if (path === '/api/activity') return route.fulfill({ json: { items: [], nextCursor: null } });
     if (path === '/api/tutorial')
       return route.fulfill({ json: { events: { tutorial_skipped: '2026-11-01T00:00:00Z' } } });
     if (path === '/api/data')
@@ -59,9 +68,12 @@ async function setup(
       if (body.expectedUpdatedAt !== task.updatedAt)
         return route.fulfill({ status: 409, json: { error: 'Otra sesión cambió esta tarea' } });
       Object.assign(task, {
-        status: body.status,
+        ...(body.due ? { due: body.due } : {}),
+        ...(body.status ? {
+          status: body.status,
+          completedAt: body.status === 'done' ? new Date().toISOString() : null,
+        } : {}),
         updatedAt: new Date(Date.now() + calls.length).toISOString(),
-        completedAt: body.status === 'done' ? new Date().toISOString() : null,
       });
       return route.fulfill({ json: { ok: true, task: structuredClone(task) } });
     }
@@ -205,6 +217,28 @@ test.describe('touch Home', () => {
     await expect(page.locator('.task-celebration')).toHaveCount(0);
     await expect(finish).toContainText('Guardando');
     await expect(page.locator('.task-celebration')).toBeVisible();
+    const vine = page.locator('.app-forest-header [data-home-vine-ready] .vine-swing');
+    await expect(vine).toHaveCSS('animation-name', 'home-vine-cross');
+    const position = await vine.evaluate((swing) => {
+      const animation = swing.getAnimations()[0];
+      animation.pause();
+      animation.currentTime = 1056;
+      const image = swing.querySelector('img')!.getBoundingClientRect();
+      const summary = document.querySelector('.mobile-focus .focus-counts')!.getBoundingClientRect();
+      const firstTask = document.querySelector('.mobile-focus [data-task-id]')!.getBoundingClientRect();
+      return {
+        visualTop: image.top + image.height * 0.22,
+        visualBottom: image.bottom,
+        summaryBottom: summary.bottom,
+        firstTaskTop: firstTask.top,
+        rope: parseFloat(getComputedStyle(swing, '::before').height),
+        pointerEvents: getComputedStyle(swing).pointerEvents,
+      };
+    });
+    expect(position.visualTop).toBeGreaterThan(position.summaryBottom);
+    expect(position.visualBottom).toBeLessThan(position.firstTaskTop);
+    expect(position.rope).toBeGreaterThan(80);
+    expect(position.pointerEvents).toBe('none');
     expect(calls).toHaveLength(1);
     await page
       .locator('.undo-toast')
@@ -453,3 +487,25 @@ test('desktop uses a direct start button; keyboard and reduced-motion work witho
   await mkdir(captures, { recursive: true });
   await page.screenshot({ path: captures + '/home-1440.png', fullPage: true });
 });
+
+for (const width of [390, 1440]) {
+  test(`Home replaces a postponed featured task without reloading (${width}px)`, async ({ page }) => {
+    const { calls } = await setup(page, width, { editableSchedule: true });
+    const titles = page.locator(width < 768
+      ? '.mobile-focus .mobile-task-open > strong'
+      : '.desktop-focus .desktop-task-title');
+    await expect(titles).toHaveText(['Mi tarea 1', 'Mi tarea 2', 'Mi tarea 3']);
+    await page.getByRole('button', { name: 'Mi tarea 1', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
+    const settings = dialog.getByRole('region', { name: 'Ajustes de la tarea', exact: true });
+    await settings.getByText('Editar tarea', { exact: true }).click();
+    await settings.getByLabel('Fecha límite').fill('2028-05-20');
+    await settings.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(settings.getByLabel('Fecha límite')).toBeHidden();
+    await settings.getByRole('button', { name: 'Cerrar ajustes' }).click();
+    await dialog.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(titles).toHaveText(['Mi tarea 2', 'Mi tarea 3', 'Mi tarea 4']);
+    expect(calls.map(({ id }) => id)).toEqual(['v2-task-0']);
+  });
+}

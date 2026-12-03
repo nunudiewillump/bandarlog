@@ -1,3 +1,4 @@
+import type { ProjectIconColor } from '../shared/project-icon-colors.js';
 import type { EvaluationStructure } from '../shared/evaluations.js';
 import type { TutorialProgress, PracticeStatus } from '../shared/tutorial.js';
 import { sql } from 'drizzle-orm';
@@ -90,6 +91,7 @@ export const projects = pgTable('projects', {
   ends: text(),
   archived: text().notNull().default('false'),
   artworkTheme: text('artwork_theme').notNull().default('scout'),
+  iconColor: text('icon_color').$type<ProjectIconColor>(),
 });
 export const commissions = pgTable(
   'commissions',

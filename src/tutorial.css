@@ -106,11 +106,10 @@
   position: relative;
   flex: 0 0 112px;
 }
-.tutorial-trumpeter img {
+.tutorial-trumpeter .neckerchief-mascot {
   display: block;
   width: 112px;
-  height: 126px;
-  object-fit: contain;
+
   transform-origin: 50% 80%;
   animation: tutorial-trumpet 2s ease-in-out both;
 }
@@ -165,22 +164,6 @@
     transform: translate(16px, -22px);
   }
 }
-.profile-help {
-  grid-column: 1/-1;
-  border-top: 1px solid #dfe5da;
-  margin-top: 24px;
-  padding: 16px 0;
-  color: #24352b;
-}
-.profile-help > summary,
-.tutorial-stats > summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  min-height: 44px;
-  font-weight: 700;
-}
 .profile-help > button {
   margin-top: 12px;
 }
@@ -216,9 +199,8 @@
   .tutorial-trumpeter {
     flex-basis: 74px;
   }
-  .tutorial-trumpeter img {
+  .tutorial-trumpeter .neckerchief-mascot {
     width: 74px;
-    height: 94px;
   }
   .tutorial-celebration strong {
     font-size: 18px;
@@ -234,7 +216,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-trumpeter img,
+  .tutorial-trumpeter .neckerchief-mascot,
   .tutorial-note {
     animation: none;
     transform: none;

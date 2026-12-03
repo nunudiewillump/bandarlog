@@ -2,6 +2,10 @@
   --evaluation-context: #52675a;
 }
 
+.group-evaluations.evaluations-list {
+  padding-inline: 0;
+}
+
 .group-evaluations .evaluation-context,
 .group-evaluations .evaluation-progress {
   margin-block: 0;
@@ -63,4 +67,11 @@
   .group-evaluations .response-controls > .select-control {
     width: 100%;
   }
+}
+
+.evaluations-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }

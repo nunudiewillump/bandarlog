@@ -27,6 +27,11 @@ export function configureGroupSigning(secret: string) {
     throw Error('GROUP_CONTEXT_SECRET debe tener 32 bytes hexadecimales.');
   contextSecret = secret;
 }
+export function signGroupAuthority(payload: string) {
+  const key = contextSecret || process.env.GROUP_CONTEXT_SECRET;
+  if (!key) throw Error('Falta GROUP_CONTEXT_SECRET.');
+  return createHmac('sha256', Buffer.from(key, 'hex')).update(payload).digest('hex');
+}
 const activate = async (client: any, group: Group) => {
   if (!group.id) throw new Error('Falta el contexto privado del grupo.');
   if (component() === 'http') {

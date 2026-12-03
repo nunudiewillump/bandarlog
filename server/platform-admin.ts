@@ -1,3 +1,4 @@
+import { calendarOptions } from './calendar-sync.js';
 import express, { type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { randomBytes, randomInt, createHash, createHmac } from 'node:crypto';
@@ -331,6 +332,8 @@ export function platformAdminRoutes(
         p.limit,
         p.filter,
       );
+      if (view === 'metrics' && calendarOptions(!production))
+        return r.json({ ...result, calendar: await ops.calendarMetrics(token(q)) });
       r.json(view === 'mail' ? { ...result, preview: platformPreview(origin) } : result);
     });
   router.get('/api/platform/insights/adoption', async (q, r) => {

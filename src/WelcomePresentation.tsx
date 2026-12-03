@@ -1,3 +1,4 @@
+import { NeckerchiefMascot } from './NeckerchiefMascot';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Bell } from 'lucide-react';
 import { publicInfo } from '../shared/public-info';
@@ -48,25 +49,12 @@ const states = [
   ['blocked', 'Bloqueada', 'Cuando falta algo o surge algún problema.'],
   ['done', 'Finalizada', 'Cuando está hecha.'],
 ];
-const poses = {
-  wave: ['/monkey-wave-2d.png', 210, 240],
-  horn: ['/monkey-trumpeter-2d.webp', 350, 400],
-  vine: ['/monkey-vine-2d.webp', 569, 650],
-} as const;
-
-function Monkey({ pose, className = '' }: { pose: keyof typeof poses; className?: string }) {
-  const [source, width, height] = poses[pose];
+function Monkey({ pose, className = '' }: { pose: 'wave' | 'horn' | 'vine'; className?: string }) {
   return (
-    <span
+    <NeckerchiefMascot
+      kind={pose === 'vine' ? 'task' : pose}
       className={`welcome-monkey ${className}`}
-      style={
-        {
-          '--welcome-scarf-mask': `url("/welcome/${pose}-scarf.webp")`,
-        } as CSSProperties
-      }
-    >
-      <img src={source} alt="" width={width} height={height} />
-    </span>
+    />
   );
 }
 
@@ -246,8 +234,8 @@ export default function WelcomePresentation({
       }}
       style={
         {
-          '--welcome-primary': color(group?.colorPrimary, '#d75a9e'),
-          '--welcome-secondary': color(group?.colorSecondary, '#7b3d93'),
+          '--mascot-primary': color(group?.colorPrimary, '#d75a9e'),
+          '--mascot-secondary': color(group?.colorSecondary, '#7b3d93'),
         } as CSSProperties
       }
     >

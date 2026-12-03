@@ -119,34 +119,45 @@
   gap: 12px;
   margin-top: 28px;
 }
-.profile-overview button,
-:is(.profile-preferences, .profile-group-settings) > summary {
+.profile-overview button {
   min-height: 44px;
 }
-:is(.profile-preferences, .profile-group-settings) {
-  border-top: 1px solid #dfe5da;
-  border-bottom: 1px solid #dfe5da;
+.profile-sections {
+  min-width: 0;
   max-width: 620px;
 }
-:is(.profile-preferences, .profile-group-settings) > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 0;
-  font-size: 17px;
-  font-weight: 800;
-  list-style: none;
-  cursor: pointer;
+
+.profile-sections > details {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-:is(.profile-preferences, .profile-group-settings) > summary::-webkit-details-marker {
-  display: none;
+
+.profile-sections > details > summary {
+  min-height: 56px;
 }
-:is(.profile-preferences, .profile-group-settings) > summary:focus-visible {
-  outline: 3px solid #e8a33c;
-  outline-offset: 4px;
+
+.profile-session-content,
+.profile-feedback > form,
+.profile-group-settings > form,
+.profile-help[open] {
+  padding-bottom: 20px;
 }
-:is(.profile-preferences, .profile-group-settings)[open] > summary > svg {
-  transform: rotate(90deg);
+
+.profile-session-content,
+.profile-feedback > form,
+.profile-group-settings > form {
+  padding-top: 16px;
+}
+
+.profile-session-content > p:first-child {
+  margin-top: 0;
+}
+
+.profile-session-content > button + button,
+.profile-help > button + button {
+  margin-inline-start: 8px;
 }
 .profile-preferences-content {
   padding: 4px 0 25px;
@@ -197,21 +208,10 @@
   .profile-identity {
     padding-right: 30px;
   }
-  :is(.profile-preferences, .profile-group-settings) {
-    border-top: 0;
-    margin-top: 0;
-  }
-  .profile-logout {
-    grid-column: 1;
-    margin-top: 0;
-    justify-self: start;
-  }
   .profile-overview .profile-form fieldset {
     background: none;
   }
-  :is(.profile-preferences, .profile-group-settings) > summary {
-    padding-top: 0;
-  }
+
 }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 599px) {
   .profile-overview {
@@ -243,4 +243,123 @@
     position: static;
     bottom: auto;
   }
+}
+
+.calendar-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(108px, 30vw, 182px);
+  align-items: center;
+  gap: 10px;
+  padding: clamp(14px, 3vw, 22px);
+  margin-bottom: 12px;
+  background: #e9eddf;
+  border-radius: 12px;
+}
+.calendar-hero h2 {
+  font-size: clamp(18px, 4vw, 24px);
+  line-height: 1.16;
+  text-wrap: balance;
+  margin-bottom: 6px;
+}
+.calendar-hero p {
+  margin-bottom: 0;
+}
+.calendar-providers {
+  display: grid;
+  margin-bottom: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.calendar-providers button {
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 7px;
+  padding-inline: 8px;
+  font-size: 0.875rem;
+  text-align: start;
+}
+.calendar-providers svg,
+.calendar-state svg {
+  flex: none;
+}
+.calendar-providers [aria-pressed='true'] {
+  border-color: #124d38;
+  background: #e9eddf;
+}
+.calendar-provider-instructions:not([hidden]) {
+  padding: 10px 0 2px;
+}
+.calendar-settings fieldset {
+  margin: 18px 0 8px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.calendar-settings legend {
+  font-weight: 800;
+}
+.calendar-settings .checkbox-line,
+.calendar-scope-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 0;
+}
+.calendar-scope-row {
+  justify-content: space-between;
+}
+.calendar-scope-options {
+  padding-inline-start: 28px;
+}
+.calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 6px 0 10px;
+}
+.calendar-actions p {
+  flex-basis: 100%;
+}
+.calendar-management {
+  column-gap: 16px;
+}
+.calendar-state {
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+.calendar-settings input[readonly] {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.calendar-hero {
+  grid-template-columns: minmax(0, 1fr);
+}
+.calendar-settings .calendar-mascot-desktop {
+  display: none;
+}
+.calendar-settings .calendar-mascot-mobile {
+  width: min(52%, 154px);
+  margin: 12px auto 0;
+}
+@media (min-width: 1024px) {
+  .calendar-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(124px, 17vw, 182px);
+  }
+  .calendar-settings .calendar-mascot-desktop {
+    display: block;
+  }
+  .calendar-settings .calendar-mascot-mobile {
+    display: none;
+  }
+}
+
+.calendar-link-management {
+  padding-inline-start: 0;
 }

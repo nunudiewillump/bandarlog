@@ -57,6 +57,7 @@
 }
 
 .adoption-preparation-mascot {
+  width: 48px;
   float: inline-end;
   margin-inline-start: 12px;
   object-fit: contain;

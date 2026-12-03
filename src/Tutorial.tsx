@@ -1,3 +1,4 @@
+import { NeckerchiefMascot } from './NeckerchiefMascot';
 import { HomeNotice } from './HomeNotice';
 import { HomeTaskAction } from './HomeTaskAction';
 import { taskHaptic } from './haptics';
@@ -191,7 +192,7 @@ function TutorialCelebration({
   return (
     <aside className="tutorial-celebration" role="status" aria-live="polite" aria-atomic="true">
       <div className="tutorial-trumpeter" aria-hidden="true">
-        <img src="/monkey-trumpeter-2d.webp" alt="" width="128" height="144" />
+        <NeckerchiefMascot kind="horn" />
         <Music2 className="tutorial-note note-one" />
         <Music2 className="tutorial-note note-two" />
         <Music2 className="tutorial-note note-three" />

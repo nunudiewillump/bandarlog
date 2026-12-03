@@ -1,3 +1,5 @@
+import { ListFilter } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { adoptionInvitation, type AdoptionAction } from '../shared/adoption';
 import { HomeNotice } from './HomeNotice';
 import { useWelcomePresentation } from './useWelcomePresentation';
@@ -37,6 +39,9 @@ import {
 import { AdminGuidePreview } from './AdminGuidePreview';
 import { artworkThemes, inferArtworkTheme } from '../shared/scout-catalog';
 import { projectTypes, projectType, projectTypeName, projectView } from '../shared/project-types';
+import { projectIconColors, projectIconColorNames } from '../shared/project-icon-colors';
+import { AppRecovery } from './AppRecovery';
+import { MobileCompletionVine } from './MobileCompletionVine';
 import { installMobilePwaZoom } from './pwa';
 import { lockBodyScroll } from './scroll-lock';
 import { createRoot } from 'react-dom/client';
@@ -95,6 +100,8 @@ import './desktop-forest.css';
 import './workflow-fixes.css';
 import './project-experience.css';
 import './mobile-performance.css';
+import './disclosure.css';
+import './project-icon-colors.css';
 import { DeviceNotifications } from './DeviceNotifications';
 import { Workload } from './Workload';
 import { SyncStatus } from './SyncStatus';
@@ -121,7 +128,6 @@ const initial: Data = {
   activity: [],
   invitations: [],
 };
-const ProductFeedback = lazy(() => import('./ProductFeedback').then(({ ProductFeedback }) => ({ default: ProductFeedback })));
 const ProductSurvey = lazy(() => import('./ProductSurvey'));
 const HomeEvaluationsEntry = lazy(() => import('./HomeEvaluationsEntry'));
 const GroupEvaluations = lazy(() => import('./GroupEvaluations'));
@@ -204,6 +210,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [groupEvaluationsOpen, setGroupEvaluationsOpen] = useState(false),
     [initialEvaluationId, setInitialEvaluationId] = useState<string>(),
+    [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false),
     [productFeedbackEnabled, setProductFeedbackEnabled] = useState(false),
     [productCampaignsEnabled, setProductCampaignsEnabled] = useState(false),
     [groupEvaluationsEnabled, setGroupEvaluationsEnabled] = useState(false),
@@ -304,7 +311,7 @@ function App() {
     setGroupEvaluationsOpen(true);
   }
   const showEvaluationTemplates =
-    view === 'projects' && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
+    (view === 'projects' || showGroupEvaluations) && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
   const [openGuideFor, setOpenGuideFor] = useState('');
   const guideScope = me && data.group ? JSON.stringify([data.group.id, me.id, me.role]) : '';
   const showAdminGuide = Boolean(manage && guideScope && openGuideFor === guideScope);
@@ -543,6 +550,7 @@ function App() {
       const visible = dataResult.value.users.find((user) => user.id === session.user.id);
       setMe({ ...session.user, ...visible });
       setDevelopment(session.development);
+      setCalendarSyncEnabled(session.calendarSyncEnabled === true);
       setProductFeedbackEnabled(session.productFeedbackEnabled === true);
       setProductCampaignsEnabled(session.productCampaignsEnabled === true);
       setGroupEvaluationsEnabled(session.groupEvaluationsEnabled === true);
@@ -665,6 +673,9 @@ function App() {
     [data.users, data.tasks, data.members, data.assignments],
   );
   const usersOf = (t: Task) => taskUsers.get(t.id) || [];
+  const canActOnTask = (task: Task) =>
+    (canManage(task.commissionId) || usersOf(task).some((user) => user.id === me?.id)) &&
+    pOf(cOf(task))?.archived !== 'true';
   const myTasks = data.tasks.filter((t) => usersOf(t).some((user) => user.id === me?.id));
   const myTaskIds = new Set(myTasks.map((task) => task.id));
   let scoped = data.tasks.filter(
@@ -777,11 +788,17 @@ function App() {
         confirmTaskTransition(pending.task, current, pending.home);
     }
   };
-  const taskStatus = async (task: Task, status: string, blockedReason?: string, home = false) => {
+  const taskStatus = async (
+    task: Task,
+    status: string,
+    blockedReason?: string,
+    home = false,
+    requireCurrent = false,
+  ) => {
     const t = dataRef.current.tasks.find((item) => item.id === task.id) || task;
     const owner = meRef.current?.id;
     if (!owner) return;
-    if (home && t.updatedAt !== task.updatedAt) {
+    if ((home || requireCurrent) && t.updatedAt !== task.updatedAt) {
       setError('La tarea ha cambiado. Revisa su estado antes de continuar.');
       return;
     }
@@ -828,6 +845,7 @@ function App() {
       if (status !== 'done') setUndo((current) => (current?.task.id === t.id ? null : current));
       if (saved && meRef.current?.id === owner) confirmTaskTransition(t, saved, home);
       requestAnimationFrame(() => window.scrollTo(scroll.x, scroll.y));
+      return true;
     } finally {
       taskLocks.current.delete(t.id);
       if (home) homeOperations.current--;
@@ -1019,7 +1037,7 @@ function App() {
     <>
       <div className="desktop-only">{filterControls()}</div>
       <details className="mobile-only mobile-task-filters">
-        <summary>Buscar y filtrar</summary>
+        <DisclosureSummary icon={ListFilter}>Buscar y filtrar</DisclosureSummary>
         {filterControls()}
       </details>
     </>
@@ -1704,7 +1722,11 @@ function App() {
           <ForestHeader
             className="app-forest-header"
             effectsEnabled={forestEffects}
-            underCanopy={!desktopCanopy && celebration}
+            underCanopy={!desktopCanopy && (
+              view === 'home' && !showAdminPreview && !showGroupEvaluations && celebrationId !== undefined
+                ? <MobileCompletionVine key={celebrationId} eventId={celebrationId} />
+                : celebration
+            )}
             avatar={<Avatar user={me} small />}
             onHome={() => navigate('home')}
             onProfile={() => navigate('profile')}
@@ -1893,8 +1915,7 @@ function App() {
                   )}
                   {welcomeEligible && ['guide', 'prepare', 'resume'].includes(invitation ?? '') && (
                     <HomeNotice ref={adoptionNoticeRef} aria-labelledby="adoption-prepare-title">
-                      {invitation === 'prepare' && <img className="adoption-preparation-mascot"
-                        src="/monkey-wave-2d.png" alt="" width="48" height="55" />}
+                      {invitation === 'prepare' && <NeckerchiefMascot kind="wave" className="adoption-preparation-mascot" />}
                       <h2 id="adoption-prepare-title">
                         {invitation === 'prepare' ? '¿Empezamos la aventura?' : 'Puesta en marcha del grupo'}
                       </h2>
@@ -1954,9 +1975,17 @@ function App() {
                 </div>
               </>
             )}
-            {showGroupEvaluations && (
+            {showGroupEvaluations && !showEvaluationTemplates && (
               <Suspense fallback={<p role="status">Cargando evaluaciones…</p>}>
-                <GroupEvaluations key={me.id} initialId={initialEvaluationId} onBack={() => setGroupEvaluationsOpen(false)} />
+                <GroupEvaluations
+                  key={me.id}
+                  initialId={initialEvaluationId}
+                  onBack={() => setGroupEvaluationsOpen(false)}
+                  onTemplates={manage && evaluationTemplatesEnabled ? () => {
+                    setInitialEvaluationId(undefined);
+                    setEvaluationTemplatesOpen(true);
+                  } : undefined}
+                />
               </Suspense>
             )}
             {['tasks', 'alerts'].includes(view) && (
@@ -2013,6 +2042,7 @@ function App() {
                   onOpenTask={setSelected}
                   onCreateAction={(action) => { setEvaluationAction(action); setModal('evaluation-action'); }}
                   onClosed={() => { void load().catch(() => {}); }}
+                  backLabel={showGroupEvaluations ? 'Volver a Mis evaluaciones' : undefined}
                   onBack={() => {
                     if (evaluationClosingProject) navigate('project', evaluationClosingProject);
                     else {
@@ -2025,21 +2055,25 @@ function App() {
             )}
             {view === 'projects' && !showEvaluationTemplates && (
               <>
-                <div className="page-heading">
-                  <div>
-                    <h1>Proyectos</h1>
-                    <p></p>
-                  </div>
+                <div className="page-heading projects-page-heading">
+                  <h1>Proyectos</h1>
                   {manage && (
                     <div className="projects-heading-actions">
+                      <button className="primary" onClick={() => setModal('project')}>
+                        <Plus size={18} aria-hidden="true" /> Nuevo proyecto
+                      </button>
                       {evaluationTemplatesEnabled && (
-                        <button className="primary" onClick={() => setEvaluationTemplatesOpen(true)}>
-                          Plantillas de evaluación
+                        <button
+                          type="button"
+                          className="primary evaluation-templates-shortcut"
+                          aria-label="Plantillas de evaluación"
+                          title="Plantillas de evaluación"
+                          onClick={() => setEvaluationTemplatesOpen(true)}
+                        >
+                          <ClipboardCheck size={19} aria-hidden="true" />
+                          <span className="evaluation-templates-label">Plantillas de evaluación</span>
                         </button>
                       )}
-                      <button className="primary" onClick={() => setModal('project')}>
-                        <Plus size={18} /> Nuevo proyecto
-                      </button>
                     </div>
                   )}
                 </div>
@@ -2070,7 +2104,7 @@ function App() {
                         key={p.id}
                         onClick={() => navigate('project', p.id)}
                       >
-                        <span className="project-art">
+                        <span className="project-art" data-project-icon-color={p.iconColor ?? undefined}>
                           {projectType(p.type) === 'camp' ? (
                             <Tent size={54} />
                           ) : (
@@ -2202,7 +2236,7 @@ function App() {
                   <ArrowLeft size={16} /> Volver a proyectos
                 </button>
                 <div className="project-banner">
-                  <span className="project-art">
+                  <span className="project-art" data-project-icon-color={activeProject.iconColor ?? undefined}>
                     {projectType(activeProject.type) === 'camp' ? (
                       <Tent size={58} />
                     ) : (
@@ -2240,6 +2274,27 @@ function App() {
                               {projectTypes.map((type) => (
                                 <option key={type.id} value={type.id}>
                                   {type.name}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                          <label>
+                            Color del icono
+                            <Select
+                              aria-label="Color del icono"
+                              value={activeProject.iconColor ?? ''}
+                              disabled={busy}
+                              onChange={(event) => {
+                                const iconColor = event.target.value || null;
+                                void run(async () => {
+                                  await api(`/projects/${project}`, 'PATCH', { iconColor });
+                                }, 'Color del icono actualizado');
+                              }}
+                            >
+                              <option value="">Por defecto</option>
+                              {projectIconColors.map((color) => (
+                                <option key={color} value={color}>
+                                  {projectIconColorNames[color]}
                                 </option>
                               ))}
                             </Select>
@@ -2324,6 +2379,18 @@ function App() {
                       data={data}
                       commissionIcon={(c) => <CIcon c={c} />}
                       openTask={openTask}
+                      taskPeople={taskUsers}
+                      taskDialogOpen={Boolean(selected)}
+                      pendingTaskIds={homeQueue}
+                      taskActions={(task) => ({
+                        canAct: canActOnTask(task),
+                        busy,
+                        error,
+                        queued: homeQueue.has(task.id),
+                        run,
+                        changeStatus: (task, status, reason) =>
+                          taskStatus(task, status, reason, false, true),
+                      })}
                     />
                   </Suspense>
                 )}
@@ -2559,6 +2626,8 @@ function App() {
                   </div>
                 </div>
                 <ProfilePanel
+                  calendarSyncEnabled={calendarSyncEnabled}
+                  productFeedbackEnabled={productFeedbackEnabled && view === 'profile'}
                   group={data.group}
                   user={me}
                   onViewPresentation={(event) => welcome.open('profile', event)}
@@ -2598,11 +2667,6 @@ function App() {
                     setData(initial);
                   }}
                 />
-                {productFeedbackEnabled && view === 'profile' && (
-                  <Suspense fallback={<p role="status">Cargando…</p>}>
-                    <ProductFeedback key={me.id} />
-                  </Suspense>
-                )}
                 {development && (
                   <section className="panel development-panel">
                     <h2>Entorno de desarrollo</h2>
@@ -2711,31 +2775,19 @@ function App() {
                               run={run}
                             />
                           )}
-                        {canManage(detail.commissionId) &&
-                          pOf(cOf(detail))?.archived !== 'true' && (
-                            <details className="delete-task">
-                              <summary>
-                                <Trash2 size={18} aria-hidden="true" />
-                                <span>Eliminar tarea</span>
-                              </summary>
-                              <p>
-                                Se quitará de los listados y del progreso. Conservaremos el
-                                historial.
-                              </p>
-                              <button
-                                className="secondary danger"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(async () => {
-                                    await api(`/tasks/${detail.id}`, 'DELETE');
-                                    setSelected('');
-                                  }, 'Tarea eliminada')
-                                }
-                              >
-                                Confirmar eliminación
-                              </button>
-                            </details>
-                          )}
+                        <button
+                          type="button"
+                          className="settings-delete-action danger"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await api(`/tasks/${detail.id}`, 'DELETE');
+                              setSelected('');
+                            }, 'Tarea eliminada')
+                          }
+                        >
+                          <Trash2 size={18} aria-hidden="true" /> Eliminar tarea
+                        </button>
                       </div>{' '}
                     </EntitySettings>
                   )}
@@ -2822,15 +2874,12 @@ function App() {
                   canManage={
                     canManage(detail.commissionId) && pOf(cOf(detail))?.archived !== 'true'
                   }
-                  canAct={
-                    (canManage(detail.commissionId) ||
-                      usersOf(detail).some((u) => u.id === me.id)) &&
-                    pOf(cOf(detail))?.archived !== 'true'
-                  }
+                  canAct={canActOnTask(detail)}
                 />
                 <h3>Actividad reciente</h3>
                 <div className="activity-list">
                   <PagedActivity
+                    key={detail.id}
                     initial={data.activity.filter((a) => a.taskId === detail.id)}
                     taskId={detail.id}
                     revision={data}
@@ -2847,8 +2896,7 @@ function App() {
                     )}
                   </PagedActivity>
                 </div>
-                {(canManage(detail.commissionId) || usersOf(detail).some((u) => u.id === me.id)) &&
-                  pOf(cOf(detail))?.archived !== 'true' && (
+                {canActOnTask(detail) && (
                     <form
                       className="comment-form"
                       onSubmit={async (e) => {
@@ -2884,8 +2932,7 @@ function App() {
                       </button>
                     </form>
                   )}
-                {(canManage(detail.commissionId) || usersOf(detail).some((u) => u.id === me.id)) &&
-                  pOf(cOf(detail))?.archived !== 'true' && (
+                {canActOnTask(detail) && (
                     <div className="detail-actions">
                       {pendingAction && (
                         <div className="action-confirm">
@@ -3050,7 +3097,7 @@ function App() {
                         className="email-preview"
                       />
                       <details>
-                        <summary>Versión de texto</summary>
+                        <DisclosureSummary icon={FileText}>Versión de texto</DisclosureSummary>
                         <pre>{m.body}</pre>
                       </details>
                     </article>
@@ -3209,7 +3256,7 @@ function People() {
                   Cerrar las sesiones de {u.name}
                 </button>
                 <details className="person-removal">
-                  <summary className="text-link danger">Eliminar usuario</summary>
+                  <DisclosureSummary icon={Trash2} className="danger">Eliminar usuario</DisclosureSummary>
                   <p>
                     Se retirará el acceso de {u.name} y se quitarán sus asignaciones. Su historial
                     se conserva; las tareas que queden sin responsables se podrán reasignar.
@@ -3265,6 +3312,7 @@ function People() {
         );
       })}
       {data.invitations
+        .filter((i) => i.status === 'pending' || i.status === 'expired')
         .filter((i) =>
           commission
             ? i.commissionId === commission
@@ -3286,33 +3334,25 @@ function People() {
                   : i.projectId
                     ? data.projects.find((p) => p.id === i.projectId)?.name
                     : 'Grupo'}{' '}
-                ·{' '}
-                {
-                  (
-                    {
-                      pending: 'Pendiente',
-                      accepted: 'Aceptada',
-                      expired: 'Caducada',
-                      revoked: 'Revocada',
-                    } as any
-                  )[i.status]
-                }
+                · {i.status === 'expired' ? 'Caducada' : 'Pendiente'}
               </small>
             </div>
-            {i.status !== 'accepted' && me.role === 'admin' && (
+            {canInvite && (
               <>
                 <button
                   className="text-link"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'resend' });
                     })
                   }
                 >
-                  Reenviar
+                  Reinvitar
                 </button>
                 <button
                   className="text-link danger"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'revoke' });
@@ -4152,6 +4192,6 @@ function Dialog({
 installMobilePwaZoom();
 const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
 if (manifest && groupBasePath()) manifest.href = groupBasePath() + '/manifest.webmanifest';
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<AppRecovery><App /></AppRecovery>);
 if ('serviceWorker' in navigator && import.meta.env.PROD)
   navigator.serviceWorker.register(groupBasePath() + '/sw.js').catch(() => {});

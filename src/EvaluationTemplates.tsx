@@ -1,3 +1,5 @@
+import { History } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Plus, Save, Trash2, X } from 'lucide-react';
 import { api } from './api';
@@ -140,6 +142,7 @@ function Actions({
 
 export default function EvaluationTemplates({
   onBack,
+  backLabel = 'Volver a proyectos',
   initialResultId,
   closingProjectId,
   commissions,
@@ -154,6 +157,7 @@ export default function EvaluationTemplates({
   onOpenTask,
 }: {
   onBack: () => void;
+  backLabel?: string;
   initialResultId: string | null;
   closingProjectId: string | null;
   commissions: Commission[];
@@ -355,7 +359,7 @@ export default function EvaluationTemplates({
             <button
               type="button"
               className="secondary"
-              aria-label="Volver a proyectos"
+              aria-label={backLabel}
               disabled={busy}
               onClick={onBack}
             >
@@ -779,7 +783,7 @@ export default function EvaluationTemplates({
           </fieldset>
           {selected && (versions.length > 0 || older !== null) && (
             <details>
-              <summary>Versiones publicadas</summary>
+              <DisclosureSummary icon={History}>Versiones publicadas</DisclosureSummary>
               <div className="evaluation-controls">
                 {versions.map((version) => (
                   <button

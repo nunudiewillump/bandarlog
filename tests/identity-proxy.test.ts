@@ -37,6 +37,14 @@ test('platform product routes cross the closed identity proxy', () => {
   assert.equal(identityPath('/internal/wake'), false);
 });
 
+test('group discovery routes are explicit and stay outside group-scoped discovery', () => {
+  for (const path of ['config', 'code/request', 'code/verify', 'google/start', 'groups', 'choose'])
+    assert.equal(identityPath('/api/entry/' + path), true, path);
+  assert.equal(identityPath('/api/entry/google/callback'), false);
+  assert.equal(identityPath('/api/entry/groups/private'), false);
+  assert.equal(identityPath('/g/' + 'a'.repeat(32) + '/api/entry/groups'), false);
+});
+
 test('platform feedback receives the upstream response and preserves query, cookie and CSRF', async () => {
   const remote = express();
   remote.use(express.json());

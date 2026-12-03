@@ -1,7 +1,9 @@
-import { useId } from 'react';
+import { CircleHelp, Settings, SlidersHorizontal } from 'lucide-react';
+import { DisclosureSummary } from './DisclosureSummary';
+import { lazy, Suspense, useRef, useState, type MouseEvent } from 'react';
+import { Neckerchief } from './Neckerchief';
 import { SessionSettings } from './SessionSettings';
-import { useRef, useState, type MouseEvent } from 'react';
-import { ChevronRight, LogOut, Pencil } from 'lucide-react';
+import { LogOut, Pencil } from 'lucide-react';
 import type { User, ScoutGroup } from './types';
 import { api } from './api';
 import { ProfileForm, profilePreferences } from './ProfileForm';
@@ -9,8 +11,15 @@ import './profile-panel.css';
 import { TutorialStats } from './TutorialStats';
 import { DeviceNotifications } from './DeviceNotifications';
 
+const CalendarSettings = lazy(() => import('./CalendarSettings'));
+const ProductFeedback = lazy(() => import('./ProductFeedback').then(({ ProductFeedback }) => ({
+  default: ProductFeedback,
+})));
+
 type Props = {
   group?: ScoutGroup;
+  calendarSyncEnabled: boolean;
+  productFeedbackEnabled: boolean;
   onViewPresentation?: (event: MouseEvent<HTMLButtonElement>) => void;
   onReplayTutorial?: () => void;
   onReplayAdminGuide?: () => void;
@@ -21,43 +30,10 @@ type Props = {
   onSaved: (user: User) => void;
   onLogout: () => void | Promise<void>;
 };
-export function Neckerchief({ group }: { group?: ScoutGroup }) {
-  const patternId = useId();
-  return (
-    <svg className="profile-neckerchief" viewBox="0 0 52 60" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern
-          id={patternId}
-          patternUnits="userSpaceOnUse"
-          width="12"
-          height="12"
-          patternTransform="rotate(35)"
-        >
-          <rect width="12" height="12" fill={group?.colorPrimary || '#d75a9e'} />
-          <rect width="6" height="12" fill={group?.colorSecondary || '#7b3d93'} />
-        </pattern>
-      </defs>
-      <path
-        d="M4 8Q26-2 48 8L34 34 31 38 38 54 26 49 14 54 21 38 18 34Z M13 9Q26 16 39 9L26 30Z"
-        fillRule="evenodd"
-        fill={`url(#${patternId})`}
-        stroke="#633174"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M21 30 31 30 32 39 20 39Z"
-        fill={`url(#${patternId})`}
-        stroke="#633174"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="m23 32 6 5" stroke="#ed9cc5" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
 export function ProfilePanel({
   group,
+  calendarSyncEnabled,
+  productFeedbackEnabled,
   user,
   busy,
   run,
@@ -138,160 +114,167 @@ export function ProfilePanel({
           </>
         )}
       </section>
-      {group && user.role === 'admin' && (
-        <details className="profile-group-settings">
-          <summary>Configurar grupo</summary>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void run(async () => {
-                await api('/group', 'PATCH', {
-                  name: f.get('groupName'),
-                  colorPrimary: f.get('colorPrimary'),
-                  colorSecondary: f.get('colorSecondary'),
+      <div className="profile-sections">
+        {group && user.role === 'admin' && (
+          <details className="profile-group-settings">
+            <DisclosureSummary icon={Settings}>Configurar grupo</DisclosureSummary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void run(async () => {
+                  await api('/group', 'PATCH', {
+                    name: f.get('groupName'),
+                    colorPrimary: f.get('colorPrimary'),
+                    colorSecondary: f.get('colorSecondary'),
+                  });
                 });
-              });
-            }}
-          >
-            <label>
-              Nombre del grupo
-              <input name="groupName" defaultValue={group.name} required maxLength={100} />
-            </label>
-            <label>
-              Primer color de la pañoleta
-              <input type="color" name="colorPrimary" defaultValue={group.colorPrimary} />
-            </label>
-            <label>
-              Segundo color de la pañoleta
-              <input type="color" name="colorSecondary" defaultValue={group.colorSecondary} />
-            </label>
-            <p>Enlace privado del grupo</p>
-            <a href={'/g/' + group.privateId + '/'}>
-              {location.origin + '/g/' + group.privateId + '/'}
-            </a>
-            <button className="primary" disabled={busy}>
-              Guardar grupo
-            </button>
-          </form>
-        </details>
-      )}
-      <details
-        className="profile-preferences"
-        onToggle={(event) => {
-          if (!event.currentTarget.open && editing === 'notifications') setEditing(null);
-        }}
-      >
-        <summary>
-          Preferencias
-          <ChevronRight size={18} aria-hidden="true" />
-        </summary>
-        <div className="profile-preferences-content">
-          {editing === 'notifications' ? (
-            <ProfileForm
-              key="notifications"
-              mode="notifications"
-              user={user}
-              busy={busy}
-              run={run}
-              onSaved={onSaved}
-              onDone={finish}
-              onCancel={finish}
-            />
-          ) : (
-            <section className="profile-notice-summary">
-              <h2>Avisos de tareas</h2>
-              <p>
-                {current.notifications === false
-                  ? 'Avisos por correo desactivados.'
-                  : days.length
-                    ? `Recordatorios ${days.join(' y ')} días antes del vencimiento.`
-                    : 'Sin recordatorios previos al vencimiento.'}
-              </p>
-              {current.notifications !== false && (
-                <p>
-                  {[
-                    current.creation !== false && 'Creación',
-                    current.updates !== false && 'actualizaciones',
-                    current.onDue !== false && 'vencimiento',
-                    current.overdueWeekly !== false && 'vencidas cada semana',
-                    current.overdueDaily === true && 'vencidas cada día',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'Sin avisos adicionales.'}
-                </p>
-              )}
-              <button
-                type="button"
-                className="secondary"
-                ref={noticeButton}
-                disabled={busy}
-                onClick={() => setEditing('notifications')}
-              >
-                Configurar avisos
+              }}
+            >
+              <label>
+                Nombre del grupo
+                <input name="groupName" defaultValue={group.name} required maxLength={100} />
+              </label>
+              <label>
+                Primer color de la pañoleta
+                <input type="color" name="colorPrimary" defaultValue={group.colorPrimary} />
+              </label>
+              <label>
+                Segundo color de la pañoleta
+                <input type="color" name="colorSecondary" defaultValue={group.colorSecondary} />
+              </label>
+              <p>Enlace privado del grupo</p>
+              <a href={'/g/' + group.privateId + '/'}>
+                {location.origin + '/g/' + group.privateId + '/'}
+              </a>
+              <button className="primary" disabled={busy}>
+                Guardar grupo
               </button>
-            </section>
-          )}
-          <DeviceNotifications userId={user.id} />
-          <section className="profile-appearance">
-            <h2>Apariencia</h2>
-            <label className="checkbox-line">
-              <input
-                type="checkbox"
-                checked={current.forestEffects !== false}
-                disabled={busy}
-                onChange={(event) => {
-                  const forestEffects = event.currentTarget.checked;
-                  void run(
-                    async () => {
-                      await api('/profile', 'PATCH', { forestEffects });
-                      const session = await api('/me');
-                      onSaved(session.user);
-                    },
-                    forestEffects ? 'Copa y hojas activadas' : 'Copa y hojas ocultas',
-                  );
-                }}
+            </form>
+          </details>
+        )}
+        <details
+          className="profile-preferences"
+          onToggle={(event) => {
+            if (!event.currentTarget.open && editing === 'notifications') setEditing(null);
+          }}
+        >
+          <DisclosureSummary icon={SlidersHorizontal}>Preferencias</DisclosureSummary>
+          <div className="profile-preferences-content">
+            {editing === 'notifications' ? (
+              <ProfileForm
+                key="notifications"
+                mode="notifications"
+                user={user}
+                busy={busy}
+                run={run}
+                onSaved={onSaved}
+                onDone={finish}
+                onCancel={finish}
               />
-              Mostrar copa y hojas
-            </label>
-            <p>Reacción al toque o al ratón, brisa y hojas que caen.</p>
-          </section>
-        </div>
-      </details>
-      {(onReplayTutorial || onViewPresentation) && (
-        <details className="profile-help">
-          <summary>
-            Ayuda <ChevronRight size={18} />
-          </summary>
-          {onReplayTutorial && <button type="button" className="secondary" onClick={onReplayTutorial}>
-            Repetir tutorial
-          </button>}
-          {onViewPresentation && <button type="button" className="secondary" onClick={onViewPresentation}>
-            Ver presentación de Bandarlog
-          </button>}
-          {onPreviewAdminGuide && (
-            <button type="button" className="secondary" onClick={onPreviewAdminGuide}>
-              Probar bienvenida del administrador
-            </button>
-          )}
-          {onReplayAdminGuide && (
-            <button type="button" className="secondary" onClick={onReplayAdminGuide}>
-              Repetir guía de administración
-            </button>
-          )}
-          {user.role === 'admin' && <TutorialStats />}
+            ) : (
+              <section className="profile-notice-summary">
+                <h2>Avisos de tareas</h2>
+                <p>
+                  {current.notifications === false
+                    ? 'Avisos por correo desactivados.'
+                    : days.length
+                      ? `Recordatorios ${days.join(' y ')} días antes del vencimiento.`
+                      : 'Sin recordatorios previos al vencimiento.'}
+                </p>
+                {current.notifications !== false && (
+                  <p>
+                    {[
+                      current.creation !== false && 'Creación',
+                      current.updates !== false && 'actualizaciones',
+                      current.onDue !== false && 'vencimiento',
+                      current.overdueWeekly !== false && 'vencidas cada semana',
+                      current.overdueDaily === true && 'vencidas cada día',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Sin avisos adicionales.'}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="secondary"
+                  ref={noticeButton}
+                  disabled={busy}
+                  onClick={() => setEditing('notifications')}
+                >
+                  Configurar avisos
+                </button>
+              </section>
+            )}
+            <DeviceNotifications userId={user.id} />
+            <section className="profile-appearance">
+              <h2>Apariencia</h2>
+              <label className="checkbox-line">
+                <input
+                  type="checkbox"
+                  checked={current.forestEffects !== false}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const forestEffects = event.currentTarget.checked;
+                    void run(
+                      async () => {
+                        await api('/profile', 'PATCH', { forestEffects });
+                        const session = await api('/me');
+                        onSaved(session.user);
+                      },
+                      forestEffects ? 'Copa y hojas activadas' : 'Copa y hojas ocultas',
+                    );
+                  }}
+                />
+                Mostrar copa y hojas
+              </label>
+              <p>Reacción al toque o al ratón, brisa y hojas que caen.</p>
+            </section>
+          </div>
         </details>
-      )}
-      <SessionSettings />
-      <button
-        type="button"
-        className="text-link profile-logout"
-        disabled={busy}
-        onClick={() => void onLogout()}
-      >
-        <LogOut size={17} />
-        Cerrar sesión
-      </button>
+        {(onReplayTutorial || onViewPresentation) && (
+          <details className="profile-help">
+            <DisclosureSummary icon={CircleHelp}>Ayuda</DisclosureSummary>
+            {onReplayTutorial && <button type="button" className="secondary" onClick={onReplayTutorial}>
+              Repetir tutorial
+            </button>}
+            {onViewPresentation && <button type="button" className="secondary" onClick={onViewPresentation}>
+              Ver presentación de Bandarlog
+            </button>}
+            {onPreviewAdminGuide && (
+              <button type="button" className="secondary" onClick={onPreviewAdminGuide}>
+                Probar bienvenida del administrador
+              </button>
+            )}
+            {onReplayAdminGuide && (
+              <button type="button" className="secondary" onClick={onReplayAdminGuide}>
+                Repetir guía de administración
+              </button>
+            )}
+            {user.role === 'admin' && <TutorialStats />}
+          </details>
+        )}
+        {calendarSyncEnabled && (
+          <Suspense fallback={<p role="status">Cargando Calendarios…</p>}>
+            <CalendarSettings key={group?.id + user.id} />
+          </Suspense>
+        )}
+        <SessionSettings />
+        {productFeedbackEnabled && (
+          <Suspense fallback={<p role="status">Cargando…</p>}>
+            <ProductFeedback key={user.id} />
+          </Suspense>
+        )}
+        <button
+          type="button"
+          className="text-link profile-logout"
+          disabled={busy}
+          onClick={() => void onLogout()}
+        >
+          <LogOut size={17} />
+          Cerrar sesión
+        </button>
+      </div>
     </div>
   );
 }

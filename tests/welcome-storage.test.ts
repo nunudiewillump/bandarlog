@@ -33,13 +33,11 @@ test('legacy tutorial and preferences survive migration; welcome updates preserv
     await db
       .insert(tutorialProgress)
       .values({ userId: id, events: { tutorial_completed: '2026-01-01T09:00:00Z' } });
-    await db.insert(projects).values({
-      id: 'legacy-welcome-project',
-      name: 'Campamento anterior',
-      type: 'camp',
-      starts: '2026-05-01',
-      ends: '2026-05-09',
-    });
+    // Seed this historical schema without referencing columns added by later migrations.
+    await client.query(
+      'insert into projects(id, name, type, starts, ends) values ($1, $2, $3, $4, $5)',
+      ['legacy-welcome-project', 'Campamento anterior', 'camp', '2026-05-01', '2026-05-09'],
+    );
     await migrate(db, { migrationsFolder: 'migrations' });
     const scope = 'rosales-702';
     assert.equal((await readWelcome(db, scope, id)).viewedAt, null);
