@@ -29,9 +29,9 @@ export function calendarProviderApi(controller: Controller, dependencies: {
     rateLimit({ windowMs: 60_000, limit: 6, keyGenerator: (_req, res) =>
       dependencies.actor(res)?.userId || 'unknown-calendar-actor' }),
     async (req, res) => send(res, await controller.connect(
-      req.params.provider, dependencies.actor(res), dependencies.store)));
+      typeof req.params.provider === 'string' ? req.params.provider : '', dependencies.actor(res), dependencies.store)));
   app.delete('/:provider', async (req, res) => {
-    const out = await controller.disconnect(req.params.provider, dependencies.actor(res), dependencies.store);
+    const out = await controller.disconnect(typeof req.params.provider === 'string' ? req.params.provider : '', dependencies.actor(res), dependencies.store);
     if (out.status === 200) dependencies.wake();
     send(res, out);
   });
