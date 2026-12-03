@@ -124,7 +124,6 @@ const initial: Data = {
   activity: [],
   invitations: [],
 };
-const ProductFeedback = lazy(() => import('./ProductFeedback').then(({ ProductFeedback }) => ({ default: ProductFeedback })));
 const ProductSurvey = lazy(() => import('./ProductSurvey'));
 const HomeEvaluationsEntry = lazy(() => import('./HomeEvaluationsEntry'));
 const GroupEvaluations = lazy(() => import('./GroupEvaluations'));
@@ -2586,6 +2585,7 @@ function App() {
                 </div>
                 <ProfilePanel
                   calendarSyncEnabled={calendarSyncEnabled}
+                  productFeedbackEnabled={productFeedbackEnabled && view === 'profile'}
                   group={data.group}
                   user={me}
                   onViewPresentation={(event) => welcome.open('profile', event)}
@@ -2625,11 +2625,6 @@ function App() {
                     setData(initial);
                   }}
                 />
-                {productFeedbackEnabled && view === 'profile' && (
-                  <Suspense fallback={<p role="status">Cargando…</p>}>
-                    <ProductFeedback key={me.id} />
-                  </Suspense>
-                )}
                 {development && (
                   <section className="panel development-panel">
                     <h2>Entorno de desarrollo</h2>
@@ -3283,6 +3278,7 @@ function People() {
         );
       })}
       {data.invitations
+        .filter((i) => i.status === 'pending')
         .filter((i) =>
           commission
             ? i.commissionId === commission
@@ -3304,20 +3300,10 @@ function People() {
                   : i.projectId
                     ? data.projects.find((p) => p.id === i.projectId)?.name
                     : 'Grupo'}{' '}
-                ·{' '}
-                {
-                  (
-                    {
-                      pending: 'Pendiente',
-                      accepted: 'Aceptada',
-                      expired: 'Caducada',
-                      revoked: 'Revocada',
-                    } as any
-                  )[i.status]
-                }
+                · Pendiente
               </small>
             </div>
-            {i.status !== 'accepted' && me.role === 'admin' && (
+            {canInvite && (
               <>
                 <button
                   className="text-link"

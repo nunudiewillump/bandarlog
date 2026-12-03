@@ -13,7 +13,7 @@ test('voluntary feedback from Perfil reaches the authorized platform inbox', asy
     const path = new URL(request.url()).pathname;
     if (path === '/api/me')
       return route.fulfill({
-        json: { user: fixture.user, csrf: 'fixture', productFeedbackEnabled: true },
+        json: { user: fixture.user, csrf: 'fixture', productFeedbackEnabled: true, calendarSyncEnabled: true },
       });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
     if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
@@ -63,6 +63,21 @@ test('voluntary feedback from Perfil reaches the authorized platform inbox', asy
   });
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/?view=profile');
+  const rows = page.locator('.profile-sections > details > summary');
+  await expect(rows).toHaveText([
+    'Preferencias', 'Ayuda', 'Calendarios', 'Sesiones abiertas', 'Ayúdanos a mejorar',
+  ]);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await rows.evaluateAll(elements =>
+      elements.map(element => {
+        const { x, width, height } = element.getBoundingClientRect();
+        return [x, width, height];
+      }),
+    );
+    expect(dimensions.every(row => row.every((value, i) => value === dimensions[0][i]))).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 850 });
   await page.getByText('Ayúdanos a mejorar', { exact: true }).click();
   await page.getByLabel('Tipo de aportación').selectOption('idea');
   await page.getByLabel('Tu aportación').fill('Una mejora para el grupo.');

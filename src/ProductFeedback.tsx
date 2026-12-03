@@ -9,7 +9,7 @@ export function ProductFeedback() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   return (
-    <details className="panel evaluation-templates">
+    <details className="profile-feedback evaluation-templates">
       <DisclosureSummary icon={MessageSquare}>Ayúdanos a mejorar</DisclosureSummary>
       <form
         onSubmit={async (event) => {
