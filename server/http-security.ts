@@ -20,7 +20,7 @@ export const contentSecurityPolicy = {
 export const sensitiveNavigation: RequestHandler = (q, r, next) => {
   if (
     Object.keys(q.query).some((k) => ['token', 'ticket', 'proof', 'code', 'state'].includes(k)) ||
-    /(?:\/api(?:\/|$)|\/(?:aprobar-grupo|confirmar-grupo)$)/.test(q.path)
+    /(?:\/api(?:\/|$)|\/(?:aprobar-grupo|confirmar-grupo)$|^\/oauth\/calendar\/)/.test(q.path)
   ) {
     r.set({
       'Cache-Control': 'private, no-store',

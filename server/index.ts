@@ -1,4 +1,8 @@
 import { calendarFeedRoutes, calendarOptions, calendarSettingsRoutes } from './calendar-sync.js';
+import { calendarConnectionStore } from './calendar-connection-store.js';
+import { createCalendarProviderHttp } from './calendar-provider-http.js';
+import { calendarProviderRuntimeConfig } from './calendar-provider-config.js';
+import { calendarProviderApi, calendarProviderCallbacks } from './calendar-provider-routes.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
 import { readWelcome, recordWelcome } from './welcome-presentation.js';
 import { welcomeActions, welcomeVersion } from '../shared/welcome-presentation.js';
@@ -1516,6 +1520,40 @@ async function withReceipt(q: express.Request, r: express.Response, fn: (tx: any
   });
 }
 if (calendarSyncEnabled) calendarSettingsRoutes(app, db, appUrl, mode === 'development');
+const providerConfig = mode === 'http' ? calendarProviderRuntimeConfig() : null;
+if (providerConfig) {
+  const providerController = createCalendarProviderHttp({ siteOrigin: appUrl, ...providerConfig });
+  const providerWake = () => requestDelivery();
+  app.use('/api/calendar/providers', calendarProviderApi(providerController, {
+    actor: (r) => {
+      const group = groupContext.getStore();
+      return group && r.locals.user && r.locals.session
+        ? { groupId: group.id, userId: r.locals.user.id, sessionId: r.locals.session.id }
+        : null;
+    },
+    store: calendarConnectionStore((query) => db.execute(query)),
+    wake: providerWake,
+  }));
+  site.use(calendarProviderCallbacks(providerController, {
+    resolve: (q) => async (provider, stateHash) => {
+      const raw = sessionBearer(q.headers.cookie);
+      if (!raw || !/^[a-f0-9]{64}$/.test(raw) || !modernSession(q.headers.cookie)) return null;
+      const group = await platform.calendarProviderGroup(provider, stateHash);
+      if (!group || group.plan === 'audit-archived') return null;
+      const sessionId = hash(raw);
+      const authenticated = <T>(run: () => T) => groupContext.run(group, () => sessionContext.run(raw, run));
+      const [account] = await authenticated(() => db.select({ id: s.users.id }).from(s.sessions)
+        .innerJoin(s.users, eq(s.users.id, s.sessions.userId))
+        .where(and(eq(s.sessions.id, sessionId), sql`${s.sessions.expires}>now()`,
+          sql`${s.sessions.absoluteExpiresAt}>now()`, sql`${s.users.disabledAt} IS NULL`)).limit(1));
+      return account ? {
+        actor: { groupId: group.id, privateId: group.privateId, userId: account.id, sessionId },
+        store: calendarConnectionStore((query) => authenticated(() => db.execute(query))),
+      } : null;
+    },
+    wake: providerWake,
+  }));
+}
 const evaluationTemplatesEnabled = process.env.EVALUATION_TEMPLATES_ENABLED === 'true';
 if (evaluationTemplatesEnabled)
   app.use('/api/evaluation-templates', evaluationTemplateRoutes(db));

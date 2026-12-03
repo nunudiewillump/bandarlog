@@ -1,4 +1,5 @@
 import { calendarOptions } from './calendar-sync.js';
+import { calendarProviderDeploymentEnabled } from './calendar-provider-config.js';
 import { observePoolErrors } from './pool-errors.js';
 import { dispatchSettings } from './dispatch-settings.js';
 import { component, validateComponentSecrets } from './components.js';
@@ -73,6 +74,7 @@ export async function connect() {
         const feedbackEnabled = process.env.PRODUCT_FEEDBACK_ENABLED === 'true';
         const campaignsEnabled = process.env.PRODUCT_CAMPAIGNS_ENABLED === 'true';
         const requiredVersion =
+          (mode === 'http' || mode === 'delivery') && calendarProviderDeploymentEnabled() ? 63 :
           mode === 'http' ? 61 :
           mode === 'identity' ? (calendarOptions(false) ? 60 : 59) :
           evaluationsEnabled ? 55 :
