@@ -433,8 +433,11 @@ test('Responsible has a scoped panel and can create, reschedule and delete an un
   await dialog.getByRole('button', { name: 'Completar', exact: true }).click();
   await expect(dialog.getByText('Terminada', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
-  await dialog.getByText('Eliminar tarea', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Confirmar eliminación' }).click();
+  const deleted = page.waitForResponse(
+    (response) => response.request().method() === 'DELETE' && /\/api\/tasks\/[^/?]+$/.test(response.url()),
+  );
+  await dialog.getByRole('button', { name: 'Eliminar tarea', exact: true }).click();
+  expect((await deleted).ok()).toBe(true);
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 });
