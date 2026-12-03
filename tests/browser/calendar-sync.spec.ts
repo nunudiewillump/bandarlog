@@ -36,16 +36,6 @@ test('profile, private subscription, conditional refresh, and revoke work withou
   try {
     expect((await provider.get('http://127.0.0.1:3100/api/calendar/settings')).status()).toBe(401);
     expect((await page.request.post('/api/calendar/settings', { data: {} })).status()).toBe(403);
-    await page.addInitScript(() => {
-      let copied = '';
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: {
-          writeText: async (value: string) => { copied = value; },
-          readText: async () => copied,
-        },
-      });
-    });
     await page.setViewportSize({ width: 390, height: 1440 });
     await page.goto('/?view=profile');
     const sessions = page.locator('details').filter({
@@ -96,11 +86,11 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     }
 
     await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
-    await expect(settings.getByText(/Añadir suscripción a calendario/)).toBeVisible();
-    await expect(settings.getByRole('link', { name: 'Abrir en Apple Calendar' })).toHaveCount(0);
-    await settings.getByRole('button', { name: 'Copiar enlace de suscripción' }).click();
-    await expect(settings.getByRole('status')).toHaveText('Enlace privado copiado.');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+    const appleLink = settings.getByRole('link', { name: 'Sincronizar con Apple Calendar' });
+    await expect(appleLink).toHaveAttribute('href', url);
+    await expect(appleLink).toHaveAttribute('target', '_blank');
+    await expect(appleLink).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(settings.getByRole('button', { name: 'Copiar enlace', exact: true })).toBeVisible();
 
     await expect(
       settings.getByText('Pendiente de primera consulta', { exact: false }),
@@ -117,6 +107,7 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     const feed = await provider.get(url);
     expect(feed.status()).toBe(200);
     expect(feed.headers()['content-type']).toContain('text/calendar');
+    expect(feed.headers()['content-disposition']).toBe('inline; filename="bandarlog.ics"');
     const ics = (await feed.text()).replaceAll('\r\n ', '');
     expect(ics).toContain('SUMMARY:Prueba P5 · Material');
     expect(ics).toContain('DTSTART;VALUE=DATE:20260329\r\nDTEND;VALUE=DATE:20260330');
