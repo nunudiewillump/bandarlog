@@ -69,7 +69,7 @@ for (const width of [390, 1440])
     await expect(page.getByRole('button', { name: new RegExp(title) })).toBeVisible();
   });
 
-async function fixture(page: Page, clear = false) {
+async function fixture(page: Page, clear = false, eventName = 'Encuentro de grupo') {
   const state = mobileFixture(10),
     data = state.summary();
   state.user.role = 'admin';
@@ -77,7 +77,7 @@ async function fixture(page: Page, clear = false) {
   data.users = data.users.map((u) => (u.id === state.user.id ? state.user : u));
   data.projects.push({
     id: 'event',
-    name: 'Encuentro de grupo',
+    name: eventName,
     type: 'event',
     parentId: null,
     starts: '2027-03-01',
@@ -254,4 +254,27 @@ test('a rejected lazy project view gives a recoverable screen instead of an empt
   ]);
   await expect(page).toHaveURL(destination);
   await expect(page.getByLabel('Cronología desplazable')).toBeVisible();
+});
+
+test('mobile project cards put a wrapping title to the right of a compact icon', async ({ page }) => {
+  const name = 'Encuentro de grupo con un título largo que ocupa varias líneas';
+  await fixture(page, false, name);
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.goto('/?view=projects');
+  const card = page.locator('.project-card').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(card).toBeVisible();
+  const heading = card.getByRole('heading', { name, exact: true });
+  const title = (await heading.boundingBox())!;
+  const icon = (await card.locator('.project-art').boundingBox())!;
+  const progress = (await card.locator('.progress-wrap').boundingBox())!;
+  const lines = await heading.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length;
+  });
+  expect(icon.width).toBe(44);
+  expect(title.x).toBeGreaterThan(icon.x + icon.width);
+  expect(lines).toBeGreaterThan(1);
+  expect(progress.y).toBeGreaterThan(title.y + title.height);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
