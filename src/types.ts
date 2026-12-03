@@ -1,3 +1,5 @@
+import type { ProjectIconColor } from '../shared/project-icon-colors';
+
 export type ScoutGroup = {
   id: string;
   privateId: string;
@@ -25,6 +27,7 @@ export type Project = {
   ends: string;
   archived: string;
   artworkTheme?: 'scout' | 'christmas';
+  iconColor?: ProjectIconColor | null;
 };
 export type Commission = {
   id: string;
@@ -56,6 +59,7 @@ export type Task = {
 export type Member = { id: string; commissionId: string; userId: string; role: string };
 export type ProjectSummary = {
   type?: string;
+  iconColor?: ProjectIconColor;
   id: string;
   name: string;
   total: number;

@@ -88,6 +88,8 @@ for (const width of [320, 1440])
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
     await expect(dialog.locator('.reassign > summary > span')).toHaveCSS('clip-path', 'none');
+    await expect(dialog.locator('.reassign > summary')).toHaveCSS('border-bottom-width', '0px');
+    await expect(dialog.getByRole('button', { name: 'Eliminar tarea', exact: true })).toHaveCSS('border-top-width', '1px');
     await dialog.locator('.reassign > summary').click();
     await dialog.getByLabel('Título', { exact: true }).fill('Tarea editada desde engranaje');
     await dialog.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
@@ -95,6 +97,13 @@ for (const width of [320, 1440])
       'Tarea editada desde engranaje',
     );
     await page.screenshot({ path: `artifacts/entity-settings/task-${width}.png` });
+    const deleted = page.waitForResponse(
+      response => response.request().method() === 'DELETE' && response.url().endsWith('/api/tasks/' + task.id),
+    );
+    await dialog.getByRole('button', { name: 'Eliminar tarea', exact: true }).click();
+    expect((await deleted).ok()).toBe(true);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Tarea eliminada' })).toBeVisible();
     await page.goto('/?view=project&project=camp');
     await page.getByRole('button', { name: 'Ajustes del proyecto', exact: true }).click();
     const project = page.getByRole('region', { name: 'Ajustes del proyecto', exact: true });
@@ -112,10 +121,7 @@ for (const width of [320, 1440])
     ).toBeFocused();
     await page.goto(`/?view=commission&project=camp&commission=${created.id}`);
     await gear.click();
-    await settings.locator('.commission-delete > summary').click();
-    await settings
-      .getByRole('button', { name: 'Confirmar eliminación de comisión', exact: true })
-      .click();
+    await settings.getByRole('button', { name: 'Eliminar comisión', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: `Comisión editada ${width}`, exact: true }),
     ).toHaveCount(0);
@@ -158,3 +164,44 @@ for (const width of [320, 1440])
     await mkdir('artifacts/entity-settings', { recursive: true });
     await page.screenshot({ path: `artifacts/entity-settings/email-${width}.png` });
   });
+
+for (const width of [320, 1440]) {
+  test(`project icon color is editable and persists in the project list at ${width}px`, async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width, height: 900 });
+    const { csrf } = await page.request.get('/api/me').then((r) => r.json());
+    const title = `Proyecto de color ${width} ${Date.now()}`;
+    const create = await page.request.post('/api/projects', {
+      headers: { 'X-CSRF-Token': csrf },
+      data: { name: title, starts: '2028-05-01', ends: '2028-05-03' },
+    });
+    expect(create.status()).toBe(201);
+    const { id } = await create.json();
+
+    await page.goto(`/?view=project&project=${id}`);
+    const icon = page.locator('.project-banner .project-art');
+    const settings = page.getByRole('region', { name: 'Ajustes del proyecto', exact: true });
+    const open = page.getByRole('button', { name: 'Ajustes del proyecto', exact: true });
+    const color = settings.getByRole('combobox', { name: 'Color del icono', exact: true });
+    await open.click();
+    await expect(color).toHaveText('Por defecto');
+    await color.click();
+    await page.getByRole('option', { name: 'Azul océano', exact: true }).click();
+    await expect(icon).toHaveAttribute('data-project-icon-color', 'ocean');
+    await expect(icon).toHaveCSS('color', 'rgb(36, 92, 134)');
+    await settings.getByRole('button', { name: 'Cerrar ajustes', exact: true }).click();
+    await page.getByRole('button', { name: 'Volver a proyectos', exact: true }).click();
+    const card = page.locator('.project-card').filter({ hasText: title });
+    await expect(card.locator('.project-art')).toHaveCSS('color', 'rgb(36, 92, 134)');
+
+    await card.click();
+    await page.reload();
+    await expect(icon).toHaveAttribute('data-project-icon-color', 'ocean');
+    await open.click();
+    await expect(color).toHaveText('Azul océano');
+    await color.click();
+    await page.getByRole('option', { name: 'Por defecto', exact: true }).click();
+    await expect(color).toHaveText('Por defecto');
+    await expect(icon).not.toHaveAttribute('data-project-icon-color');
+  });
+}

@@ -11,6 +11,9 @@ import { sessionContext } from './session-context.js';
 import { measureRequests } from './metrics.js';
 
 const endpoint = '/api/calendar/feed.ics';
+// A group-scoped alias lets the installed iOS web app navigate to the ICS
+// without asking WebKit to open an out-of-scope Safari sheet.
+const scopedEndpoint = /^\/g\/([a-f0-9]{32})\/api\/calendar\/feed\.ics$/;
 const settings = '/api/calendar/settings';
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const ids = z.array(z.string().min(1).max(128)).max(500).nullable();
@@ -128,7 +131,7 @@ export function calendarFeedRoutes(
     legacyHeaders: false,
   });
   site.all(
-    endpoint,
+    [endpoint, scopedEndpoint],
     measureRequests,
     (q, r, next) => {
       r.set({
@@ -160,11 +163,13 @@ export function calendarFeedRoutes(
       active++;
       counters.requests++;
       try {
+        const scope = scopedEndpoint.exec(q.path)?.[1];
         const feed = await ops.calendarFeed(key, q.method === 'GET');
         if (!feed) {
           linkBudget.delete(key);
           return r.sendStatus(404);
         }
+        if (scope && feed.privateId !== scope) return r.sendStatus(404);
         const current = linkBudget.get(key);
         if (!current || current.until <= now) {
           if (!current && linkBudget.size >= 4096)

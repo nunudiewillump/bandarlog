@@ -1413,6 +1413,30 @@ test('all project types are independent, optional metadata and keep the legacy A
   );
 });
 
+test('project icon color is scoped, validates the palette, and can be reset', async () => {
+  const created = await request('/projects', 'POST', {
+    name: 'Proyecto con icono personalizado',
+    starts: '2028-04-01',
+    ends: '2028-04-03',
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.iconColor, null);
+  const id = created.body.id;
+  const path = `/projects/${id}`;
+  assert.equal((await request(`${path}/members`, 'POST', { userIds: ['laura'] })).status, 200);
+  assert.equal((await request(path, 'PATCH', { iconColor: 'plum' }, member)).status, 403);
+  assert.equal((await request(path, 'PATCH', { iconColor: '#ffffff' })).status, 400);
+  assert.equal((await request(path, 'PATCH', { iconColor: 'ocean' })).status, 200);
+  const snapshot = (await request('/data', 'GET', undefined, member)).body;
+  assert.equal(snapshot.projects.find((project: any) => project.id === id).iconColor, 'ocean');
+  assert.equal(snapshot.projectSummaries.find((project: any) => project.id === id).iconColor, 'ocean');
+  assert.equal((await request(path, 'PATCH', { iconColor: null })).status, 200);
+  assert.equal(
+    (await request('/data')).body.projects.find((project: any) => project.id === id).iconColor,
+    null,
+  );
+});
+
 test('General and Event summaries preserve scoped aggregates without exposing hidden task details', async () => {
   for (const type of ['general', 'event']) {
     const project = await request('/projects', 'POST', {

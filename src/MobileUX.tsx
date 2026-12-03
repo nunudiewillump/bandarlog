@@ -32,13 +32,14 @@ export function ProjectIdentity({
   project,
   commission,
 }: {
-  project?: Project;
+  project?: Pick<Project, 'name' | 'type' | 'iconColor'>;
   commission?: string;
 }) {
   const Icon = projectType(project?.type) === 'camp' ? Tent : CalendarDays;
   return (
     <span
       className={`project-identity ${projectType(project?.type) === 'camp' ? 'camp' : 'round'}`}
+      data-project-icon-color={project?.iconColor ?? undefined}
     >
       <Icon size={14} aria-hidden="true" />
       <span>
@@ -195,7 +196,7 @@ export function ProjectOverview({ project }: { project: ProjectSummary }) {
   return (
     <div className="project-overview">
       <ProjectIdentity
-        project={{ id: project.id, name: project.name, type: project.type || 'camp' } as Project}
+        project={{ name: project.name, type: project.type || 'camp', iconColor: project.iconColor }}
       />
       <MobileProgress total={project.total} done={project.done} />
       <p>

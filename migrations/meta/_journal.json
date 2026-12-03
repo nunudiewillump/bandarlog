@@ -425,8 +425,22 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1794848700000,
-      "tag": "0061_calendar_provider_state",
+      "when": 1796315400000,
+      "tag": "0061_project_icon_color",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796319420000,
+      "tag": "0062_adoption_exclude_audit_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796319780000,
+      "tag": "0063_calendar_provider_state",
       "breakpoints": true
     }
   ]

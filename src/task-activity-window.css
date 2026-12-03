@@ -1,0 +1,9 @@
+.task-activity-window {
+  max-block-size: min(var(--recent-activity-height, 55vh), 55vh);
+  max-block-size: min(var(--recent-activity-height, 55dvh), 55dvh);
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+.task-activity-window:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.task-activity-window > button { margin-block: 4px; }
+.task-activity-entry { display: flow-root; }

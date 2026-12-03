@@ -29,7 +29,7 @@ test('calendar OAuth states expire, are single-use, and are scoped by actor, gro
         ('g1','b',repeat('3',64),now()+interval '1 hour',now()+interval '2 hours'),
         ('g2','a',repeat('4',64),now()+interval '1 hour',now()+interval '2 hours');
     `);
-    await db.exec(await readFile(new URL('../migrations/0061_calendar_provider_state.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../migrations/0063_calendar_provider_state.sql', import.meta.url), 'utf8'));
     const identify = async (group: string, id: string) => {
       await db.query("SELECT set_config('fixture.actor',$1,false)", [JSON.stringify({ group, id })]);
     };
