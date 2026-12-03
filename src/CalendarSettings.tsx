@@ -11,7 +11,7 @@ const providers = [
   [
     'Apple Calendar',
     Apple,
-    'En iPhone o iPad, toca «Calendarios», «Añadir calendario» y «Añadir calendario de suscripción». En Mac, elige «Nueva suscripción de calendario» en Archivo. Pega el enlace.',
+    'Abre el enlace y sigue los pasos de Calendario. Si no se abre, copia el enlace y pégalo en Calendarios → Añadir calendario → Añadir suscripción a calendario. En Mac: Archivo → Nueva suscripción a calendario.',
   ],
   [
     'Google Calendar',
@@ -214,9 +214,9 @@ export default function CalendarSettings() {
         </div>
         <div id={instructionsId} hidden={!provider} className="calendar-provider-instructions">
           <p>{instructions}</p>
-          {provider === 'Apple Calendar' && link.startsWith('https:') && (
-            <a className="text-link" href={link.replace(/^https:/, 'webcals:')} rel="noreferrer">
-              Abrir en Apple Calendar
+          {provider === 'Apple Calendar' && link && (
+            <a className="text-link" href={link} target="_blank" rel="noopener noreferrer">
+              Sincronizar con Apple Calendar
             </a>
           )}
           {provider === 'Google Calendar' && (

@@ -85,6 +85,13 @@ test('profile, private subscription, conditional refresh, and revoke work withou
       await settings.getByRole('button', { name: 'Ver enlace', exact: true }).click();
     }
 
+    await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
+    const appleLink = settings.getByRole('link', { name: 'Sincronizar con Apple Calendar' });
+    await expect(appleLink).toHaveAttribute('href', url);
+    await expect(appleLink).toHaveAttribute('target', '_blank');
+    await expect(appleLink).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(settings.getByRole('button', { name: 'Copiar enlace', exact: true })).toBeVisible();
+
     await expect(
       settings.getByText('Pendiente de primera consulta', { exact: false }),
     ).toBeVisible();
@@ -100,6 +107,7 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     const feed = await provider.get(url);
     expect(feed.status()).toBe(200);
     expect(feed.headers()['content-type']).toContain('text/calendar');
+    expect(feed.headers()['content-disposition']).toBe('inline; filename="bandarlog.ics"');
     const ics = (await feed.text()).replaceAll('\r\n ', '');
     expect(ics).toContain('SUMMARY:Prueba P5 · Material');
     expect(ics).toContain('DTSTART;VALUE=DATE:20260329\r\nDTEND;VALUE=DATE:20260330');
