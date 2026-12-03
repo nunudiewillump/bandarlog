@@ -89,7 +89,7 @@ import { renderMail } from './mail-template.js';
 import { weeklyMail, mailDate } from './weekly-mail.js';
 import { pushService, validPushEndpoint } from './push.js';
 import { projectSummaries } from './project-summaries.js';
-import { projectTypeInput } from './project-input.js';
+import { projectIconColorInput, projectTypeInput } from './project-input.js';
 import {
   codeVerifier,
   verifyCode,
@@ -2533,15 +2533,20 @@ if (groupEvaluationsEnabled) {
 }
 app.patch('/api/projects/:id', async (q, r) => {
   if (!globalManage(r.locals.user)) fail(403, 'Solo coordinación puede modificar proyectos.');
-  const { archived, artworkTheme, type } = parse(
+  const { archived, artworkTheme, iconColor, type } = parse(
     z
       .object({
         archived: z.boolean().optional(),
         type: projectTypeInput.optional(),
         artworkTheme: z.enum(['scout', 'christmas']).optional(),
+        iconColor: projectIconColorInput.optional(),
       })
       .refine(
-        (v) => v.archived !== void 0 || v.artworkTheme !== void 0 || v.type !== void 0,
+        (v) =>
+          v.archived !== undefined ||
+          v.artworkTheme !== undefined ||
+          v.iconColor !== undefined ||
+          v.type !== undefined,
         'Indica un cambio.',
       ),
     q.body,
@@ -2562,6 +2567,7 @@ app.patch('/api/projects/:id', async (q, r) => {
     .set({
       ...(archived !== void 0 ? { archived: String(archived) } : {}),
       ...(artworkTheme ? { artworkTheme } : {}),
+      ...(iconColor !== undefined ? { iconColor } : {}),
       ...(type !== void 0 ? { type } : {}),
     })
     .where(eq(s.projects.id, String(q.params.id)));
