@@ -2053,27 +2053,25 @@ function App() {
             )}
             {view === 'projects' && !showEvaluationTemplates && (
               <>
-                <div className="page-heading">
-                  <div>
-                    <h1>Proyectos</h1>
-                    <p></p>
-                  </div>
+                <div className="page-heading projects-page-heading">
+                  <h1>Proyectos</h1>
                   {manage && (
                     <div className="projects-heading-actions">
+                      <button className="primary" onClick={() => setModal('project')}>
+                        <Plus size={18} aria-hidden="true" /> Nuevo proyecto
+                      </button>
                       {evaluationTemplatesEnabled && (
                         <button
                           type="button"
-                          className="secondary evaluation-templates-shortcut"
+                          className="primary evaluation-templates-shortcut"
                           aria-label="Plantillas de evaluación"
                           title="Plantillas de evaluación"
                           onClick={() => setEvaluationTemplatesOpen(true)}
                         >
                           <ClipboardCheck size={19} aria-hidden="true" />
+                          <span className="evaluation-templates-label">Plantillas de evaluación</span>
                         </button>
                       )}
-                      <button className="primary" onClick={() => setModal('project')}>
-                        <Plus size={18} /> Nuevo proyecto
-                      </button>
                     </div>
                   )}
                 </div>

@@ -1,10 +1,11 @@
+import { deadlineDay } from './deadline';
 import { projectSummariesOf, type Data, type Task, type User } from './types';
 export const openTasks = (tasks: Task[]) => tasks.filter((task) => task.status !== 'done');
 export function teamPendingTone(pending: number, total: number) {
   const ratio = total > 0 ? pending / total : 0;
   return ratio <= 0.3 ? 'green' : ratio <= 0.6 ? 'yellow' : 'red';
 }
-export function smartFocus(data: Data, user: User, now = Date.now()) {
+export function smartFocus(data: Data, user: User) {
   const assigned = new Set(
     data.assignments.filter((a) => a.userId === user.id).map((a) => a.taskId),
   );
@@ -28,32 +29,21 @@ export function smartFocus(data: Data, user: User, now = Date.now()) {
       : projects.length
         ? 'projects'
         : 'clear';
-  const rank = (task: Task) => [
-    ...(level === 'personal'
-      ? [
-          task.status === 'in_progress'
-            ? 0
-            : task.status === 'pending' && new Date(task.due).getTime() < now
-              ? 1
-              : task.status === 'blocked'
-                ? 2
-                : 3,
-        ]
-      : []),
-    Number(new Date(task.due).getTime() >= now),
-    Number(task.status !== 'blocked'),
-    new Date(task.due).getTime(),
-  ];
-  const tasks = [
-    ...(level === 'personal' ? personalOpen : level === 'commissions' ? commissionOpen : []),
-  ].sort((a, b) => {
-    const x = rank(a),
-      y = rank(b);
-    return (
-      x.reduce((difference, value, index) => difference || value - y[index], 0) ||
-      a.id.localeCompare(b.id)
-    );
-  });
+  const candidates = level === 'personal' ? personalOpen : level === 'commissions' ? commissionOpen : [];
+  const statusTieBreak = (task: Task) =>
+    task.status === 'in_progress' ? 0 : task.status === 'blocked' ? 1 : 2;
+  const featured = candidates
+    .map((task) => ({
+      task,
+      day: Number.isFinite(Date.parse(task.due)) ? deadlineDay(task.due) : '9999-12-31',
+    }))
+    .sort((a, b) =>
+      a.day.localeCompare(b.day) ||
+      statusTieBreak(a.task) - statusTieBreak(b.task) ||
+      a.task.id.localeCompare(b.task.id),
+    )
+    .slice(0, 3)
+    .map(({ task }) => task);
   return {
     level,
     personal,
@@ -62,7 +52,7 @@ export function smartFocus(data: Data, user: User, now = Date.now()) {
     teamOpen,
     commissionTasks,
     commissionOpen,
-    featured: tasks.slice(0, 3),
+    featured,
     projects: projects.sort(
       (a, b) =>
         b.overdue - a.overdue ||

@@ -8,7 +8,7 @@
 .mobile-pwa-no-zoom {
   touch-action: pan-x pan-y;
 }
-.evaluation-templates-shortcut {
+.projects-heading-actions .evaluation-templates-shortcut {
   display: inline-grid;
   place-items: center;
   inline-size: 44px;
@@ -23,6 +23,87 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.evaluation-templates-label {
+  display: none;
+}
+
+@media (max-width: 767px),
+  (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
+  .page-heading.projects-page-heading {
+    display: grid;
+    gap: 12px;
+  }
+
+  .projects-heading-actions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: stretch;
+  }
+
+  .main .projects-heading-actions > button {
+    min-width: 0;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .projects-heading-actions svg {
+    flex-shrink: 0;
+  }
+
+  .projects-heading-actions .evaluation-templates-shortcut {
+    display: inline-flex;
+    inline-size: auto;
+    block-size: auto;
+  }
+
+  .evaluation-templates-label {
+    display: inline;
+  }
+
+  .project-grid {
+    gap: 12px;
+  }
+
+  .project-grid .project-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: center;
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .project-card .project-art {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .project-card .project-art > svg:first-child {
+    width: 26px;
+    height: 26px;
+  }
+
+  .project-card h2,
+  .project-card > p {
+    grid-column: 2;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .project-card > .progress-wrap,
+  .project-card > .project-bottom {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+
+  .project-card > .project-bottom {
+    padding-top: 6px;
+  }
 }
 
 @media (min-width: 1024px), (min-width: 768px) and (min-height: 600px) {

@@ -134,7 +134,9 @@ test('mobile checklist supports add, edit, tick and removal and never blocks com
     section.getByRole('checkbox', { name: 'Completar paso: Comprobar material', exact: true }),
   ).toBeChecked();
   const actions = section.getByRole('button', { name: 'Acciones del paso: Comprobar material', exact: true });
-  const firstStep = section.getByRole('listitem').filter({ has: actions });
+  const firstStep = section.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Acciones del paso: Comprobar material', exact: true }),
+  });
   const secondStep = section.getByRole('listitem').filter({ hasText: 'Confirmar menús' });
   await actions.scrollIntoViewIfNeeded();
   const firstBox = (await firstStep.boundingBox())!;
