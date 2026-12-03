@@ -39,6 +39,8 @@ import {
 import { AdminGuidePreview } from './AdminGuidePreview';
 import { artworkThemes, inferArtworkTheme } from '../shared/scout-catalog';
 import { projectTypes, projectType, projectTypeName, projectView } from '../shared/project-types';
+import { AppRecovery } from './AppRecovery';
+import { MobileCompletionVine } from './MobileCompletionVine';
 import { installMobilePwaZoom } from './pwa';
 import { lockBodyScroll } from './scroll-lock';
 import { createRoot } from 'react-dom/client';
@@ -307,7 +309,7 @@ function App() {
     setGroupEvaluationsOpen(true);
   }
   const showEvaluationTemplates =
-    view === 'projects' && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
+    (view === 'projects' || showGroupEvaluations) && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
   const [openGuideFor, setOpenGuideFor] = useState('');
   const guideScope = me && data.group ? JSON.stringify([data.group.id, me.id, me.role]) : '';
   const showAdminGuide = Boolean(manage && guideScope && openGuideFor === guideScope);
@@ -1718,7 +1720,11 @@ function App() {
           <ForestHeader
             className="app-forest-header"
             effectsEnabled={forestEffects}
-            underCanopy={!desktopCanopy && celebration}
+            underCanopy={!desktopCanopy && (
+              view === 'home' && !showAdminPreview && !showGroupEvaluations && celebrationId !== undefined
+                ? <MobileCompletionVine key={celebrationId} eventId={celebrationId} />
+                : celebration
+            )}
             avatar={<Avatar user={me} small />}
             onHome={() => navigate('home')}
             onProfile={() => navigate('profile')}
@@ -1967,9 +1973,17 @@ function App() {
                 </div>
               </>
             )}
-            {showGroupEvaluations && (
+            {showGroupEvaluations && !showEvaluationTemplates && (
               <Suspense fallback={<p role="status">Cargando evaluaciones…</p>}>
-                <GroupEvaluations key={me.id} initialId={initialEvaluationId} onBack={() => setGroupEvaluationsOpen(false)} />
+                <GroupEvaluations
+                  key={me.id}
+                  initialId={initialEvaluationId}
+                  onBack={() => setGroupEvaluationsOpen(false)}
+                  onTemplates={manage && evaluationTemplatesEnabled ? () => {
+                    setInitialEvaluationId(undefined);
+                    setEvaluationTemplatesOpen(true);
+                  } : undefined}
+                />
               </Suspense>
             )}
             {['tasks', 'alerts'].includes(view) && (
@@ -2026,6 +2040,7 @@ function App() {
                   onOpenTask={setSelected}
                   onCreateAction={(action) => { setEvaluationAction(action); setModal('evaluation-action'); }}
                   onClosed={() => { void load().catch(() => {}); }}
+                  backLabel={showGroupEvaluations ? 'Volver a Mis evaluaciones' : undefined}
                   onBack={() => {
                     if (evaluationClosingProject) navigate('project', evaluationClosingProject);
                     else {
@@ -2046,8 +2061,14 @@ function App() {
                   {manage && (
                     <div className="projects-heading-actions">
                       {evaluationTemplatesEnabled && (
-                        <button className="primary" onClick={() => setEvaluationTemplatesOpen(true)}>
-                          Plantillas de evaluación
+                        <button
+                          type="button"
+                          className="secondary evaluation-templates-shortcut"
+                          aria-label="Plantillas de evaluación"
+                          title="Plantillas de evaluación"
+                          onClick={() => setEvaluationTemplatesOpen(true)}
+                        >
+                          <ClipboardCheck size={19} aria-hidden="true" />
                         </button>
                       )}
                       <button className="primary" onClick={() => setModal('project')}>
@@ -2733,28 +2754,19 @@ function App() {
                               run={run}
                             />
                           )}
-                        {canManage(detail.commissionId) &&
-                          pOf(cOf(detail))?.archived !== 'true' && (
-                            <details className="delete-task">
-                              <DisclosureSummary icon={Trash2}>Eliminar tarea</DisclosureSummary>
-                              <p>
-                                Se quitará de los listados y del progreso. Conservaremos el
-                                historial.
-                              </p>
-                              <button
-                                className="secondary danger"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(async () => {
-                                    await api(`/tasks/${detail.id}`, 'DELETE');
-                                    setSelected('');
-                                  }, 'Tarea eliminada')
-                                }
-                              >
-                                Confirmar eliminación
-                              </button>
-                            </details>
-                          )}
+                        <button
+                          type="button"
+                          className="settings-delete-action danger"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await api(`/tasks/${detail.id}`, 'DELETE');
+                              setSelected('');
+                            }, 'Tarea eliminada')
+                          }
+                        >
+                          <Trash2 size={18} aria-hidden="true" /> Eliminar tarea
+                        </button>
                       </div>{' '}
                     </EntitySettings>
                   )}
@@ -2846,6 +2858,7 @@ function App() {
                 <h3>Actividad reciente</h3>
                 <div className="activity-list">
                   <PagedActivity
+                    key={detail.id}
                     initial={data.activity.filter((a) => a.taskId === detail.id)}
                     taskId={detail.id}
                     revision={data}
@@ -3278,7 +3291,7 @@ function People() {
         );
       })}
       {data.invitations
-        .filter((i) => i.status === 'pending')
+        .filter((i) => i.status === 'pending' || i.status === 'expired')
         .filter((i) =>
           commission
             ? i.commissionId === commission
@@ -3300,23 +3313,25 @@ function People() {
                   : i.projectId
                     ? data.projects.find((p) => p.id === i.projectId)?.name
                     : 'Grupo'}{' '}
-                · Pendiente
+                · {i.status === 'expired' ? 'Caducada' : 'Pendiente'}
               </small>
             </div>
             {canInvite && (
               <>
                 <button
                   className="text-link"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'resend' });
                     })
                   }
                 >
-                  Reenviar
+                  Reinvitar
                 </button>
                 <button
                   className="text-link danger"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'revoke' });
@@ -4156,6 +4171,6 @@ function Dialog({
 installMobilePwaZoom();
 const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
 if (manifest && groupBasePath()) manifest.href = groupBasePath() + '/manifest.webmanifest';
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<AppRecovery><App /></AppRecovery>);
 if ('serviceWorker' in navigator && import.meta.env.PROD)
   navigator.serviceWorker.register(groupBasePath() + '/sw.js').catch(() => {});

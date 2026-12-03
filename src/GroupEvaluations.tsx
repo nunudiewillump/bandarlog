@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ClipboardCheck } from 'lucide-react';
 import type { EvaluationStructure } from '../shared/evaluations';
 import { evaluationAnswers } from '../shared/evaluation-answers';
 import { api } from './api';
@@ -151,9 +152,11 @@ function AnswerField({
 
 export default function GroupEvaluations({
   onBack,
+  onTemplates,
   initialId,
 }: {
   onBack: () => void;
+  onTemplates?: () => void;
   initialId?: string;
 }) {
   const [items, setItems] = useState<Entry[]>([]);
@@ -277,7 +280,7 @@ export default function GroupEvaluations({
 
   return (
     <section
-      className="panel evaluation-templates group-evaluations evaluation-flow"
+      className={`evaluation-templates group-evaluations evaluation-flow ${detail && section ? 'panel' : 'evaluations-list'}`}
       aria-busy={busy}
     >
       <h1>{detail?.title ?? 'Mis evaluaciones'}</h1>
@@ -421,9 +424,22 @@ export default function GroupEvaluations({
         </>
       ) : (
         <>
-          <button type="button" className="secondary" disabled={busy} onClick={onBack}>
-            Volver a Inicio
-          </button>
+          <div className="evaluations-list-actions">
+            <button type="button" className="secondary" disabled={busy} onClick={onBack}>
+              Volver a Inicio
+            </button>
+            {onTemplates && (
+              <button
+                type="button"
+                className="secondary evaluation-templates-shortcut"
+                aria-label="Plantillas de evaluación"
+                title="Plantillas de evaluación"
+                onClick={onTemplates}
+              >
+                <ClipboardCheck size={19} aria-hidden="true" />
+              </button>
+            )}
+          </div>
           {!busy && !error && !items.length && <p>No tienes evaluaciones asignadas.</p>}
           {!!items.length && (
             <ul className="evaluation-template-list">

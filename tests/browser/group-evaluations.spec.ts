@@ -191,6 +191,9 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   const back = panel.getByRole('button', { name: 'Volver a Inicio' });
   const title = panel.getByRole('heading', { name: 'Mis evaluaciones' });
   await expect(empty).toBeVisible();
+  await expect(panel).not.toHaveClass(/(?:^|\s)panel(?:\s|$)/);
+  await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(panel).toHaveCSS('padding-left', '0px');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 940 });
     const headingBox = (await title.boundingBox())!;

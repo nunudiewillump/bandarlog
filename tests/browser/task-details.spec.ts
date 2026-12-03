@@ -133,7 +133,25 @@ test('mobile checklist supports add, edit, tick and removal and never blocks com
   await expect(
     section.getByRole('checkbox', { name: 'Completar paso: Comprobar material', exact: true }),
   ).toBeChecked();
-  await section.getByLabel('Acciones del paso: Comprobar material', { exact: true }).click();
+  const actions = section.getByRole('button', { name: 'Acciones del paso: Comprobar material', exact: true });
+  const firstStep = section.getByRole('listitem').filter({ has: actions });
+  const secondStep = section.getByRole('listitem').filter({ hasText: 'Confirmar menús' });
+  await actions.scrollIntoViewIfNeeded();
+  const firstBox = (await firstStep.boundingBox())!;
+  const secondBox = (await secondStep.boundingBox())!;
+  await actions.focus();
+  await actions.press('Enter');
+  await expect(actions).toHaveAttribute('aria-expanded', 'true');
+  await expect(section.getByRole('button', { name: 'Editar paso', exact: true })).toBeVisible();
+  expect((await firstStep.boundingBox())!.height).toBe(firstBox.height);
+  expect((await secondStep.boundingBox())!.y).toBe(secondBox.y);
+  await actions.press('Escape');
+  await expect(actions).toBeFocused();
+  await expect(actions).toHaveAttribute('aria-expanded', 'false');
+  await actions.click();
+  await section.getByRole('heading', { name: 'Pasos', exact: true }).click();
+  await expect(actions).toHaveAttribute('aria-expanded', 'false');
+  await actions.click();
   await section.getByRole('button', { name: 'Editar paso', exact: true }).click();
   await section.getByLabel('Texto del paso', { exact: true }).fill('Revisar material');
   await section.getByRole('button', { name: 'Guardar texto del paso', exact: true }).click();
