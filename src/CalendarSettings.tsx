@@ -222,6 +222,18 @@ export default function CalendarSettings() {
                 <a className="primary" href={link} target="_blank" rel="noopener noreferrer">
                   Sincronizar
                 </a>
+              ) : provider && settings?.enabled && !link ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={(event) => {
+                    confirmationTrigger.current = event.currentTarget;
+                    setConfirm('rotate');
+                  }}
+                >
+                  Regenerar enlace
+                </button>
               ) : provider === 'Apple Calendar' || !provider ? (
                 <button
                   type="button"
