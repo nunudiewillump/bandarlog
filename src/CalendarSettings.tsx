@@ -1,6 +1,6 @@
 import { Folder, Users } from 'lucide-react';
 import { DisclosureSummary } from './DisclosureSummary';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Apple, Calendar, CalendarDays, Copy, Link2, Mail } from 'lucide-react';
 import type { CalendarPreferences, CalendarSettings as Settings } from '../shared/calendar-sync';
 import { api } from './api';
@@ -8,39 +8,40 @@ import { NeckerchiefMascot } from './NeckerchiefMascot';
 
 const path = '/calendar/settings';
 const providers = [
-  [
-    'Apple Calendar',
-    Apple,
-    'Abre el enlace y sigue los pasos de Calendario. Si no se abre, copia el enlace y pégalo en Calendarios → Añadir calendario → Añadir suscripción a calendario. En Mac: Archivo → Nueva suscripción a calendario.',
-  ],
-  [
-    'Google Calendar',
-    Calendar,
-    'En un ordenador, abre Google Calendar. Junto a «Otros calendarios», pulsa +, elige «Desde URL» y pega el enlace. Luego lo verás también en el móvil.',
-  ],
-  [
-    'Outlook',
-    Mail,
-    'En Outlook web, elige «Agregar calendario» y «Suscribirse desde la web». Pega el enlace.',
-  ],
-  [
-    'Otros calendarios',
-    Link2,
-    'Elige «Añadir calendario por URL» o «Suscribirse a un calendario» y pega el enlace.',
-  ],
+  ['Apple Calendar', Apple],
+  ['Google Calendar', Calendar],
+  ['Outlook', Mail],
+  ['Otros calendarios', Link2],
 ] as const;
 
+function installedOnIOS() {
+  const appleNavigator = navigator as Navigator & { standalone?: boolean };
+  return appleNavigator.standalone === true || (
+    window.matchMedia('(display-mode: standalone)').matches &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  );
+}
+
+function installedAppleURL(input: string): string | undefined {
+  const url = new URL(input);
+  const scope = window.location.pathname.match(/^\/g\/[a-f0-9]{32}(?=\/|$)/)?.[0] ?? '';
+  if (url.origin !== window.location.origin || url.pathname !== '/api/calendar/feed.ics')
+    return undefined;
+  url.pathname = scope + url.pathname;
+  return url.href;
+}
+
 export default function CalendarSettings() {
-  const title = useId();
-  const instructionsId = useId();
+  const iosApp = installedOnIOS();
   const [provider, setProvider] = useState<(typeof providers)[number][0]>();
-  const instructions = providers.find(([name]) => name === provider)?.[2];
   const urlInput = useRef<HTMLInputElement>(null);
   const confirmationTrigger = useRef<HTMLButtonElement>(null);
   const requestInFlight = useRef(false);
   const [settings, setSettings] = useState<Settings>();
   const [draft, setDraft] = useState<CalendarPreferences>();
   const [link, setLink] = useState('');
+  const appleHref = link && (iosApp ? installedAppleURL(link) : link);
   const [showUrl, setShowUrl] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -74,7 +75,7 @@ export default function CalendarSettings() {
     }
   }
 
-  async function save(action: 'enable' | 'save' | 'rotate' | 'disable') {
+  async function save(action: 'enable' | 'save' | 'rotate' | 'disable', launch?: Window | 'installed-apple') {
     if (!settings || requestInFlight.current) return;
     requestInFlight.current = true;
     setBusy(true);
@@ -82,13 +83,27 @@ export default function CalendarSettings() {
     setMessage('');
     setConfirm(undefined);
     try {
-      apply(
-        await api(path, 'POST', {
-          action,
-          version: settings.version,
-          ...(action === 'enable' || action === 'save' ? { preferences: draft } : {}),
-        }),
-      );
+      const next: Settings = await api(path, 'POST', {
+        action,
+        version: settings.version,
+        ...(action === 'enable' || action === 'save' ? { preferences: draft } : {}),
+      });
+      apply(next);
+      if (launch === 'installed-apple') {
+        const destination = next.subscriptionUrl && installedAppleURL(next.subscriptionUrl);
+        if (!destination) throw new Error('No se pudo abrir Calendario desde la app instalada.');
+        window.location.assign(destination);
+        return;
+      }
+      if (launch) {
+        if (!next.subscriptionUrl || launch.closed) {
+          launch.close();
+          setError('No se abrió Calendario. Vuelve a pulsar Sincronizar.');
+          return;
+        }
+        launch.location.replace(next.subscriptionUrl);
+        return;
+      }
       setMessage(
         {
           enable: 'Enlace generado.',
@@ -98,6 +113,7 @@ export default function CalendarSettings() {
         }[action],
       );
     } catch (reason) {
+      if (launch && launch !== 'installed-apple') launch.close();
       setError((reason as Error).message);
       if ((reason as { status?: number }).status === 409) {
         setLink('');
@@ -107,6 +123,32 @@ export default function CalendarSettings() {
       requestInFlight.current = false;
       setBusy(false);
     }
+  }
+
+  function connectApple() {
+    if (!settings || settings.enabled || requestInFlight.current) return;
+    if (iosApp) {
+      void save('enable', 'installed-apple');
+      return;
+    }
+    // Open during the tap, before the asynchronous creation of the private URL.
+    const launch = window.open('about:blank', '_blank');
+    if (!launch) {
+      setError('Permite que Bandarlog abra una pestaña y vuelve a pulsar Sincronizar.');
+      return;
+    }
+    try {
+      launch.opener = null;
+      const referrer = launch.document.createElement('meta');
+      referrer.name = 'referrer';
+      referrer.content = 'no-referrer';
+      launch.document.head.append(referrer);
+    } catch {
+      launch.close();
+      setError('No se pudo preparar la pestaña. Vuelve a pulsar Sincronizar.');
+      return;
+    }
+    void save('enable', launch);
   }
 
   async function copy() {
@@ -189,46 +231,72 @@ export default function CalendarSettings() {
       }}
     >
       <DisclosureSummary icon={CalendarDays}>Calendarios</DisclosureSummary>
-      <section className="profile-preferences-content" aria-labelledby={title} aria-busy={busy}>
+      <section className="profile-preferences-content" aria-label="Calendarios" aria-busy={busy}>
         <div className="calendar-hero">
           <div>
-            <h2 id={title}>Tus tareas, también en tu calendario.</h2>
-            <p>Consulta tus próximos compromisos desde tu calendario habitual.</p>
+            <div className="calendar-providers" aria-label="Elegir calendario" role="group">
+              {providers.map(([name, Icon]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="secondary"
+                  aria-pressed={name === provider}
+                  onClick={() => setProvider(name)}
+                >
+                  <Icon size={17} aria-hidden="true" /> {name}
+                </button>
+              ))}
+            </div>
+            <div className="calendar-actions">
+              {provider === 'Apple Calendar' && appleHref && !busy ? (
+                <a
+                  className="primary"
+                  href={appleHref}
+                  target={iosApp ? '_self' : '_blank'}
+                  referrerPolicy="no-referrer"
+                  rel="noopener noreferrer"
+                >
+                  Sincronizar
+                </a>
+              ) : provider && settings?.enabled && !link ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={(event) => {
+                    confirmationTrigger.current = event.currentTarget;
+                    setConfirm('rotate');
+                  }}
+                >
+                  Regenerar enlace
+                </button>
+              ) : provider === 'Apple Calendar' || !provider ? (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!provider || !settings || settings.enabled || busy}
+                  onClick={connectApple}
+                >
+                  Sincronizar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!settings || busy || (settings.enabled && !link)}
+                  onClick={() => (link ? void copy() : void save('enable'))}
+                >
+                  {link ? 'Copiar enlace' : 'Generar enlace'}
+                </button>
+              )}
+              {provider === 'Google Calendar' && link && (
+                <a className="text-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">
+                  Abrir Google Calendar
+                </a>
+              )}
+            </div>
           </div>
           <NeckerchiefMascot kind="calendar" className="calendar-mascot-desktop" />
-        </div>
-
-        <div className="calendar-providers" aria-label="Cómo suscribirte" role="group">
-          {providers.map(([name, Icon]) => (
-            <button
-              key={name}
-              type="button"
-              className="secondary"
-              aria-pressed={name === provider}
-              aria-controls={instructionsId}
-              onClick={() => setProvider(name === provider ? undefined : name)}
-            >
-              <Icon size={17} aria-hidden="true" /> {name}
-            </button>
-          ))}
-        </div>
-        <div id={instructionsId} hidden={!provider} className="calendar-provider-instructions">
-          <p>{instructions}</p>
-          {provider === 'Apple Calendar' && link && (
-            <a className="text-link" href={link} target="_blank" rel="noopener noreferrer">
-              Sincronizar con Apple Calendar
-            </a>
-          )}
-          {provider === 'Google Calendar' && (
-            <a
-              className="text-link"
-              href="https://calendar.google.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Abrir Google Calendar
-            </a>
-          )}
         </div>
 
         {error && <p role="alert">{error}</p>}
@@ -243,7 +311,8 @@ export default function CalendarSettings() {
             )
           ))}
         {settings && draft && (
-          <>
+          <details className="calendar-scope-options calendar-link-management">
+            <DisclosureSummary icon={CalendarDays}>Opciones de calendario</DisclosureSummary>
             <p>
               <strong>
                 {settings.enabled ? 'Sincronización habilitada' : 'Sincronización desactivada'}
@@ -264,35 +333,26 @@ export default function CalendarSettings() {
               {scope('commissions', 'commissionIds', 'Tareas de mis comisiones')}
               {scope('projects', 'projectIds', 'Tareas de mis proyectos')}
             </fieldset>
-            <div className="calendar-actions">
-              {settings.enabled ? (
-                changed && (
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => void save('save')}
-                  >
-                    Guardar preferencias
-                  </button>
-                )
-              ) : (
+            {settings.enabled && changed && (
+              <div className="calendar-actions">
                 <button
                   type="button"
-                  className="primary"
+                  className="secondary"
                   disabled={busy}
-                  onClick={() => void save('enable')}
+                  onClick={() => void save('save')}
                 >
-                  Conectar calendario
+                  Guardar preferencias
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             {link && (
               <>
                 <div className="calendar-actions">
-                  <button type="button" className="primary" onClick={() => void copy()}>
-                    <Copy size={16} aria-hidden="true" /> Copiar enlace
-                  </button>
+                  {(!provider || provider === 'Apple Calendar') && (
+                    <button type="button" className="secondary" onClick={() => void copy()}>
+                      <Copy size={16} aria-hidden="true" /> Copiar enlace
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-link"
@@ -316,41 +376,37 @@ export default function CalendarSettings() {
                 )}
               </>
             )}
-            {settings.enabled && !link && <p>Reutiliza el enlace guardado o genera uno nuevo.</p>}
-          </>
+          </details>
         )}
         {settings?.enabled && (
-          <>
+          <details className="calendar-scope-options calendar-link-management">
+            <DisclosureSummary icon={Link2}>Gestionar enlace</DisclosureSummary>
             <p>Este enlace es privado. Quien lo tenga puede ver las tareas incluidas.</p>
-            <p>Las actualizaciones dependen de tu proveedor.</p>
-            <details className="calendar-scope-options calendar-link-management">
-              <DisclosureSummary icon={Link2}>Gestionar enlace</DisclosureSummary>
-              <div className="calendar-actions">
-                <button
-                  type="button"
-                  className="text-link"
-                  disabled={busy}
-                  onClick={(event) => {
-                    confirmationTrigger.current = event.currentTarget;
-                    setConfirm('rotate');
-                  }}
-                >
-                  Regenerar enlace privado
-                </button>
-                <button
-                  type="button"
-                  className="text-link"
-                  disabled={busy}
-                  onClick={(event) => {
-                    confirmationTrigger.current = event.currentTarget;
-                    setConfirm('disable');
-                  }}
-                >
-                  Desactivar sincronización
-                </button>
-              </div>
-            </details>
-          </>
+            <div className="calendar-actions">
+              <button
+                type="button"
+                className="text-link"
+                disabled={busy}
+                onClick={(event) => {
+                  confirmationTrigger.current = event.currentTarget;
+                  setConfirm('rotate');
+                }}
+              >
+                Regenerar enlace privado
+              </button>
+              <button
+                type="button"
+                className="text-link"
+                disabled={busy}
+                onClick={(event) => {
+                  confirmationTrigger.current = event.currentTarget;
+                  setConfirm('disable');
+                }}
+              >
+                Desactivar sincronización
+              </button>
+            </div>
+          </details>
         )}
         {confirm && (
           <div className="calendar-actions">
