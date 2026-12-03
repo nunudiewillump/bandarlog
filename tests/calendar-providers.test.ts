@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import {
   calendarAuthorization,
+  changeProviderEvent,
   calendarDeadlinePayload,
   calendarProviders,
   CalendarProviderError,
@@ -99,4 +100,45 @@ test('deadlines stay all-day on the DST transition, with no automatic reminders 
   assert.equal(outlook.start.dateTime, '2026-03-29T00:00:00');
   assert.equal(outlook.end.dateTime, '2026-03-30T00:00:00');
   assert.equal('attendees' in google || 'attendees' in outlook, false);
+});
+
+for (const provider of providers) {
+  test(provider + ' creates, updates and removes events only in the dedicated calendar', async () => {
+    const event = { taskId: 'task-1', title: 'Reunión', startDate: '2026-03-29', endDateExclusive: '2026-03-30' };
+    const root = calendarProviders[provider].api + (provider === 'google' ? '/calendars/' : '/me/calendars/');
+    const collection = root + 'dedicated%40example.org/events';
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      calls.push({ url: String(url), init });
+      return init?.method === 'POST' ? Response.json({ id: 'remote-id' }, { status: 201 })
+        : new Response(null, { status: init?.method === 'DELETE' ? 404 : 204 });
+    };
+    assert.equal(await changeProviderEvent(provider, 'fake', 'dedicated@example.org', { kind: 'create', event }, fetcher), 'remote-id');
+    assert.equal(await changeProviderEvent(provider, 'fake', 'dedicated@example.org', { kind: 'update', eventId: 'remote-id', event }, fetcher), 'remote-id');
+    assert.equal(await changeProviderEvent(provider, 'fake', 'dedicated@example.org', { kind: 'delete', eventId: 'remote-id' }, fetcher), null);
+    assert.deepEqual(calls.map(c => [c.init?.method, c.url]), [
+      ['POST', collection], ['PATCH', collection + '/remote-id'], ['DELETE', collection + '/remote-id'],
+    ]);
+    const update = JSON.parse(String(calls[1].init?.body));
+    assert.equal('id' in update || 'transactionId' in update || 'attendees' in update, false);
+    for (const bad of ['primary', '..', 'calendar/events']) {
+      await assert.rejects(() => changeProviderEvent(provider, 'fake', bad, { kind: 'create', event }, fetcher));
+    }
+    assert.equal(calls.length, 3);
+  });
+}
+
+test('Google recovers the same event after an uncertain insert, without a second POST', async () => {
+  const event = { taskId: 'task-1', title: 'Reunión', startDate: '2026-03-29', endDateExclusive: '2026-03-30', operationId: 'persisted-insert-1' };
+  const id = calendarDeadlinePayload('google', event).id;
+  assert.notEqual(id, calendarDeadlinePayload('google', { ...event, operationId: 'new-insert' }).id);
+  const methods: string[] = [];
+  const found = await changeProviderEvent('google', 'fake', 'dedicated', { kind: 'create', event }, async (url, init) => {
+    methods.push(init?.method ?? 'GET');
+    if (init?.method === 'POST') return new Response(null, { status: 409 });
+    assert.ok(String(url).endsWith('/events/' + id));
+    return Response.json({ id });
+  });
+  assert.equal(found, id);
+  assert.deepEqual(methods, ['POST', 'GET']);
 });

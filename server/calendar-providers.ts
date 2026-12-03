@@ -114,9 +114,10 @@ export type CalendarDeadline = {
   title: string;
   startDate: string;
   endDateExclusive: string;
+  operationId?: string;
 };
 
-export function calendarDeadlinePayload(provider: 'google', event: CalendarDeadline): {
+type GoogleDeadline = {
   id: string;
   summary: string;
   start: { date: string };
@@ -124,7 +125,7 @@ export function calendarDeadlinePayload(provider: 'google', event: CalendarDeadl
   transparency: 'transparent';
   reminders: { useDefault: false };
 };
-export function calendarDeadlinePayload(provider: 'outlook', event: CalendarDeadline): {
+type OutlookDeadline = {
   transactionId: string;
   subject: string;
   start: { dateTime: string; timeZone: string };
@@ -133,8 +134,13 @@ export function calendarDeadlinePayload(provider: 'outlook', event: CalendarDead
   showAs: 'free';
   isReminderOn: false;
 };
-export function calendarDeadlinePayload(provider: CalendarProvider, event: CalendarDeadline) {
-  const key = createHash('sha256').update(event.taskId).digest('hex');
+export function calendarDeadlinePayload(provider: 'google', event: CalendarDeadline): GoogleDeadline;
+export function calendarDeadlinePayload(provider: 'outlook', event: CalendarDeadline): OutlookDeadline;
+export function calendarDeadlinePayload(provider: CalendarProvider, event: CalendarDeadline): GoogleDeadline | OutlookDeadline;
+export function calendarDeadlinePayload(provider: CalendarProvider, event: CalendarDeadline): GoogleDeadline | OutlookDeadline {
+  const key = createHash('sha256')
+    .update(JSON.stringify([event.taskId, event.operationId ?? 'initial']))
+    .digest('hex');
   if (provider === 'google') {
     return {
       id: key,
@@ -181,4 +187,69 @@ export async function createProviderCalendar(
     throw new CalendarProviderError(provider, 502);
   }
   return calendar.id;
+}
+
+function providerPathSegment(value: string) {
+  if (!value || value.length > 1024 || value === '.' || value === '..' || /[\x00-\x20/\\]/.test(value)) {
+    throw new Error('Invalid calendar resource identifier');
+  }
+  return encodeURIComponent(value);
+}
+
+type EventChange =
+  | { kind: 'create'; event: CalendarDeadline }
+  | { kind: 'update'; eventId: string; event: CalendarDeadline }
+  | { kind: 'delete'; eventId: string };
+
+/** Call only with a calendar ID previously created and saved by the server. */
+export async function changeProviderEvent(
+  provider: CalendarProvider,
+  accessToken: string,
+  calendarId: string,
+  change: EventChange,
+  fetcher: Fetcher = fetch,
+): Promise<string | null> {
+  if (calendarId.toLowerCase() === 'primary') throw new Error('A dedicated calendar is required');
+  const root = provider === 'google' ? '/calendars/' : '/me/calendars/';
+  const collection = calendarProviders[provider].api + root + providerPathSegment(calendarId) + '/events';
+  const create = change.kind === 'create';
+  const remove = change.kind === 'delete';
+  const endpoint = create ? collection : collection + '/' + providerPathSegment(change.eventId);
+  let body: Record<string, unknown> | undefined;
+  if (!remove) {
+    body = { ...calendarDeadlinePayload(provider, change.event) };
+    if (!create) {
+      delete body.id;
+      delete body.transactionId;
+    }
+  }
+  const options = {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+    headers: {
+      Authorization: 'Bearer ' + accessToken,
+      ...(provider === 'outlook' ? { Prefer: 'IdType="ImmutableId"' } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+  } satisfies RequestInit;
+  let response = await fetcher(endpoint, {
+    ...options,
+    method: create ? 'POST' : remove ? 'DELETE' : 'PATCH',
+    body: body && JSON.stringify(body),
+  });
+  // Google uses a client-assigned event ID. Recover just that ID after an uncertain insert.
+  if (create && provider === 'google' && response.status === 409) {
+    const id = calendarDeadlinePayload('google', change.event).id;
+    response = await fetcher(collection + '/' + id, { ...options, signal: AbortSignal.timeout(10_000) });
+  }
+  if (remove && [404, 410].includes(response.status)) return null;
+  if (!response.ok)
+    throw new CalendarProviderError(provider, response.status, response.headers.get('Retry-After'));
+  if (remove) return null;
+  if (!create) return change.eventId;
+  const event = (await response.json()) as { id?: unknown; status?: string } | null;
+  if (typeof event?.id !== 'string' || !event.id || event.status === 'cancelled')
+    throw new CalendarProviderError(provider, 502);
+  return event.id;
 }
