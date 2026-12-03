@@ -12,11 +12,12 @@ export function deadlineISO(day: string) {
     Date.parse(day + 'T00:00:00Z') + 86400000 - (madridHour - 12) * 3600000 - 1,
   ).toISOString();
 }
+const madridDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Madrid',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 export function deadlineDay(value: string) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(value));
+  return madridDay.format(new Date(value));
 }
