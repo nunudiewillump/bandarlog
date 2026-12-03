@@ -2733,28 +2733,19 @@ function App() {
                               run={run}
                             />
                           )}
-                        {canManage(detail.commissionId) &&
-                          pOf(cOf(detail))?.archived !== 'true' && (
-                            <details className="delete-task">
-                              <DisclosureSummary icon={Trash2}>Eliminar tarea</DisclosureSummary>
-                              <p>
-                                Se quitará de los listados y del progreso. Conservaremos el
-                                historial.
-                              </p>
-                              <button
-                                className="secondary danger"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(async () => {
-                                    await api(`/tasks/${detail.id}`, 'DELETE');
-                                    setSelected('');
-                                  }, 'Tarea eliminada')
-                                }
-                              >
-                                Confirmar eliminación
-                              </button>
-                            </details>
-                          )}
+                        <button
+                          type="button"
+                          className="task-delete-action danger"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await api(`/tasks/${detail.id}`, 'DELETE');
+                              setSelected('');
+                            }, 'Tarea eliminada')
+                          }
+                        >
+                          <Trash2 size={18} aria-hidden="true" /> Eliminar tarea
+                        </button>
                       </div>{' '}
                     </EntitySettings>
                   )}
@@ -3278,7 +3269,7 @@ function People() {
         );
       })}
       {data.invitations
-        .filter((i) => i.status === 'pending')
+        .filter((i) => i.status === 'pending' || i.status === 'expired')
         .filter((i) =>
           commission
             ? i.commissionId === commission
@@ -3300,23 +3291,25 @@ function People() {
                   : i.projectId
                     ? data.projects.find((p) => p.id === i.projectId)?.name
                     : 'Grupo'}{' '}
-                · Pendiente
+                · {i.status === 'expired' ? 'Caducada' : 'Pendiente'}
               </small>
             </div>
             {canInvite && (
               <>
                 <button
                   className="text-link"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'resend' });
                     })
                   }
                 >
-                  Reenviar
+                  Reinvitar
                 </button>
                 <button
                   className="text-link danger"
+                  disabled={busy}
                   onClick={() =>
                     void run(async () => {
                       await api(`/invitations/${i.id}`, 'PATCH', { action: 'revoke' });

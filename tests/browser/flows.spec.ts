@@ -99,7 +99,7 @@ test('a new person accepts the first invitation email and enters without request
   await page.goto('/?view=people');
   const pending = page.locator('.invitation').filter({ hasText: recipient });
   await expect(pending).toContainText('Pendiente');
-  await expect(pending.getByRole('button', { name: 'Reenviar' })).toBeVisible();
+  await expect(pending.getByRole('button', { name: 'Reinvitar' })).toBeVisible();
   await expect(pending.getByRole('button', { name: 'Revocar' })).toBeVisible();
   const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
   try {
@@ -130,6 +130,8 @@ test('a new person accepts the first invitation email and enters without request
     expect(me.user.role).toBe('member');
     await page.reload();
     await expect(pending).toHaveCount(0);
+    const team = await (await page.request.get('/api/data')).json();
+    expect(team.invitations.some((invitation: { email: string }) => invitation.email === recipient)).toBe(false);
     await expect(page.getByRole('heading', { name: 'Personas', exact: true })).toBeVisible();
 
     const data = await (await invited.request.get('http://127.0.0.1:5174/api/data')).json();
@@ -884,4 +886,39 @@ test('coordination uploads a new matching pair and can use it after reloading', 
     await page.getByRole('button', { name: 'Ajustes de la comisión', exact: true }).click();
   await page.getByRole('button', { name: 'Elegir icono', exact: true }).click();
   await dialog.getByRole('button', { name: 'Elegir automáticamente' }).click();
+});
+
+test('People shows only active or expired invitations, with management actions', async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const states = ['pending', 'expired', 'accepted', 'revoked'];
+  await page.route(/\/api\/data(?:\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...data,
+        invitations: states.map(status => ({
+          id: 'list-' + status,
+          name: 'Invitación ' + status,
+          email: status + '@example.test',
+          commissionId: null,
+          projectId: null,
+          role: 'scouter',
+          status,
+        })),
+      },
+    });
+  });
+  await page.goto('/?view=people');
+  const pending = page.locator('.invitation').filter({ hasText: 'pending@example.test' });
+  const expired = page.locator('.invitation').filter({ hasText: 'expired@example.test' });
+  await expect(page.locator('.invitation')).toHaveCount(2);
+  await expect(pending).toContainText('Pendiente');
+  await expect(expired).toContainText('Caducada');
+  for (const row of [pending, expired]) {
+    await expect(row.getByRole('button', { name: 'Reinvitar', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Revocar', exact: true })).toBeVisible();
+  }
 });

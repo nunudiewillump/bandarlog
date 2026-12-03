@@ -158,3 +158,19 @@
   overflow: visible;
   clip-path: none;
 }
+
+.entity-settings-panel .task-delete-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border: 0;
+  border-top: 1px solid #dce2d5;
+  border-radius: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: #a52c22;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}

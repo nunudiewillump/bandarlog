@@ -2420,7 +2420,12 @@ app.get('/api/data', async (_q, r) => {
         ? await db2
             .select()
             .from(s.invitations)
-            .where(globalManage(u) ? void 0 : inArray(s.invitations.commissionId, responsibleIds))
+            .where(
+              and(
+                inArray(s.invitations.status, ['pending', 'expired']),
+                globalManage(u) ? void 0 : inArray(s.invitations.commissionId, responsibleIds),
+              ),
+            )
         : []
       ).map((i) => ({
         ...i,

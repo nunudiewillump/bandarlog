@@ -95,6 +95,13 @@ for (const width of [320, 1440])
       'Tarea editada desde engranaje',
     );
     await page.screenshot({ path: `artifacts/entity-settings/task-${width}.png` });
+    const deleted = page.waitForResponse(
+      response => response.request().method() === 'DELETE' && response.url().endsWith('/api/tasks/' + task.id),
+    );
+    await dialog.getByRole('button', { name: 'Eliminar tarea', exact: true }).click();
+    expect((await deleted).ok()).toBe(true);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Tarea eliminada' })).toBeVisible();
     await page.goto('/?view=project&project=camp');
     await page.getByRole('button', { name: 'Ajustes del proyecto', exact: true }).click();
     const project = page.getByRole('region', { name: 'Ajustes del proyecto', exact: true });
