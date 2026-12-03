@@ -148,7 +148,7 @@ test('the actor SQL role sees only its project and commission records after appl
              bandarlog_api.runtime_contract_version() as contract
     `)
       ).rows,
-      [{ minutes: null, decisions: null, followups: null, contract: 63 }],
+      [{ minutes: null, decisions: null, followups: null, contract: 64 }],
     );
     await client.transaction(async (tx) => {
       await tx.query(

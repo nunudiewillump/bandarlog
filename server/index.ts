@@ -1,5 +1,8 @@
 import { calendarFeedRoutes, calendarOptions, calendarSettingsRoutes } from './calendar-sync.js';
 import { calendarConnectionStore } from './calendar-connection-store.js';
+import { calendarProviderCallbackPath, calendarProviderIds } from './calendar-provider-http.js';
+import { calendarProviderJobStore } from './calendar-provider-job-store.js';
+import { runCalendarProviderSync } from './calendar-provider-sync.js';
 import { createCalendarProviderHttp } from './calendar-provider-http.js';
 import { calendarProviderRuntimeConfig } from './calendar-provider-config.js';
 import { calendarProviderApi, calendarProviderCallbacks } from './calendar-provider-routes.js';
@@ -213,6 +216,7 @@ if (mode === 'delivery')
         deliveryJobs.schedule(group.id, group, Date.now() + 1e3);
         reminderJobs.schedule(group.id, group, Date.now() + 15 * 60000);
       } else platformJobs.schedule('platform', void 0, Date.now() + 1e3);
+      if (calendarWorkerConfig) providerCalendarJobs.schedule('providers', undefined, Date.now() + 1000);
       return r.sendStatus(202);
     }
     if (['/api/live', '/api/health'].includes(q.path)) return next();
@@ -1519,11 +1523,16 @@ async function withReceipt(q: express.Request, r: express.Response, fn: (tx: any
     return result;
   });
 }
-if (calendarSyncEnabled) calendarSettingsRoutes(app, db, appUrl, mode === 'development');
 const providerConfig = mode === 'http' ? calendarProviderRuntimeConfig() : null;
 if (providerConfig) {
   const providerController = createCalendarProviderHttp({ siteOrigin: appUrl, ...providerConfig });
   const providerWake = () => requestDelivery();
+  app.use('/api', (q, r, next) => {
+    if (!['GET','HEAD','OPTIONS'].includes(q.method) &&
+      /^\/(?:tasks|commissions|projects|members|users|invitations|calendar\/settings)(?:\/|$)/.test(q.path))
+      r.once('finish', () => { if (r.statusCode < 400) providerWake(); });
+    next();
+  });
   app.use('/api/calendar/providers', calendarProviderApi(providerController, {
     actor: (r) => {
       const group = groupContext.getStore();
@@ -1554,6 +1563,7 @@ if (providerConfig) {
     wake: providerWake,
   }));
 }
+if (calendarSyncEnabled) calendarSettingsRoutes(app, db, appUrl, mode === 'development');
 const evaluationTemplatesEnabled = process.env.EVALUATION_TEMPLATES_ENABLED === 'true';
 if (evaluationTemplatesEnabled)
   app.use('/api/evaluation-templates', evaluationTemplateRoutes(db));
@@ -3570,6 +3580,25 @@ const calendarJobs = new IdleJobs<void>(
   },
   () => console.error('No se pudo revisar el calendario.'),
 );
+const calendarWorkerConfig = mode === 'delivery' ? calendarProviderRuntimeConfig() : null;
+const supportedCalendarProviders = calendarProviderIds.filter(provider => Boolean(calendarWorkerConfig?.clients[provider]));
+const providerCalendarJobs = new IdleJobs<void>(
+  async () => {
+    if (!calendarWorkerConfig || jobsPaused) return null;
+    const store = calendarProviderJobStore(platform, supportedCalendarProviders);
+    const clients = Object.fromEntries(supportedCalendarProviders.map(provider => [
+      provider, { ...calendarWorkerConfig.clients[provider]!, redirectUri: appUrl + calendarProviderCallbackPath(provider) },
+    ]));
+    // Bounded work; after completion, a timer exists only when the durable queue has work.
+    for (let i=0;i<4;i++) {
+      const result = await runCalendarProviderSync({ store, clients, keyring: calendarWorkerConfig.keyring });
+      if (result.status === 'idle' || result.status === 'lease_lost') break;
+    }
+    const next = await platform.calendarProviderJobNext(supportedCalendarProviders);
+    return next ? Math.max(Date.now() + 1000, +new Date(next)) : null;
+  },
+  () => console.error({ event: 'calendar.providers.job.failed' }),
+);
 const recoveryJobs = new IdleJobs<void>(
   async () =>
     measureJob('outbox-recovery', async () => {
@@ -3580,6 +3609,7 @@ const recoveryJobs = new IdleJobs<void>(
         await groupContext.run(group, deliver);
       await deliverPlatform();
       if (mode === 'delivery') await platform.adminPrune();
+      if (calendarWorkerConfig) providerCalendarJobs.schedule('providers', undefined, Date.now() + 1000);
       return Date.now() + 3600000;
     }),
   () => console.error('No se pudo recuperar el trabajo pendiente.'),
@@ -3587,6 +3617,7 @@ const recoveryJobs = new IdleJobs<void>(
 if (runsJobs && !jobsPaused) {
   calendarJobs.schedule('calendar', undefined, Date.now() + 1000);
   recoveryJobs.schedule('recovery', undefined, Date.now() + 1000);
+  if (calendarWorkerConfig) providerCalendarJobs.schedule('providers', undefined, Date.now() + 1000);
 }
 app.use('/api', (_q, r) => r.status(404).json({ error: 'Ruta no encontrada.' }));
 if (prod) {
@@ -3758,6 +3789,7 @@ process.on('SIGTERM', () => {
   platformJobs.stop();
   reminderJobs.stop();
   calendarJobs.stop();
+  providerCalendarJobs.stop();
   recoveryJobs.stop();
   wakeJobs.stop();
   for (const view of liveViews.keys()) view.end();
