@@ -40,6 +40,7 @@ async function setup(
     if (path === '/api/me')
       return route.fulfill({ json: { user: fixture.user, csrf: 'synthetic-csrf' } });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
+    if (path === '/api/activity') return route.fulfill({ json: { items: [], nextCursor: null } });
     if (path === '/api/tutorial')
       return route.fulfill({ json: { events: { tutorial_skipped: '2026-11-01T00:00:00Z' } } });
     if (path === '/api/data')
