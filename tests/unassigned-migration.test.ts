@@ -35,6 +35,8 @@ test('unassigned migration preserves existing data and membership integrity whil
         ),
       );
     const before = await snapshot();
+    // Existing projects keep their original appearance and every original field.
+    before[1] = before[1].map((row) => ({ ...row, icon_color: null }));
     // New additive telemetry must preserve historical content without inventing events.
     before[6] = before[6].map((row) => ({
       ...row,
