@@ -421,6 +421,13 @@
       "when": 1794848600000,
       "tag": "0060_calendar_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794848700000,
+      "tag": "0061_calendar_provider_state",
+      "breakpoints": true
     }
   ]
 }
