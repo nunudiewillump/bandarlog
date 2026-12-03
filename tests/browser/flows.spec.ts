@@ -95,6 +95,12 @@ test('a new person accepts the first invitation email and enters without request
 }) => {
   await login(page);
   const { recipient, link } = await personalInvitation(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?view=people');
+  const pending = page.locator('.invitation').filter({ hasText: recipient });
+  await expect(pending).toContainText('Pendiente');
+  await expect(pending.getByRole('button', { name: 'Reenviar' })).toBeVisible();
+  await expect(pending.getByRole('button', { name: 'Revocar' })).toBeVisible();
   const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
   try {
     const invited = await context.newPage();
@@ -122,6 +128,10 @@ test('a new person accepts the first invitation email and enters without request
     const me = await (await invited.request.get('http://127.0.0.1:5174/api/me')).json();
     expect(me.user.email).toBe(recipient);
     expect(me.user.role).toBe('member');
+    await page.reload();
+    await expect(pending).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Personas', exact: true })).toBeVisible();
+
     const data = await (await invited.request.get('http://127.0.0.1:5174/api/data')).json();
     expect(data.commissions.map((c: any) => c.id)).toEqual(['cocina']);
     expect(requestedEmails).toBe(0);

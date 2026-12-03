@@ -164,13 +164,6 @@
     transform: translate(16px, -22px);
   }
 }
-.profile-help {
-  grid-column: 1/-1;
-  border-top: 1px solid #dfe5da;
-  margin-top: 24px;
-  padding: 16px 0;
-  color: #24352b;
-}
 .profile-help > button {
   margin-top: 12px;
 }

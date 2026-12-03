@@ -122,8 +122,42 @@
 .profile-overview button {
   min-height: 44px;
 }
-:is(.profile-preferences, .profile-group-settings, .calendar-settings) {
+.profile-sections {
+  min-width: 0;
   max-width: 620px;
+}
+
+.profile-sections > details {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-sections > details > summary {
+  min-height: 56px;
+}
+
+.profile-session-content,
+.profile-feedback > form,
+.profile-group-settings > form,
+.profile-help[open] {
+  padding-bottom: 20px;
+}
+
+.profile-session-content,
+.profile-feedback > form,
+.profile-group-settings > form {
+  padding-top: 16px;
+}
+
+.profile-session-content > p:first-child {
+  margin-top: 0;
+}
+
+.profile-session-content > button + button,
+.profile-help > button + button {
+  margin-inline-start: 8px;
 }
 .profile-preferences-content {
   padding: 4px 0 25px;
@@ -173,15 +207,6 @@
   }
   .profile-identity {
     padding-right: 30px;
-  }
-  :is(.profile-preferences, .profile-group-settings, .calendar-settings) {
-    border-top: 0;
-    margin-top: 0;
-  }
-  .profile-logout {
-    grid-column: 1;
-    margin-top: 0;
-    justify-self: start;
   }
   .profile-overview .profile-form fieldset {
     background: none;
