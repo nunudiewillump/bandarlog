@@ -1480,6 +1480,8 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
     assert.equal(currentAdoption.eligibilitySources.coordination, (baselineAdoption.eligibilitySources.coordination ?? 0) + 1);
     assert.equal(currentAdoption.cohorts.find((row: { days: number }) => row.days === 14).eligible,
       baselineAdoption.cohorts.find((row: { days: number }) => row.days === 14).eligible + 1);
+    await ownerPool.query("update scout_groups set plan='audit-archived' where id='adoption-metrics-qa'");
+    assert.deepEqual((await adoption()).rows[0].metrics, baselineAdoption);
     const list = (token: string, status = '') => platformClient.query(
       'select bandarlog_api.product_feedback_list($1,null,10,$2) as items', [token,status],
     );

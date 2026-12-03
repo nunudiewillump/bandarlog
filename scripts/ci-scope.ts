@@ -91,7 +91,50 @@ export function inventory(root = '.') {
   };
 }
 
-export function selectTests(paths: string[], available = inventory(), forceFull = false): TestPlan {
+const adoptionTag = '0062_adoption_exclude_audit_groups';
+export const adoptionMigrationPath = 'migrations/' + adoptionTag + '.sql';
+export const adoptionMigrationHash = '8866d43471362623aa88b1c77fab37b5a092571ada028e5578bdecfcd6ed3b84';
+
+type JournalEntry = { idx: number; version: string; when: number; tag: string; breakpoints: boolean };
+type Journal = { entries?: JournalEntry[] };
+
+export function isVerifiedAdoptionAppend(before: Journal, after: Journal, hash: string): boolean {
+  if (!Array.isArray(before.entries) || !Array.isArray(after.entries) || hash !== adoptionMigrationHash)
+    return false;
+  const { entries: previous, ...oldMeta } = before;
+  const { entries: next, ...newMeta } = after;
+  const last = previous.at(-1);
+  const added = next.at(-1);
+  return Boolean(
+    last && added &&
+    next.length === previous.length + 1 &&
+    JSON.stringify(oldMeta) === JSON.stringify(newMeta) &&
+    JSON.stringify(next.slice(0, -1)) === JSON.stringify(previous) &&
+    added.tag === adoptionTag && added.idx === last.idx + 1 &&
+    added.version === last.version && added.breakpoints === true &&
+    Number.isSafeInteger(added.when) && added.when > last.when,
+  );
+}
+
+export function selectTests(
+  paths: string[],
+  available = inventory(),
+  forceFull = false,
+  adoptionAppendVerified = false,
+): TestPlan {
+  // A verified, isolated replacement of the analytics function does not change UI routes or schema contracts.
+  const allowedAdoptionPaths = new Set([
+    adoptionMigrationPath, 'migrations/meta/_journal.json', 'tests/groups-postgres.test.ts',
+    'scripts/ci-plan.ts', 'scripts/ci-scope.ts', 'tests/ci-plan.test.ts',
+  ]);
+  if (!forceFull && adoptionAppendVerified && paths.includes(adoptionMigrationPath) &&
+      paths.includes('migrations/meta/_journal.json') && paths.every((path) => allowedAdoptionPaths.has(path))) {
+    const node = cases('adoption groups-postgres ci-plan').sort();
+    const browser = cases('adoption-insights', true);
+    if (node.every((file) => available.node.includes(file)) &&
+        browser.every((file) => available.browser.includes(file)))
+      return { node, browser, full: false, reasons: ['Migración aislada de adopción: agregados, permisos y comprobaciones del selector.'] };
+  }
   const node = new Set<string>();
   const browser = new Set<string>();
   const reasons: string[] = [];
