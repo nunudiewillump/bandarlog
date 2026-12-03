@@ -36,6 +36,16 @@ test('profile, private subscription, conditional refresh, and revoke work withou
   try {
     expect((await provider.get('http://127.0.0.1:3100/api/calendar/settings')).status()).toBe(401);
     expect((await page.request.post('/api/calendar/settings', { data: {} })).status()).toBe(403);
+    await page.addInitScript(() => {
+      let copied = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (value: string) => { copied = value; },
+          readText: async () => copied,
+        },
+      });
+    });
     await page.setViewportSize({ width: 390, height: 1440 });
     await page.goto('/?view=profile');
     const sessions = page.locator('details').filter({
@@ -84,6 +94,13 @@ test('profile, private subscription, conditional refresh, and revoke work withou
       await settings.screenshot({ path: captures + '/perfil-movil.png', animations: 'disabled' });
       await settings.getByRole('button', { name: 'Ver enlace', exact: true }).click();
     }
+
+    await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
+    await expect(settings.getByText(/Añadir suscripción a calendario/)).toBeVisible();
+    await expect(settings.getByRole('link', { name: 'Abrir en Apple Calendar' })).toHaveCount(0);
+    await settings.getByRole('button', { name: 'Copiar enlace de suscripción' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Enlace privado copiado.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 
     await expect(
       settings.getByText('Pendiente de primera consulta', { exact: false }),
