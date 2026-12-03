@@ -1542,13 +1542,13 @@ if (providerConfig) {
       if (!group || group.plan === 'audit-archived') return null;
       const sessionId = hash(raw);
       const authenticated = <T>(run: () => T) => groupContext.run(group, () => sessionContext.run(raw, run));
-      const [account] = await authenticated(() => db.select({ id: s.users.id }).from(s.sessions)
+      const [account] = await authenticated(async () => await db.select({ id: s.users.id }).from(s.sessions)
         .innerJoin(s.users, eq(s.users.id, s.sessions.userId))
         .where(and(eq(s.sessions.id, sessionId), sql`${s.sessions.expires}>now()`,
           sql`${s.sessions.absoluteExpiresAt}>now()`, sql`${s.users.disabledAt} IS NULL`)).limit(1));
       return account ? {
         actor: { groupId: group.id, privateId: group.privateId, userId: account.id, sessionId },
-        store: calendarConnectionStore((query) => authenticated(() => db.execute(query))),
+        store: calendarConnectionStore((query) => authenticated(async () => await db.execute(query))),
       } : null;
     },
     wake: providerWake,
