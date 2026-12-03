@@ -53,6 +53,22 @@ test('unifying projects preserves legacy IDs, links, assignments, roles, task st
       'Conservar paso',
     );
     assert.equal((await client.query(`select id from assignments where id='a'`)).rows.length, 1);
+    assert.deepEqual((await client.query('select icon_color from projects order by id')).rows, [
+      { icon_color: null },
+      { icon_color: null },
+    ]);
+    assert.deepEqual(
+      (await client.query(`update projects set icon_color='ocean' where id='camp' returning icon_color`)).rows,
+      [{ icon_color: 'ocean' }],
+    );
+    await assert.rejects(
+      client.query(`update projects set icon_color='#ffffff' where id='camp'`),
+      /project_icon_color_palette/,
+    );
+    assert.deepEqual(
+      (await client.query(`select has_column_privilege('bandarlog_user_app','projects','icon_color','UPDATE') as permitted`)).rows,
+      [{ permitted: true }],
+    );
     await client.exec(
       `INSERT INTO projects(id,name,starts,ends) VALUES('general','Independiente','2027-01-01','2027-01-02'); INSERT INTO projects(id,name,type,starts,ends) VALUES('event','Evento','event','2027-01-01','2027-01-02');`,
     );
@@ -132,7 +148,7 @@ test('the actor SQL role sees only its project and commission records after appl
              bandarlog_api.runtime_contract_version() as contract
     `)
       ).rows,
-      [{ minutes: null, decisions: null, followups: null, contract: 60 }],
+      [{ minutes: null, decisions: null, followups: null, contract: 61 }],
     );
     await client.transaction(async (tx) => {
       await tx.query(

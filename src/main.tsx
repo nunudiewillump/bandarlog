@@ -39,6 +39,7 @@ import {
 import { AdminGuidePreview } from './AdminGuidePreview';
 import { artworkThemes, inferArtworkTheme } from '../shared/scout-catalog';
 import { projectTypes, projectType, projectTypeName, projectView } from '../shared/project-types';
+import { projectIconColors, projectIconColorNames } from '../shared/project-icon-colors';
 import { AppRecovery } from './AppRecovery';
 import { MobileCompletionVine } from './MobileCompletionVine';
 import { installMobilePwaZoom } from './pwa';
@@ -100,6 +101,7 @@ import './workflow-fixes.css';
 import './project-experience.css';
 import './mobile-performance.css';
 import './disclosure.css';
+import './project-icon-colors.css';
 import { DeviceNotifications } from './DeviceNotifications';
 import { Workload } from './Workload';
 import { SyncStatus } from './SyncStatus';
@@ -2104,7 +2106,7 @@ function App() {
                         key={p.id}
                         onClick={() => navigate('project', p.id)}
                       >
-                        <span className="project-art">
+                        <span className="project-art" data-project-icon-color={p.iconColor ?? undefined}>
                           {projectType(p.type) === 'camp' ? (
                             <Tent size={54} />
                           ) : (
@@ -2236,7 +2238,7 @@ function App() {
                   <ArrowLeft size={16} /> Volver a proyectos
                 </button>
                 <div className="project-banner">
-                  <span className="project-art">
+                  <span className="project-art" data-project-icon-color={activeProject.iconColor ?? undefined}>
                     {projectType(activeProject.type) === 'camp' ? (
                       <Tent size={58} />
                     ) : (
@@ -2274,6 +2276,27 @@ function App() {
                               {projectTypes.map((type) => (
                                 <option key={type.id} value={type.id}>
                                   {type.name}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                          <label>
+                            Color del icono
+                            <Select
+                              aria-label="Color del icono"
+                              value={activeProject.iconColor ?? ''}
+                              disabled={busy}
+                              onChange={(event) => {
+                                const iconColor = event.target.value || null;
+                                void run(async () => {
+                                  await api(`/projects/${project}`, 'PATCH', { iconColor });
+                                }, 'Color del icono actualizado');
+                              }}
+                            >
+                              <option value="">Por defecto</option>
+                              {projectIconColors.map((color) => (
+                                <option key={color} value={color}>
+                                  {projectIconColorNames[color]}
                                 </option>
                               ))}
                             </Select>

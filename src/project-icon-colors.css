@@ -1,0 +1,29 @@
+/* Keep the existing look whenever a project has no chosen icon color. */
+[data-project-icon-color='forest'] {
+  --project-icon-ink: #24674d;
+  --project-icon-paper: #e5f1e8;
+}
+[data-project-icon-color='ocean'] {
+  --project-icon-ink: #245c86;
+  --project-icon-paper: #e5f1f8;
+}
+[data-project-icon-color='plum'] {
+  --project-icon-ink: #744776;
+  --project-icon-paper: #f3e8f4;
+}
+[data-project-icon-color='clay'] {
+  --project-icon-ink: #963f30;
+  --project-icon-paper: #f8ebe3;
+}
+[data-project-icon-color='amber'] {
+  --project-icon-ink: #855307;
+  --project-icon-paper: #fbf0da;
+}
+
+.project-art[data-project-icon-color] {
+  color: var(--project-icon-ink);
+  background: var(--project-icon-paper);
+}
+.project-identity[data-project-icon-color] > svg {
+  color: var(--project-icon-ink);
+}
