@@ -39,6 +39,7 @@ import {
 import { AdminGuidePreview } from './AdminGuidePreview';
 import { artworkThemes, inferArtworkTheme } from '../shared/scout-catalog';
 import { projectTypes, projectType, projectTypeName, projectView } from '../shared/project-types';
+import { AppRecovery } from './AppRecovery';
 import { MobileCompletionVine } from './MobileCompletionVine';
 import { installMobilePwaZoom } from './pwa';
 import { lockBodyScroll } from './scroll-lock';
@@ -4170,6 +4171,6 @@ function Dialog({
 installMobilePwaZoom();
 const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]');
 if (manifest && groupBasePath()) manifest.href = groupBasePath() + '/manifest.webmanifest';
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<AppRecovery><App /></AppRecovery>);
 if ('serviceWorker' in navigator && import.meta.env.PROD)
   navigator.serviceWorker.register(groupBasePath() + '/sw.js').catch(() => {});

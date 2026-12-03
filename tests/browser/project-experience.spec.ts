@@ -238,3 +238,20 @@ for (const installed of [false, true])
       }),
     ).toBe(false);
   });
+
+test('a rejected lazy project view gives a recoverable screen instead of an empty canvas', async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const mapModule = /\/src\/ProjectMap\.tsx(?:\?|$)/;
+  await page.route(mapModule, (route) => route.abort('failed'));
+  await page.goto('/?view=project&project=camp-v2');
+  await expect(page.getByRole('heading', { name: 'No se pudo mostrar esta pantalla' })).toBeVisible();
+  const destination = page.url();
+  await page.unroute(mapModule);
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    page.getByRole('button', { name: 'Recargar Bandarlog', exact: true }).click(),
+  ]);
+  await expect(page).toHaveURL(destination);
+  await expect(page.getByLabel('Cronología desplazable')).toBeVisible();
+});
