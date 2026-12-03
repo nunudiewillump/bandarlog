@@ -14,7 +14,7 @@ type StateKey = Actor & { provider: CalendarProvider; stateHash: string };
 export type CalendarStateStore = {
   /** Persist a single intent per actor and provider, replacing previous requests, expiring in ten minutes. */
   begin(input: StateKey & { sealedVerifier: string }): Promise<boolean>;
-  /** Must atomically delete the exact, unexpired state after rechecking session and membership. */
+  /** Must atomically claim the exact, unexpired state after rechecking session and membership. */
   consume(input: StateKey): Promise<string | null>;
 };
 type Keyring = Parameters<typeof sealCalendarCredential>[2];
@@ -45,7 +45,7 @@ export async function beginCalendarAuthorization(
 
 type CalendarCallbackResult =
   | { kind: 'invalid' | 'cancelled' }
-  | { kind: 'authorized'; accessToken: string; sealedRefreshToken: string; expiresIn: number };
+  | { kind: 'authorized'; accessToken: string; sealedRefreshToken: string; expiresIn: number; binding: string };
 
 export async function completeCalendarAuthorization(
   provider: CalendarProvider,
@@ -75,6 +75,7 @@ export async function completeCalendarAuthorization(
     kind: 'authorized',
     accessToken: grant.accessToken,
     expiresIn: grant.expiresIn,
+    binding: key.stateHash,
     sealedRefreshToken: sealCalendarCredential(grant.refreshToken, {
       groupId: actor.groupId,
       userId: actor.userId,

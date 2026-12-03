@@ -58,7 +58,22 @@ test('calendar OAuth states expire, are single-use, and are scoped by actor, gro
     assert.equal(group.rows[0].result.privateId, 'private-1');
     await db.exec('RESET ROLE; SET ROLE bandarlog_user_app');
     await identify('g1','a');
+    const connect = async (hash = state) => (await db.query<{ result: boolean }>(
+      'SELECT bandarlog_api.calendar_provider_connect($1,$2,$3,$4) AS result',
+      ['google', '1'.repeat(64), hash, 'sealed-refresh'],
+    )).rows[0].result;
+    assert.equal(await connect(), false);
     assert.equal(await consume('google','1'), 'sealed');
+    assert.equal(await connect(), true);
+    assert.equal(await connect(), false);
+    await assert.rejects(() => db.query('SELECT * FROM bandarlog_api.calendar_provider_connections'));
+    const status = (await db.query<{ result: Record<string, string> }>(
+      'SELECT bandarlog_api.calendar_provider_connections_for_actor($1) AS result', ['1'.repeat(64)],
+    )).rows[0].result;
+    assert.deepEqual(status, { google: 'queued' });
+    await db.query('SELECT bandarlog_api.calendar_provider_disconnect($1,$2)', ['google', '1'.repeat(64)]);
+    assert.equal(await connect(), false);
+
     assert.equal(await consume('google','1'), null);
     await start();
     const newer = 'b'.repeat(64);
