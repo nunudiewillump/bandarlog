@@ -86,7 +86,7 @@ GRANT EXECUTE ON FUNCTION bandarlog_api.calendar_provider_start(text,text,text,t
 GRANT EXECUTE ON FUNCTION bandarlog_api.calendar_provider_group(text,text) TO bandarlog_http,bandarlog_runtime;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION bandarlog_api.runtime_contract_version() RETURNS integer
-LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $ SELECT 63 $;
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $$ SELECT 63 $$;
 --> statement-breakpoint
 CREATE TABLE bandarlog_api.calendar_provider_connections (
   group_id text NOT NULL,
