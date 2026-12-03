@@ -57,6 +57,10 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     const settings = page.locator('.calendar-settings');
     await settings.locator('summary').filter({ hasText: /^Calendarios$/ }).focus();
     await page.keyboard.press('Enter');
+    const options = settings.getByText('Opciones de calendario', { exact: true });
+    const sync = settings.getByRole('button', { name: 'Sincronizar', exact: true });
+    await expect(sync).toBeDisabled();
+    await options.click();
     await expect(settings.getByText('Sincronización desactivada', { exact: true })).toBeVisible();
     await expect(settings.getByLabel('Mis tareas asignadas')).toBeChecked();
     await expect(settings.locator('.calendar-mascot-desktop')).toBeHidden();
@@ -71,7 +75,14 @@ test('profile, private subscription, conditional refresh, and revoke work withou
         animations: 'disabled',
       });
     }
-    await settings.getByRole('button', { name: 'Conectar calendario' }).click();
+    const probe = /\/api\/calendar\/feed\.ics\?key=/;
+    await context.route(probe, (route) => route.fulfill({ contentType: 'text/plain', body: 'probe' }));
+    await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
+    const [opening] = await Promise.all([context.waitForEvent('page'), sync.click()]);
+    await opening.waitForURL(probe);
+    const openedUrl = opening.url();
+    await opening.close();
+    await context.unroute(probe);
     await expect(settings.locator('.calendar-mascot-mobile')).toBeVisible();
     await settings.getByRole('button', { name: 'Ver enlace', exact: true }).click();
     const input = settings.getByLabel('Enlace privado de suscripción');
@@ -85,8 +96,8 @@ test('profile, private subscription, conditional refresh, and revoke work withou
       await settings.getByRole('button', { name: 'Ver enlace', exact: true }).click();
     }
 
-    await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
-    const appleLink = settings.getByRole('link', { name: 'Sincronizar con Apple Calendar' });
+    expect(openedUrl).toBe(url);
+    const appleLink = settings.getByRole('link', { name: 'Sincronizar', exact: true });
     await expect(appleLink).toHaveAttribute('href', url);
     await expect(appleLink).toHaveAttribute('target', '_blank');
     await expect(appleLink).toHaveAttribute('rel', 'noopener noreferrer');
@@ -131,6 +142,7 @@ test('profile, private subscription, conditional refresh, and revoke work withou
 
     await page.reload();
     await settings.getByText('Calendarios', { exact: true }).click();
+    await options.click();
     await expect(settings.getByText('Enlace consultado', { exact: false })).toBeVisible();
     expect(
       (await page.request.get('/api/calendar/settings').then((r) => r.json())).subscriptionUrl,
