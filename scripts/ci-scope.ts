@@ -143,12 +143,15 @@ export function selectTests(
   calendarProviderAppendVerified = false,
 ): TestPlan {
   const calendarOnly = /^(?:server\/(?:calendar-[a-z-]+|index|db|global-operations|http-security)\.ts|src\/CalendarSettings\.tsx|tests\/(?:calendar-[a-z-]+|project-migration|ci-plan)\.test\.ts|tests\/browser\/calendar-[a-z-]+\.spec\.ts|scripts\/ci-(plan|scope)\.ts|docs\/calendar-sync\/[a-z-]+\.md)$/;
+  const homeVineOnly = /^(?:src\/(?:MobileCompletionVine\.tsx|mobile-completion-vine\.css)|tests\/browser\/home-quick-actions\.spec\.ts)$/;
   const journal = 'migrations/meta/_journal.json';
   if (!forceFull && calendarProviderAppendVerified && paths.includes(journal) &&
       calendarProviderMigrationPaths.every(path => paths.includes(path)) &&
-      paths.every(path => path === journal || calendarProviderMigrationPaths.includes(path) || calendarOnly.test(path))) {
+      paths.every(path => path === journal || calendarProviderMigrationPaths.includes(path) || calendarOnly.test(path) || homeVineOnly.test(path))) {
     const node = cases('calendar-authorization calendar-credentials calendar-provider-config calendar-provider-http calendar-provider-jobs calendar-provider-state calendar-provider-sync calendar-providers calendar-reconciliation calendar-sync auth-security identity-proxy project-migration groups-postgres ci-plan').sort();
-    const browser = cases('calendar-providers-ui calendar-sync', true).sort();
+    const browser = cases(paths.some(path => homeVineOnly.test(path))
+      ? 'calendar-providers-ui calendar-sync home-quick-actions'
+      : 'calendar-providers-ui calendar-sync', true).sort();
     if (node.every(file => available.node.includes(file)) && browser.every(file => available.browser.includes(file)))
       return { node, browser, full: false, reasons: ['Proveedor de calendario: migraciones verificadas, OAuth, permisos, trabajos, interfaz y regresión Apple.'] };
   }
@@ -170,6 +173,10 @@ export function selectTests(
   const reasons: string[] = [];
   let full = forceFull;
   for (const path of paths) {
+    if (homeVineOnly.test(path) && available.browser.includes('tests/browser/home-quick-actions.spec.ts')) {
+      browser.add('tests/browser/home-quick-actions.spec.ts');
+      continue;
+    }
     // This regression file is introduced separately; either merge order works.
     if (
       available.browser.includes('tests/browser/mobile-canopy.spec.ts') &&

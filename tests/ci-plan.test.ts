@@ -308,6 +308,10 @@ test('provider append runs calendar/browser/permissions, but extra unrelated cha
   const selected = selectTests(scope, inventory(), false, false, true);
   assert.equal(selected.full,false);
   assert.deepEqual(selected.browser,['tests/browser/calendar-providers-ui.spec.ts','tests/browser/calendar-sync.spec.ts']);
+  const withVine = selectTests([...scope, 'src/MobileCompletionVine.tsx', 'src/mobile-completion-vine.css'], inventory(), false, false, true);
+  assert.equal(withVine.full, false);
+  assert.deepEqual(withVine.browser, [...selected.browser, 'tests/browser/home-quick-actions.spec.ts']);
+  assert.deepEqual(withVine.node, selected.node);
   assert.ok(selected.node.includes('tests/calendar-provider-jobs.test.ts'));
   assert.ok(selected.node.includes('tests/groups-postgres.test.ts'));
   assert.equal(selectTests(scope, inventory(), false, false, false).full,true);

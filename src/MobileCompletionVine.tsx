@@ -16,16 +16,11 @@ export function MobileCompletionVine({ eventId }: { eventId: number }) {
       const summary = home.querySelector('.focus-counts');
       if (!summary?.getClientRects().length) {
         stage.removeAttribute('data-home-vine-ready');
-        stage.removeAttribute('data-home-vine-offscreen');
         return;
       }
-      const headerBox = header.getBoundingClientRect();
-      const summaryBox = summary.getBoundingClientRect();
-      const drop = Math.round(summaryBox.bottom - headerBox.top);
-      stage.style.setProperty('--home-vine-drop', `${drop}px`);
+      stage.style.setProperty('--home-vine-drop', `${Math.round(summary.getBoundingClientRect().bottom)}px`);
+      stage.style.setProperty('--home-vine-header-bottom', `${Math.round(header.getBoundingClientRect().bottom)}px`);
       stage.setAttribute('data-home-vine-ready', '');
-      stage.toggleAttribute('data-home-vine-offscreen',
-        drop < headerBox.height + 10 || summaryBox.bottom + 51 > window.innerHeight);
     };
     alignVine();
     const observer = new ResizeObserver(alignVine);

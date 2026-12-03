@@ -228,14 +228,23 @@ test.describe('touch Home', () => {
       const firstTask = document.querySelector('.mobile-focus [data-task-id]')!.getBoundingClientRect();
       return {
         visualTop: image.top + image.height * 0.22,
-        visualBottom: image.bottom,
+        visualBottom: image.top + image.height * .91,
+        visualWidth: image.width * (452 / 569),
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        imageLeft: image.left,
+        imageRight: image.right,
         summaryBottom: summary.bottom,
         firstTaskTop: firstTask.top,
         rope: parseFloat(getComputedStyle(swing, '::before').height),
         pointerEvents: getComputedStyle(swing).pointerEvents,
       };
     });
+    expect(position.visualWidth).toBeGreaterThanOrEqual(position.viewportWidth / 4);
+    expect(position.imageLeft).toBeGreaterThanOrEqual(0);
+    expect(position.imageRight).toBeLessThanOrEqual(position.viewportWidth);
     expect(position.visualTop).toBeGreaterThan(position.summaryBottom);
+    expect(position.visualBottom).toBeLessThan(position.viewportHeight);
     expect(position.visualBottom).toBeLessThan(position.firstTaskTop);
     expect(position.rope).toBeGreaterThan(80);
     expect(position.pointerEvents).toBe('none');
