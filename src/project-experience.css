@@ -8,7 +8,7 @@
 .mobile-pwa-no-zoom {
   touch-action: pan-x pan-y;
 }
-.evaluation-templates-shortcut {
+.projects-heading-actions .evaluation-templates-shortcut {
   display: inline-grid;
   place-items: center;
   inline-size: 44px;
@@ -43,7 +43,7 @@
     align-items: stretch;
   }
 
-  .projects-heading-actions > button {
+  .main .projects-heading-actions > button {
     min-width: 0;
     padding: 6px 8px;
     gap: 6px;

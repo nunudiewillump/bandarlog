@@ -57,8 +57,8 @@ test('coordination assigns a published version from the template menu', async ({
   const newProject = page.getByRole('button', { name: 'Nuevo proyecto' });
   await expect(templates).toBeVisible();
   await expect(newProject).toBeVisible();
-  const left = (await templates.boundingBox())!;
-  const right = (await newProject.boundingBox())!;
+  const left = (await newProject.boundingBox())!;
+  const right = (await templates.boundingBox())!;
   expect(left.x + left.width).toBeLessThan(right.x);
   expect(left.y + left.height / 2).toBeCloseTo(right.y + right.height / 2);
   for (const style of ['background-color', 'color'])

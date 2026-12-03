@@ -2063,7 +2063,7 @@ function App() {
                       {evaluationTemplatesEnabled && (
                         <button
                           type="button"
-                          className="secondary evaluation-templates-shortcut"
+                          className="primary evaluation-templates-shortcut"
                           aria-label="Plantillas de evaluación"
                           title="Plantillas de evaluación"
                           onClick={() => setEvaluationTemplatesOpen(true)}
