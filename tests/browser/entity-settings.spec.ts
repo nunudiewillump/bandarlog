@@ -88,6 +88,8 @@ for (const width of [320, 1440])
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
     await expect(dialog.locator('.reassign > summary > span')).toHaveCSS('clip-path', 'none');
+    await expect(dialog.locator('.reassign > summary')).toHaveCSS('border-bottom-width', '0px');
+    await expect(dialog.getByRole('button', { name: 'Eliminar tarea', exact: true })).toHaveCSS('border-top-width', '1px');
     await dialog.locator('.reassign > summary').click();
     await dialog.getByLabel('Título', { exact: true }).fill('Tarea editada desde engranaje');
     await dialog.getByRole('button', { name: 'Guardar cambios', exact: true }).click();

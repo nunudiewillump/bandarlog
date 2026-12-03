@@ -150,6 +150,7 @@
 .entity-settings-panel .task-management summary {
   justify-content: flex-start;
   min-height: 48px;
+  border-bottom: 0;
 }
 .entity-settings-panel .task-management summary > span {
   position: static;

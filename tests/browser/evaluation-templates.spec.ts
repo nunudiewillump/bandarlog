@@ -65,11 +65,23 @@ test('coordination opens the lazy editor, saves and publishes a template on mobi
   await page.goto('/?view=projects');
   const opener = page.getByRole('button', { name: 'Plantillas de evaluación' });
   await expect(opener).toBeVisible();
-  await expect(opener).toHaveText('');
-  const shortcutBox = (await opener.boundingBox())!;
-  const newProjectBox = (await page.getByRole('button', { name: 'Nuevo proyecto', exact: true }).boundingBox())!;
-  expect(shortcutBox.width).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(shortcutBox.y - newProjectBox.y)).toBeLessThan(8);
+  const label = opener.getByText('Plantillas de evaluación', { exact: true });
+  const createProject = page.getByRole('button', { name: 'Nuevo proyecto', exact: true });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect(label).toBeVisible();
+    const shortcutBox = (await opener.boundingBox())!;
+    const newProjectBox = (await createProject.boundingBox())!;
+    expect(shortcutBox.height).toBeGreaterThanOrEqual(44);
+    expect(shortcutBox.height).toBe(newProjectBox.height);
+    expect(shortcutBox.y).toBe(newProjectBox.y);
+    expect(shortcutBox.x).toBeGreaterThanOrEqual(newProjectBox.x + newProjectBox.width);
+    expect(shortcutBox.x + shortcutBox.width).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(opener).toBeVisible();
+  await expect(label).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 850 });
   expect(requests).toBe(0);
   expect(modules).toHaveLength(0);
   await opener.focus();

@@ -11,6 +11,7 @@ async function setup(
     archived?: boolean;
     team?: boolean;
     blockedOverdue?: boolean;
+    editableSchedule?: boolean;
     sharedFixture?: ReturnType<typeof mobileFixture>;
   } = {},
 ) {
@@ -21,6 +22,13 @@ async function setup(
   fixture.allTasks.forEach((t, i) => {
     t.status = i === 0 ? 'pending' : i === 1 ? 'in_progress' : i === 2 ? 'blocked' : 'done';
   });
+  if (options.editableSchedule) {
+    fixture.data.members[0].role = 'responsible';
+    fixture.allTasks.slice(0, 4).forEach((task, i) => {
+      task.due = `2028-05-0${i + 1}T12:00:00Z`;
+    });
+    fixture.allTasks[3].status = 'pending';
+  }
   if (options.archived) fixture.data.projects.forEach((p) => (p.archived = 'true'));
   if (options.team)
     fixture.data.assignments = fixture.data.assignments.filter((a) => a.userId !== fixture.user.id);
@@ -59,9 +67,12 @@ async function setup(
       if (body.expectedUpdatedAt !== task.updatedAt)
         return route.fulfill({ status: 409, json: { error: 'Otra sesión cambió esta tarea' } });
       Object.assign(task, {
-        status: body.status,
+        ...(body.due ? { due: body.due } : {}),
+        ...(body.status ? {
+          status: body.status,
+          completedAt: body.status === 'done' ? new Date().toISOString() : null,
+        } : {}),
         updatedAt: new Date(Date.now() + calls.length).toISOString(),
-        completedAt: body.status === 'done' ? new Date().toISOString() : null,
       });
       return route.fulfill({ json: { ok: true, task: structuredClone(task) } });
     }
@@ -475,3 +486,25 @@ test('desktop uses a direct start button; keyboard and reduced-motion work witho
   await mkdir(captures, { recursive: true });
   await page.screenshot({ path: captures + '/home-1440.png', fullPage: true });
 });
+
+for (const width of [390, 1440]) {
+  test(`Home replaces a postponed featured task without reloading (${width}px)`, async ({ page }) => {
+    const { calls } = await setup(page, width, { editableSchedule: true });
+    const titles = page.locator(width < 768
+      ? '.mobile-focus .mobile-task-open > strong'
+      : '.desktop-focus .desktop-task-title');
+    await expect(titles).toHaveText(['Mi tarea 1', 'Mi tarea 2', 'Mi tarea 3']);
+    await page.getByRole('button', { name: 'Mi tarea 1', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Ajustes de la tarea', exact: true }).click();
+    const settings = dialog.getByRole('region', { name: 'Ajustes de la tarea', exact: true });
+    await settings.getByText('Editar tarea', { exact: true }).click();
+    await settings.getByLabel('Fecha límite').fill('2028-05-20');
+    await settings.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(settings.getByLabel('Fecha límite')).toBeHidden();
+    await settings.getByRole('button', { name: 'Cerrar ajustes' }).click();
+    await dialog.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(titles).toHaveText(['Mi tarea 2', 'Mi tarea 3', 'Mi tarea 4']);
+    expect(calls.map(({ id }) => id)).toEqual(['v2-task-0']);
+  });
+}

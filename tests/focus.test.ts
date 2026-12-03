@@ -61,25 +61,28 @@ test('team pending color has exact 30 and 60 percent boundaries and handles an e
     assert.equal(teamPendingTone(pending, total), tone);
 });
 
-test('Home ranks in-progress before overdue pending work, keeps blocked work visible and caps the initial list', () => {
+test('Home takes the three closest deadlines regardless of status and reranks after an edit', () => {
   const { data, user } = mobileFixture(1);
-  const now = Date.now();
   data.tasks.forEach((t) => (t.status = 'done'));
   const [late, ongoing, blocked, next] = data.tasks;
   late.status = 'pending';
-  late.due = new Date(now - 1000).toISOString();
+  late.due = '2028-04-01T22:00:00Z';
   ongoing.status = 'in_progress';
-  ongoing.due = new Date(now + 100000).toISOString();
+  ongoing.due = '2028-04-08T22:00:00Z';
   blocked.status = 'blocked';
+  blocked.due = '2028-04-04T22:00:00Z';
   next.status = 'pending';
-  next.due = new Date(now + 200000).toISOString();
-  assert.deepEqual(
-    smartFocus(data, user, now).featured.map((t) => t.id),
-    [ongoing.id, late.id, blocked.id],
-  );
-  blocked.status = 'done';
-  assert.deepEqual(
-    smartFocus(data, user, now).featured.map((t) => t.id),
-    [ongoing.id, late.id, next.id],
-  );
+  next.due = '2028-04-03T22:00:00Z';
+
+  assert.deepEqual(smartFocus(data, user).featured.map((t) => t.id), [
+    late.id, next.id, blocked.id,
+  ]);
+  late.due = '2028-05-01T22:00:00Z';
+  assert.deepEqual(smartFocus(data, user).featured.map((t) => t.id), [
+    next.id, blocked.id, ongoing.id,
+  ]);
+  ongoing.due = '2028-04-04T11:00:00Z';
+  assert.deepEqual(smartFocus(data, user).featured.map((t) => t.id), [
+    ongoing.id, next.id, blocked.id,
+  ]);
 });
