@@ -123,6 +123,12 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     expect(ics).toContain('SUMMARY:Prueba P5 · Material');
     expect(ics).toContain('DTSTART;VALUE=DATE:20260329\r\nDTEND;VALUE=DATE:20260330');
     const etag = feed.headers().etag;
+    const scopedUrl = url.replace('/api/', '/g/' + session.group.privateId + '/api/');
+    const scoped = await provider.get(scopedUrl);
+    expect(scoped.status()).toBe(200);
+    expect(scoped.headers().etag).toBe(etag);
+    expect(scoped.headers()['cache-control']).toBe('private, no-store');
+    expect((await provider.get(scopedUrl.replace(session.group.privateId, 'f'.repeat(32)))).status()).toBe(404);
     expect((await provider.get(url, { headers: { 'If-None-Match': 'W/' + etag } })).status()).toBe(
       304,
     );
@@ -154,6 +160,7 @@ test('profile, private subscription, conditional refresh, and revoke work withou
     await expect(input).not.toHaveValue(url);
     const newUrl = await input.inputValue();
     expect((await provider.get(url, { headers: { 'If-None-Match': '*' } })).status()).toBe(404);
+    expect((await provider.get(scopedUrl)).status()).toBe(404);
     expect((await provider.get(newUrl)).status()).toBe(200);
 
     await page.setViewportSize({ width: 1440, height: 1150 });
@@ -179,5 +186,38 @@ test('profile, private subscription, conditional refresh, and revoke work withou
   } finally {
     await provider.dispose();
     await page.request.delete('/api/tasks/' + id, { headers });
+  }
+});
+
+test('installed iOS PWA navigates in scope without opening a sheet', async ({ page, context }) => {
+  const session = await login(page);
+  const scope = '/g/' + session.group.privateId;
+  const settingsPath = scope + '/api/calendar/settings';
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+    window.open = () => { throw Error('Installed calendar flow must not open a popup'); };
+  });
+  const probe = new RegExp(scope + '/api/calendar/feed\\.ics\\?key=[0-9a-f]{64}$');
+  await context.route(probe, (route) =>
+    route.fulfill({ contentType: 'text/plain', body: 'probe' }),
+  );
+  try {
+    await page.goto(scope + '/?view=profile');
+    const settings = page.locator('.calendar-settings');
+    await settings.locator('summary').filter({ hasText: /^Calendarios$/ }).click();
+    await settings.getByRole('button', { name: 'Apple Calendar', exact: true }).click();
+    const button = settings.getByRole('button', { name: 'Sincronizar', exact: true });
+    await expect(button).toBeEnabled();
+    await Promise.all([page.waitForURL(probe), button.click()]);
+    expect(context.pages()).toHaveLength(1);
+    await expect(page.locator('body')).toHaveText('probe');
+  } finally {
+    const current = await page.request.get(settingsPath).then((r) => r.json());
+    if (current.enabled) {
+      expect((await page.request.post(settingsPath, {
+        headers: { 'X-CSRF-Token': session.csrf },
+        data: { action: 'disable', version: current.version },
+      })).ok()).toBeTruthy();
+    }
   }
 });

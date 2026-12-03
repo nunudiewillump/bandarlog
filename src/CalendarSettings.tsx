@@ -14,7 +14,26 @@ const providers = [
   ['Otros calendarios', Link2],
 ] as const;
 
+function installedOnIOS() {
+  const appleNavigator = navigator as Navigator & { standalone?: boolean };
+  return appleNavigator.standalone === true || (
+    window.matchMedia('(display-mode: standalone)').matches &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  );
+}
+
+function installedAppleURL(input: string): string | undefined {
+  const url = new URL(input);
+  const scope = window.location.pathname.match(/^\/g\/[a-f0-9]{32}(?=\/|$)/)?.[0] ?? '';
+  if (url.origin !== window.location.origin || url.pathname !== '/api/calendar/feed.ics')
+    return undefined;
+  url.pathname = scope + url.pathname;
+  return url.href;
+}
+
 export default function CalendarSettings() {
+  const iosApp = installedOnIOS();
   const [provider, setProvider] = useState<(typeof providers)[number][0]>();
   const urlInput = useRef<HTMLInputElement>(null);
   const confirmationTrigger = useRef<HTMLButtonElement>(null);
@@ -22,6 +41,7 @@ export default function CalendarSettings() {
   const [settings, setSettings] = useState<Settings>();
   const [draft, setDraft] = useState<CalendarPreferences>();
   const [link, setLink] = useState('');
+  const appleHref = link && (iosApp ? installedAppleURL(link) : link);
   const [showUrl, setShowUrl] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -55,7 +75,7 @@ export default function CalendarSettings() {
     }
   }
 
-  async function save(action: 'enable' | 'save' | 'rotate' | 'disable', launch?: Window) {
+  async function save(action: 'enable' | 'save' | 'rotate' | 'disable', launch?: Window | 'installed-apple') {
     if (!settings || requestInFlight.current) return;
     requestInFlight.current = true;
     setBusy(true);
@@ -69,6 +89,12 @@ export default function CalendarSettings() {
         ...(action === 'enable' || action === 'save' ? { preferences: draft } : {}),
       });
       apply(next);
+      if (launch === 'installed-apple') {
+        const destination = next.subscriptionUrl && installedAppleURL(next.subscriptionUrl);
+        if (!destination) throw new Error('No se pudo abrir Calendario desde la app instalada.');
+        window.location.assign(destination);
+        return;
+      }
       if (launch) {
         if (!next.subscriptionUrl || launch.closed) {
           launch.close();
@@ -87,7 +113,7 @@ export default function CalendarSettings() {
         }[action],
       );
     } catch (reason) {
-      launch?.close();
+      if (launch && launch !== 'installed-apple') launch.close();
       setError((reason as Error).message);
       if ((reason as { status?: number }).status === 409) {
         setLink('');
@@ -101,6 +127,10 @@ export default function CalendarSettings() {
 
   function connectApple() {
     if (!settings || settings.enabled || requestInFlight.current) return;
+    if (iosApp) {
+      void save('enable', 'installed-apple');
+      return;
+    }
     // Open during the tap, before the asynchronous creation of the private URL.
     const launch = window.open('about:blank', '_blank');
     if (!launch) {
@@ -218,8 +248,14 @@ export default function CalendarSettings() {
               ))}
             </div>
             <div className="calendar-actions">
-              {provider === 'Apple Calendar' && link && !busy ? (
-                <a className="primary" href={link} target="_blank" rel="noopener noreferrer">
+              {provider === 'Apple Calendar' && appleHref && !busy ? (
+                <a
+                  className="primary"
+                  href={appleHref}
+                  target={iosApp ? '_self' : '_blank'}
+                  referrerPolicy="no-referrer"
+                  rel="noopener noreferrer"
+                >
                   Sincronizar
                 </a>
               ) : provider && settings?.enabled && !link ? (
