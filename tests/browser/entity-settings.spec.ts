@@ -119,10 +119,7 @@ for (const width of [320, 1440])
     ).toBeFocused();
     await page.goto(`/?view=commission&project=camp&commission=${created.id}`);
     await gear.click();
-    await settings.locator('.commission-delete > summary').click();
-    await settings
-      .getByRole('button', { name: 'Confirmar eliminación de comisión', exact: true })
-      .click();
+    await settings.getByRole('button', { name: 'Eliminar comisión', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: `Comisión editada ${width}`, exact: true }),
     ).toHaveCount(0);

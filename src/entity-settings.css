@@ -159,7 +159,7 @@
   clip-path: none;
 }
 
-.entity-settings-panel .task-delete-action {
+.entity-settings-panel .settings-delete-action {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -173,4 +173,18 @@
   font: inherit;
   font-weight: 700;
   text-align: left;
+}
+
+.entity-settings-panel .settings-delete-block {
+  border-top: 1px solid #dce2d5;
+  padding-block-start: 8px;
+}
+.entity-settings-panel .settings-delete-block p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.entity-settings-panel .settings-delete-block .settings-delete-action {
+  border-top: 0;
+  width: 100%;
 }

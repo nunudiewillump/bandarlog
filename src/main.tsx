@@ -39,6 +39,7 @@ import {
 import { AdminGuidePreview } from './AdminGuidePreview';
 import { artworkThemes, inferArtworkTheme } from '../shared/scout-catalog';
 import { projectTypes, projectType, projectTypeName, projectView } from '../shared/project-types';
+import { MobileCompletionVine } from './MobileCompletionVine';
 import { installMobilePwaZoom } from './pwa';
 import { lockBodyScroll } from './scroll-lock';
 import { createRoot } from 'react-dom/client';
@@ -307,7 +308,7 @@ function App() {
     setGroupEvaluationsOpen(true);
   }
   const showEvaluationTemplates =
-    view === 'projects' && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
+    (view === 'projects' || showGroupEvaluations) && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
   const [openGuideFor, setOpenGuideFor] = useState('');
   const guideScope = me && data.group ? JSON.stringify([data.group.id, me.id, me.role]) : '';
   const showAdminGuide = Boolean(manage && guideScope && openGuideFor === guideScope);
@@ -1718,7 +1719,11 @@ function App() {
           <ForestHeader
             className="app-forest-header"
             effectsEnabled={forestEffects}
-            underCanopy={!desktopCanopy && celebration}
+            underCanopy={!desktopCanopy && (
+              view === 'home' && !showAdminPreview && !showGroupEvaluations && celebrationId !== undefined
+                ? <MobileCompletionVine key={celebrationId} eventId={celebrationId} />
+                : celebration
+            )}
             avatar={<Avatar user={me} small />}
             onHome={() => navigate('home')}
             onProfile={() => navigate('profile')}
@@ -1967,9 +1972,17 @@ function App() {
                 </div>
               </>
             )}
-            {showGroupEvaluations && (
+            {showGroupEvaluations && !showEvaluationTemplates && (
               <Suspense fallback={<p role="status">Cargando evaluaciones…</p>}>
-                <GroupEvaluations key={me.id} initialId={initialEvaluationId} onBack={() => setGroupEvaluationsOpen(false)} />
+                <GroupEvaluations
+                  key={me.id}
+                  initialId={initialEvaluationId}
+                  onBack={() => setGroupEvaluationsOpen(false)}
+                  onTemplates={manage && evaluationTemplatesEnabled ? () => {
+                    setInitialEvaluationId(undefined);
+                    setEvaluationTemplatesOpen(true);
+                  } : undefined}
+                />
               </Suspense>
             )}
             {['tasks', 'alerts'].includes(view) && (
@@ -2026,6 +2039,7 @@ function App() {
                   onOpenTask={setSelected}
                   onCreateAction={(action) => { setEvaluationAction(action); setModal('evaluation-action'); }}
                   onClosed={() => { void load().catch(() => {}); }}
+                  backLabel={showGroupEvaluations ? 'Volver a Mis evaluaciones' : undefined}
                   onBack={() => {
                     if (evaluationClosingProject) navigate('project', evaluationClosingProject);
                     else {
@@ -2046,8 +2060,14 @@ function App() {
                   {manage && (
                     <div className="projects-heading-actions">
                       {evaluationTemplatesEnabled && (
-                        <button className="primary" onClick={() => setEvaluationTemplatesOpen(true)}>
-                          Plantillas de evaluación
+                        <button
+                          type="button"
+                          className="secondary evaluation-templates-shortcut"
+                          aria-label="Plantillas de evaluación"
+                          title="Plantillas de evaluación"
+                          onClick={() => setEvaluationTemplatesOpen(true)}
+                        >
+                          <ClipboardCheck size={19} aria-hidden="true" />
                         </button>
                       )}
                       <button className="primary" onClick={() => setModal('project')}>
@@ -2735,7 +2755,7 @@ function App() {
                           )}
                         <button
                           type="button"
-                          className="task-delete-action danger"
+                          className="settings-delete-action danger"
                           disabled={busy}
                           onClick={() =>
                             void run(async () => {
@@ -2837,6 +2857,7 @@ function App() {
                 <h3>Actividad reciente</h3>
                 <div className="activity-list">
                   <PagedActivity
+                    key={detail.id}
                     initial={data.activity.filter((a) => a.taskId === detail.id)}
                     taskId={detail.id}
                     revision={data}

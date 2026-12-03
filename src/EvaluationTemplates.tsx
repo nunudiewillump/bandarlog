@@ -142,6 +142,7 @@ function Actions({
 
 export default function EvaluationTemplates({
   onBack,
+  backLabel = 'Volver a proyectos',
   initialResultId,
   closingProjectId,
   commissions,
@@ -156,6 +157,7 @@ export default function EvaluationTemplates({
   onOpenTask,
 }: {
   onBack: () => void;
+  backLabel?: string;
   initialResultId: string | null;
   closingProjectId: string | null;
   commissions: Commission[];
@@ -357,7 +359,7 @@ export default function EvaluationTemplates({
             <button
               type="button"
               className="secondary"
-              aria-label="Volver a proyectos"
+              aria-label={backLabel}
               disabled={busy}
               onClick={onBack}
             >

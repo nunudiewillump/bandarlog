@@ -205,6 +205,28 @@ test.describe('touch Home', () => {
     await expect(page.locator('.task-celebration')).toHaveCount(0);
     await expect(finish).toContainText('Guardando');
     await expect(page.locator('.task-celebration')).toBeVisible();
+    const vine = page.locator('.app-forest-header [data-home-vine-ready] .vine-swing');
+    await expect(vine).toHaveCSS('animation-name', 'home-vine-cross');
+    const position = await vine.evaluate((swing) => {
+      const animation = swing.getAnimations()[0];
+      animation.pause();
+      animation.currentTime = 1056;
+      const image = swing.querySelector('img')!.getBoundingClientRect();
+      const summary = document.querySelector('.mobile-focus .focus-counts')!.getBoundingClientRect();
+      const firstTask = document.querySelector('.mobile-focus [data-task-id]')!.getBoundingClientRect();
+      return {
+        visualTop: image.top + image.height * 0.22,
+        visualBottom: image.bottom,
+        summaryBottom: summary.bottom,
+        firstTaskTop: firstTask.top,
+        rope: parseFloat(getComputedStyle(swing, '::before').height),
+        pointerEvents: getComputedStyle(swing).pointerEvents,
+      };
+    });
+    expect(position.visualTop).toBeGreaterThan(position.summaryBottom);
+    expect(position.visualBottom).toBeLessThan(position.firstTaskTop);
+    expect(position.rope).toBeGreaterThan(80);
+    expect(position.pointerEvents).toBe('none');
     expect(calls).toHaveLength(1);
     await page
       .locator('.undo-toast')

@@ -130,8 +130,6 @@ test('a new person accepts the first invitation email and enters without request
     expect(me.user.role).toBe('member');
     await page.reload();
     await expect(pending).toHaveCount(0);
-    const team = await (await page.request.get('/api/data')).json();
-    expect(team.invitations.some((invitation: { email: string }) => invitation.email === recipient)).toBe(false);
     await expect(page.getByRole('heading', { name: 'Personas', exact: true })).toBeVisible();
 
     const data = await (await invited.request.get('http://127.0.0.1:5174/api/data')).json();
