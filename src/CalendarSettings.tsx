@@ -11,7 +11,7 @@ const providers = [
   [
     'Apple Calendar',
     Apple,
-    'Copia el enlace y abre la app Calendario. En iPhone o iPad: Calendarios → Añadir calendario → Añadir suscripción a calendario. Pega el enlace y toca Buscar o Suscribirse. En Mac: Archivo → Nueva suscripción a calendario.',
+    'Abre el enlace y sigue los pasos de Calendario. Si no se abre, copia el enlace y pégalo en Calendarios → Añadir calendario → Añadir suscripción a calendario. En Mac: Archivo → Nueva suscripción a calendario.',
   ],
   [
     'Google Calendar',
@@ -215,11 +215,9 @@ export default function CalendarSettings() {
         <div id={instructionsId} hidden={!provider} className="calendar-provider-instructions">
           <p>{instructions}</p>
           {provider === 'Apple Calendar' && link && (
-            <div className="calendar-actions">
-              <button type="button" className="primary" onClick={() => void copy()}>
-                <Copy size={16} aria-hidden="true" /> Copiar enlace de suscripción
-              </button>
-            </div>
+            <a className="text-link" href={link} target="_blank" rel="noopener noreferrer">
+              Sincronizar con Apple Calendar
+            </a>
           )}
           {provider === 'Google Calendar' && (
             <a
@@ -292,11 +290,9 @@ export default function CalendarSettings() {
             {link && (
               <>
                 <div className="calendar-actions">
-                  {provider !== 'Apple Calendar' && (
-                    <button type="button" className="primary" onClick={() => void copy()}>
-                      <Copy size={16} aria-hidden="true" /> Copiar enlace
-                    </button>
-                  )}
+                  <button type="button" className="primary" onClick={() => void copy()}>
+                    <Copy size={16} aria-hidden="true" /> Copiar enlace
+                  </button>
                   <button
                     type="button"
                     className="text-link"
