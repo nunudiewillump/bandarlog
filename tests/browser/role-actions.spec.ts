@@ -34,8 +34,12 @@ for (const role of ['scouter', 'responsible', 'coordination', 'admin']) {
     await expect(page.getByRole('button', { name: 'Invitar personas', exact: true })).toHaveCount(
       role === 'admin' ? 1 : 0,
     );
-    const deletion = page.locator('.person-removal');
-    if (role === 'admin') await expect(deletion.first()).toBeVisible();
+    const otherPerson = page.locator('.people-card').filter({ hasText: 'Otra persona' });
+    await expect(otherPerson).toHaveCount(1);
+    const deletion = otherPerson.locator('.person-removal');
+    await expect(deletion).toBeHidden();
+    await otherPerson.locator('.people-card-summary').click();
+    if (role === 'admin') await expect(deletion).toBeVisible();
     else await expect(deletion).toHaveCount(0);
     await expect(
       page.locator('.sidebar nav').getByRole('button', { name: 'Proyectos', exact: true }),
