@@ -42,6 +42,18 @@ export function globalOperations(connection: any, scoped: any) {
       one(sql`select bandarlog_api.register_dispatch_key(${id},${fingerprint}) as value`),
     dispatchKeyFingerprint: (id: string): Promise<string | null> =>
       one(sql`select bandarlog_api.dispatch_key_fingerprint(${id}) as value`),
+    calendarProviderGroup: (provider: 'google' | 'outlook', state: string): Promise<Group | null> =>
+      one(sql`select bandarlog_api.calendar_provider_group(${provider},${state}) as value`),
+    calendarProviderJobNext: (providers: readonly string[]): Promise<string | null> =>
+      one(sql`select bandarlog_api.calendar_provider_next(${JSON.stringify(providers)}::jsonb) as value`),
+    calendarProviderJobClaim: (providers: readonly string[], lease: string) =>
+      one(sql`select bandarlog_api.calendar_provider_claim(${JSON.stringify(providers)}::jsonb,${lease}::uuid) as value`),
+    calendarProviderJobSnapshot: (binding: string, lease: string) =>
+      one(sql`select bandarlog_api.calendar_provider_snapshot(${binding},${lease}::uuid) as value`),
+    calendarProviderJobFence: (binding: string, lease: string, revision: string | null): Promise<boolean> =>
+      one(sql`select bandarlog_api.calendar_provider_fence(${binding},${lease}::uuid,${revision}) as value`),
+    calendarProviderJobWrite: (binding: string, lease: string, revision: string | null, change: object): Promise<boolean> =>
+      one(sql`select bandarlog_api.calendar_provider_write(${binding},${lease}::uuid,${revision},${JSON.stringify(change)}::jsonb) as value`),
     calendarFeed: (hash: string, observe: boolean): Promise<CalendarFeed | null> =>
       one(sql`select bandarlog_api.calendar_feed(${hash},${observe}) as value`),
     recordCalendar: (data: { requests: number; errors: number; notModified: number; generated: number; ms: number; bytes: number }) =>

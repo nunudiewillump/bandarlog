@@ -1,12 +1,38 @@
 import { Folder, Users } from 'lucide-react';
 import { DisclosureSummary } from './DisclosureSummary';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Apple, Calendar, CalendarDays, Copy, Link2, Mail } from 'lucide-react';
 import type { CalendarPreferences, CalendarSettings as Settings } from '../shared/calendar-sync';
 import { api } from './api';
 import { NeckerchiefMascot } from './NeckerchiefMascot';
 
 const path = '/calendar/settings';
+const providersPath = '/calendar/providers';
+type AutomaticProvider = 'google' | 'outlook';
+type ProviderConnection = {
+  provider: AutomaticProvider;
+  status: 'disconnected' | 'pending' | 'connected' | 'reconnect_required';
+  lastSyncAt?: string | null;
+};
+const providerIds = {
+  'Google Calendar': 'google',
+  Outlook: 'outlook',
+} as const;
+
+function providerId(name: string | undefined): AutomaticProvider | undefined {
+  return name === 'Google Calendar' || name === 'Outlook' ? providerIds[name] : undefined;
+}
+
+function oauthTarget(value: string, provider: AutomaticProvider): URL {
+  const url = new URL(value);
+  const expected = new URL(provider === 'google'
+    ? 'https://accounts.google.com/o/oauth2/v2/auth'
+    : 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
+  if (url.origin !== expected.origin || url.pathname !== expected.pathname ||
+      url.username || url.password || url.hash)
+    throw new Error('Invalid calendar authorization URL');
+  return url;
+}
 const providers = [
   ['Apple Calendar', Apple],
   ['Google Calendar', Calendar],
@@ -35,6 +61,19 @@ function installedAppleURL(input: string): string | undefined {
 export default function CalendarSettings() {
   const iosApp = installedOnIOS();
   const [provider, setProvider] = useState<(typeof providers)[number][0]>();
+  const root = useRef<HTMLDetailsElement>(null);
+  const [providerConnections, setProviderConnections] = useState<ProviderConnection[]>([]);
+  const [providerLoading, setProviderLoading] = useState(false);
+  const [providerBusy, setProviderBusy] = useState(false);
+  const [providerUnavailable, setProviderUnavailable] = useState(false);
+  const [providerError, setProviderError] = useState('');
+  const [callbackError, setCallbackError] = useState<AutomaticProvider>();
+  const [confirmDisconnect, setConfirmDisconnect] = useState<AutomaticProvider>();
+  const providerRequest = useRef(false);
+  const providerAction = useRef(false);
+  const id = providerId(provider);
+  const automatic = providerConnections.find((connection) => connection.provider === id);
+  const manual = !id || (!automatic && !providerLoading && !providerUnavailable);
   const urlInput = useRef<HTMLInputElement>(null);
   const confirmationTrigger = useRef<HTMLButtonElement>(null);
   const requestInFlight = useRef(false);
@@ -48,6 +87,90 @@ export default function CalendarSettings() {
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState<'disable' | 'rotate'>();
   const changed = JSON.stringify(draft) !== JSON.stringify(settings?.preferences);
+
+  async function loadProviders() {
+    if (providerRequest.current) return;
+    providerRequest.current = true;
+    setProviderLoading(true);
+    try {
+      const result: { providers: ProviderConnection[] } = await api(providersPath);
+      if (!Array.isArray(result?.providers)) throw new Error('Invalid calendar status');
+      setProviderConnections(result.providers);
+      setProviderUnavailable(false);
+    } catch (reason) {
+      // Old deployments deliberately have no automatic provider route.
+      const missing = (reason as { status?: number }).status === 404;
+      setProviderUnavailable(!missing);
+      if (missing) setProviderConnections([]);
+    } finally {
+      providerRequest.current = false;
+      setProviderLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const returnedProvider = url.searchParams.get('calendarProvider');
+    const status = url.searchParams.get('calendarStatus');
+    if (!url.searchParams.has('calendarProvider') && !url.searchParams.has('calendarStatus')) return;
+    url.searchParams.delete('calendarProvider');
+    url.searchParams.delete('calendarStatus');
+    history.replaceState(history.state, '', url.href);
+    if ((returnedProvider === 'google' || returnedProvider === 'outlook') &&
+        (status === 'connected' || status === 'error')) {
+      setProvider(returnedProvider === 'google' ? 'Google Calendar' : 'Outlook');
+      if (status === 'error') setCallbackError(returnedProvider);
+      // The toggle handler reloads the actual provider state; URL parameters never imply a connection.
+      if (root.current) root.current.open = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      // The user may go back without approving OAuth, restoring this page from browser cache.
+      if (!event.persisted || !root.current?.open) return;
+      providerAction.current = false;
+      setProviderBusy(false);
+      void loadProviders();
+    }
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
+  async function connect(selected: AutomaticProvider) {
+    if (providerAction.current || providerRequest.current) return;
+    providerAction.current = true;
+    setProviderBusy(true);
+    setCallbackError(undefined);
+    setProviderError('');
+    try {
+      const { url }: { url: string } = await api(`${providersPath}/${selected}/connect`, 'POST');
+      window.location.assign(oauthTarget(url, selected).href);
+      // Leave the button busy while the browser is navigating away.
+    } catch {
+      setProviderError('No se pudo iniciar la conexión. Inténtalo de nuevo.');
+      providerAction.current = false;
+      setProviderBusy(false);
+    }
+  }
+
+  async function disconnect(selected: AutomaticProvider) {
+    if (providerAction.current || providerRequest.current) return;
+    providerAction.current = true;
+    setProviderBusy(true);
+    setProviderError('');
+    try {
+      const result: { ok: boolean } = await api(`${providersPath}/${selected}`, 'DELETE');
+      if (!result?.ok) throw new Error('Disconnect not acknowledged');
+      setConfirmDisconnect(undefined);
+      await loadProviders();
+    } catch {
+      setProviderError('No se pudo desconectar el calendario. Inténtalo de nuevo.');
+    } finally {
+      providerAction.current = false;
+      setProviderBusy(false);
+    }
+  }
 
   function apply(next: Settings) {
     // The secret remains in the current view's memory. It never enters offline storage.
@@ -225,9 +348,13 @@ export default function CalendarSettings() {
 
   return (
     <details
+      ref={root}
       className="calendar-settings"
       onToggle={(event) => {
-        if (event.target === event.currentTarget && event.currentTarget.open) void load();
+        if (event.target === event.currentTarget && event.currentTarget.open) {
+          void load();
+          void loadProviders();
+        }
       }}
     >
       <DisclosureSummary icon={CalendarDays}>Calendarios</DisclosureSummary>
@@ -241,14 +368,71 @@ export default function CalendarSettings() {
                   type="button"
                   className="secondary"
                   aria-pressed={name === provider}
-                  onClick={() => setProvider(name)}
+                  disabled={providerBusy}
+                  onClick={() => {
+                    setProvider(name);
+                    setProviderError('');
+                    setConfirmDisconnect(undefined);
+                  }}
                 >
                   <Icon size={17} aria-hidden="true" /> {name}
                 </button>
               ))}
             </div>
             <div className="calendar-actions">
-              {provider === 'Apple Calendar' && appleHref && !busy ? (
+              {id && (providerLoading || providerUnavailable) ? (
+            providerLoading ? <p>Cargando conexión…</p> : (
+              <>
+                <p>No se pudo consultar la conexión.</p>
+                <button className="secondary" type="button" onClick={() => void loadProviders()}>
+                  Volver a consultar
+                </button>
+              </>
+            )
+          ) : automatic ? (
+            <>
+              <div aria-live="polite">
+                {automatic.status === 'connected' && <p>Calendario conectado.</p>}
+                {automatic.status === 'pending' && <p>Conexión pendiente.</p>}
+                {automatic.status === 'reconnect_required' && <p>Vuelve a conectar tu calendario.</p>}
+              </div>
+              {confirmDisconnect === automatic.provider ? (
+                <div className="calendar-actions">
+                  <button className="secondary" type="button" disabled={providerBusy}
+                    onClick={() => void disconnect(automatic.provider)}>
+                    Confirmar desconexión
+                  </button>
+                  <button className="text-link" type="button" disabled={providerBusy}
+                    onClick={() => setConfirmDisconnect(undefined)}>
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <div className="calendar-actions">
+                  {automatic.status !== 'connected' && (
+                    <button className="primary" type="button" disabled={providerBusy}
+                      onClick={() => void connect(automatic.provider)}>
+                      {providerBusy ? 'Conectando…' : automatic.status === 'reconnect_required'
+                        ? 'Volver a conectar' : 'Sincronizar'}
+                    </button>
+                  )}
+                  {automatic.status === 'pending' && (
+                    <button className="text-link" type="button" disabled={providerBusy}
+                      onClick={() => void loadProviders()}>
+                      Comprobar conexión
+                    </button>
+                  )}
+                  {(automatic.status === 'connected' || automatic.status === 'reconnect_required') && (
+                    <button className="text-link" type="button" disabled={providerBusy}
+                      onClick={() => setConfirmDisconnect(automatic.provider)}>
+                      Desconectar calendario
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )
+                : provider === 'Apple Calendar' && appleHref && !busy ? (
                 <a
                   className="primary"
                   href={appleHref}
@@ -289,16 +473,19 @@ export default function CalendarSettings() {
                   {link ? 'Copiar enlace' : 'Generar enlace'}
                 </button>
               )}
-              {provider === 'Google Calendar' && link && (
+              {provider === 'Google Calendar' && manual && link && (
                 <a className="text-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">
                   Abrir Google Calendar
                 </a>
               )}
             </div>
+            {id && (providerError || callbackError === id) &&
+              <p role="alert">{providerError || 'No se completó la autorización del calendario.'}</p>}
           </div>
           <NeckerchiefMascot kind="calendar" className="calendar-mascot-desktop" />
         </div>
 
+        {manual && <>
         {error && <p role="alert">{error}</p>}
         {!settings &&
           (busy ? (
@@ -433,6 +620,7 @@ export default function CalendarSettings() {
         )}
         {message && <p role="status">{message}</p>}
         {link && <NeckerchiefMascot kind="calendar" className="calendar-mascot-mobile" />}
+        </>}
       </section>
     </details>
   );

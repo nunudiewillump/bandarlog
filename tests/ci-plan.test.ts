@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { adoptionMigrationHash, adoptionMigrationPath, inventory, isVerifiedAdoptionAppend, selectTests, reusableRun } from '../scripts/ci-scope';
+import { adoptionMigrationHash, adoptionMigrationPath, calendarProviderMigrationPaths, inventory, isVerifiedAdoptionAppend, isVerifiedCalendarProviderAppend, selectTests, reusableRun } from '../scripts/ci-scope';
 
 test('a landing-only edit selects public flows and asset/API checks, without task or tutorial suites', () => {
   const plan = selectTests([
@@ -291,4 +291,29 @@ test('only the exact append-only adoption migration narrows SQL coverage', () =>
   assert.ok(narrow.node.includes('tests/adoption.test.ts'));
   assert.equal(selectTests([...files, 'server/schema.ts'], inventory(), false, true).full, true);
   assert.equal(selectTests(files, inventory(), true, true).full, true);
+});
+
+test('provider append runs calendar/browser/permissions, but extra unrelated changes fall back', () => {
+  const prior = { idx: 61, version: '7', when: 100, tag: '0062_adoption_exclude_audit_groups', breakpoints: true };
+  const old = { dialect: 'postgresql', entries: [prior] };
+  const updated = { ...old, entries: [prior,
+    {...prior, idx:62, when:101, tag:'0063_calendar_provider_state'},
+    {...prior, idx:63, when:102, tag:'0064_calendar_provider_jobs'},
+  ] };
+  const hashes = ['e9fa16186639c17b69924fa818ac337d05a46296c71cabff7ad1a4da669fa8e8','cb5647648c616fbc3a3b8d3189b941a6b9604654e53c5daeac35a29ffed28eb6'];
+  assert.equal(isVerifiedCalendarProviderAppend(old, updated, hashes), true);
+  assert.equal(isVerifiedCalendarProviderAppend(old, updated, [hashes[0],'invalid']), false);
+  assert.equal(isVerifiedCalendarProviderAppend(old, { ...updated, entries: updated.entries.slice(1) }, hashes), false);
+  const scope = [...calendarProviderMigrationPaths, 'migrations/meta/_journal.json', 'server/index.ts', 'src/CalendarSettings.tsx'];
+  const selected = selectTests(scope, inventory(), false, false, true);
+  assert.equal(selected.full,false);
+  assert.deepEqual(selected.browser,['tests/browser/calendar-providers-ui.spec.ts','tests/browser/calendar-sync.spec.ts']);
+  const withVine = selectTests([...scope, 'src/MobileCompletionVine.tsx', 'src/mobile-completion-vine.css'], inventory(), false, false, true);
+  assert.equal(withVine.full, false);
+  assert.deepEqual(withVine.browser, [...selected.browser, 'tests/browser/home-quick-actions.spec.ts']);
+  assert.deepEqual(withVine.node, selected.node);
+  assert.ok(selected.node.includes('tests/calendar-provider-jobs.test.ts'));
+  assert.ok(selected.node.includes('tests/groups-postgres.test.ts'));
+  assert.equal(selectTests(scope, inventory(), false, false, false).full,true);
+  assert.equal(selectTests([...scope,'server/schema.ts'], inventory(), false, false, true).full,true);
 });

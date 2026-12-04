@@ -435,6 +435,20 @@
       "when": 1796319420000,
       "tag": "0062_adoption_exclude_audit_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796319780000,
+      "tag": "0063_calendar_provider_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796319781000,
+      "tag": "0064_calendar_provider_jobs",
+      "breakpoints": true
     }
   ]
 }

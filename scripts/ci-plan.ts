@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adoptionMigrationPath, isVerifiedAdoptionAppend, selectTests, reusableRun, validTree } from './ci-scope';
+import {
+  adoptionMigrationPath, isVerifiedAdoptionAppend, calendarProviderMigrationPaths,
+  isVerifiedCalendarProviderAppend, selectTests, reusableRun, validTree,
+} from './ci-scope';
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, 'utf8'));
@@ -104,9 +107,22 @@ if (!full && paths.includes(adoptionMigrationPath) && paths.includes('migrations
     // Invalid/missing history keeps the normal expanded coverage.
   }
 }
+let calendarProviderAppendVerified = false;
+if (!full && calendarProviderMigrationPaths.every(path => paths.includes(path)) && paths.includes('migrations/meta/_journal.json')) {
+  try {
+    const journal = 'migrations/meta/_journal.json';
+    calendarProviderAppendVerified = isVerifiedCalendarProviderAppend(
+      JSON.parse(git('show', base + ':' + journal)),
+      JSON.parse(readFileSync(journal, 'utf8')),
+      calendarProviderMigrationPaths.map(path => createHash('sha256').update(readFileSync(path)).digest('hex')),
+    );
+  } catch {
+    // Invalid/missing history keeps the normal expanded coverage.
+  }
+}
 const plan = reused
   ? { node: [], browser: [], full: false, reasons: ['Contenido idéntico ya verificado: ' + reused] }
-  : selectTests(paths, undefined, full, adoptionAppendVerified);
+  : selectTests(paths, undefined, full, adoptionAppendVerified, calendarProviderAppendVerified);
 const output = {
   node: JSON.stringify(plan.node),
   browser: JSON.stringify(plan.browser),

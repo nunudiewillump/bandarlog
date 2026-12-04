@@ -1,46 +1,72 @@
 @media (max-width: 767px),
   (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
   .mobile-focus .focus-counts {
-    margin-block-end: 56px;
+    margin-block-end: 30vw;
+  }
+  .app-forest-header:has([data-home-vine-ready]) .botanical-decoration {
+    z-index: 1;
   }
   .app-forest-header .task-celebration[data-home-vine-ready] {
     --home-vine-anchor: calc(var(--forest-safe-top, 0px) + 35px);
-    --home-monkey-width: 52px;
-    --home-monkey-height: 60px;
-    height: calc(var(--home-vine-drop) + 56px);
+    /* The silhouette occupies 79% of the uncropped asset. */
+    --home-monkey-width: 32vw;
+    --home-monkey-height: calc(var(--home-monkey-width) * 650 / 569);
+    /* Aim below the summary. On a short or scrolled screen keep the full
+       monkey visible instead of hiding the entire celebration. */
+    --home-monkey-top: clamp(
+      var(--home-vine-header-bottom),
+      calc(var(--home-vine-drop) - var(--home-monkey-height) * .22 + 4px),
+      max(var(--home-vine-header-bottom), calc(100dvh - var(--home-monkey-height) * .91 - 8px))
+    );
+    --home-vine-tilt: 1deg;
+    z-index: 0;
   }
   .app-forest-header .task-celebration[data-home-vine-ready] .vine-swing {
     top: var(--home-vine-anchor);
     width: var(--home-monkey-width);
-    height: calc(var(--home-vine-drop) - var(--home-vine-anchor) + 51px);
+    height: calc(var(--home-monkey-top) - var(--home-vine-anchor) + var(--home-monkey-height));
     transform-origin: 50% 0;
     animation: home-vine-cross 2.2s ease-in-out forwards;
   }
   .app-forest-header .task-celebration[data-home-vine-ready] .vine-swing::before {
+    content: '';
+    position: absolute;
     top: 0;
     bottom: calc(var(--home-monkey-height) - 2px);
     left: 49%;
+    width: 4px;
     height: auto;
-    transform: none;
+    border-radius: 2px;
+    background: #537336;
+    transform: translateX(-50%);
   }
   .app-forest-header .task-celebration[data-home-vine-ready] .neckerchief-mascot {
     position: absolute;
+    display: block;
     inset: auto 0 0;
   }
-  .app-forest-header .task-celebration[data-home-vine-offscreen] .vine-swing {
-    visibility: hidden;
+  .app-forest-header .task-celebration[data-home-vine-ready] .neckerchief-mascot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  @media (orientation: landscape) and (max-height: 599px) {
+    .mobile-focus .focus-counts {
+      margin-block-end: 56px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app-forest-header .task-celebration[data-home-vine-ready] {
+      --home-vine-tilt: 0deg;
+    }
+    .app-forest-header .task-celebration[data-home-vine-ready] .vine-swing {
+      animation: home-vine-cross 2.2s linear forwards !important;
+    }
   }
 }
 @keyframes home-vine-cross {
-  0% { left: -85px; transform: rotate(5deg); }
-  48% { left: calc(50% - 26px); transform: rotate(0deg); }
-  72% { left: 68%; transform: rotate(-4deg); }
-  100% { left: calc(100% + 40px); transform: rotate(5deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mobile-focus .focus-counts { margin-block-end: 24px; }
-  .app-forest-header .task-celebration[data-home-vine-ready] .vine-swing {
-    animation: none;
-    display: none;
-  }
+  0% { left: calc(-1 * var(--home-monkey-width) - 30px); transform: rotate(calc(5 * var(--home-vine-tilt))); }
+  48% { left: calc(50% - var(--home-monkey-width) / 2); transform: rotate(0deg); }
+  72% { left: calc(74% - var(--home-monkey-width) / 2); transform: rotate(calc(-4 * var(--home-vine-tilt))); }
+  100% { left: calc(100% + 40px); transform: rotate(calc(5 * var(--home-vine-tilt))); }
 }
