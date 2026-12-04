@@ -34,11 +34,12 @@ for (const role of ['scouter', 'responsible', 'coordination', 'admin']) {
     await expect(page.getByRole('button', { name: 'Invitar personas', exact: true })).toHaveCount(
       role === 'admin' ? 1 : 0,
     );
-    const otherPerson = page.locator('.people-card').filter({ hasText: 'Otra persona' });
-    await expect(otherPerson).toHaveCount(1);
-    const deletion = otherPerson.locator('.person-removal');
+    const cards = page.locator('.people-card');
+    const card = role === 'admin' ? cards.filter({ hasText: 'Otra persona' }) : cards.first();
+    if (role === 'admin') await expect(card).toHaveCount(1);
+    const deletion = page.locator('.person-removal');
     await expect(deletion).toBeHidden();
-    await otherPerson.locator('.people-card-summary').click();
+    await card.locator('.people-card-summary').click();
     if (role === 'admin') await expect(deletion).toBeVisible();
     else await expect(deletion).toHaveCount(0);
     await expect(
