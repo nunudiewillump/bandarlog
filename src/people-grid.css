@@ -1,0 +1,126 @@
+.people-grid {
+  --people-columns: 3;
+  --people-gap: 12px;
+  display: grid;
+  gap: var(--people-gap);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(100%, max(9rem, calc((100% - (var(--people-columns) - 1) * var(--people-gap)) / var(--people-columns)))),
+      1fr
+    )
+  );
+  margin-block: 12px 20px;
+}
+
+.people-grid[data-columns='4'] {
+  --people-columns: 4;
+}
+
+.people-grid[data-columns='8'] {
+  --people-columns: 8;
+}
+
+.people-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 62px;
+}
+
+.people-card[open] {
+  z-index: 4;
+  border-color: var(--green);
+}
+
+.people-card-summary {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 60px;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+}
+
+.people-card-summary::-webkit-details-marker {
+  display: none;
+}
+
+.people-card-summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.people-card-summary > .avatar {
+  flex: 0 0 auto;
+}
+
+.people-card-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.people-card-identity > strong,
+.people-card-identity > small {
+  display: block;
+}
+
+.people-card-identity > small {
+  color: var(--muted);
+}
+
+.people-card[open] > .people-card-detail {
+  position: absolute;
+  inset: calc(100% - 1px) -1px auto;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--green);
+  border-radius: 0 0 12px 12px;
+  background: var(--paper, #fffdfa);
+  box-shadow: 0 8px 18px #123b3026;
+  overflow-wrap: anywhere;
+}
+
+.people-card[open] > .people-card-summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.people-card-detail .text-link,
+.people-card-detail .secondary {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.people-card-detail > .select-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.people-card-detail .person-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+@media (pointer: coarse) {
+  .people-card[open] > .people-card-detail {
+    position: static;
+    border-width: 1px 0 0;
+    box-shadow: none;
+  }
+
+  .people-card-summary {
+    height: auto;
+  }
+}
