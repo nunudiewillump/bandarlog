@@ -55,12 +55,20 @@ test('Mouse and keyboard reveal the details and admin actions without shifting t
   await expect(summary.locator('small')).toHaveText('Miembro');
   await expect(summary.locator('.avatar')).toBeVisible();
   await expect(detail).toBeHidden();
-  const before = await grid.locator('.people-card').nth(4).boundingBox();
+  // Playwright scrolls the summary into view before hovering.
+  const nextRow = grid.locator('.people-card').nth(4);
+  const positionInGrid = () =>
+    nextRow.evaluate((element) => {
+      const row = element.getBoundingClientRect();
+      const bounds = element.parentElement!.getBoundingClientRect();
+      return { x: row.left - bounds.left, y: row.top - bounds.top, width: row.width, height: row.height };
+    });
+  const before = await positionInGrid();
   await summary.hover();
   await expect(detail.getByText('persona-1@example.test')).toBeVisible();
   await expect(detail.getByRole('combobox', { name: 'Rol global de Persona 1' })).toBeVisible();
   await expect(detail.getByText(/pendientes/)).toBeVisible();
-  expect(await grid.locator('.people-card').nth(4).boundingBox()).toEqual(before);
+  expect(await positionInGrid()).toEqual(before);
   await page.mouse.move(0, 0);
   await expect(detail).toBeHidden();
   await summary.focus();
