@@ -104,6 +104,7 @@ import './disclosure.css';
 import './project-icon-colors.css';
 import { DeviceNotifications } from './DeviceNotifications';
 import { Workload } from './Workload';
+import { PeopleCard, peopleGridColumns, peopleRoleNames } from './PeopleCard';
 import { SyncStatus } from './SyncStatus';
 import { deadlineISO, deadlineDay } from './deadline';
 import { offline, clearOffline, notifyDataChanged } from './offline';
@@ -3160,6 +3161,7 @@ function People() {
         data.commissions.some((c) => c.projectId === project && c.id === m.commissionId)) &&
       (!commission || m.commissionId === commission),
   );
+  const gridId = React.useId();
   const global = me.role === 'admin' || me.role === 'coordination';
   const canInvite = me.role === 'admin';
   const us = data.users.filter(
@@ -3198,119 +3200,128 @@ function People() {
           }
         />
       )}
-      {us.map((u) => {
-        const tasks = scoped.filter((t) => usersOf(t).some((x) => x.id === u.id));
-        const member = members.find((m) => m.userId === u.id);
-        return (
-          <article className="person-row" key={u.id}>
-            <Avatar user={u} />
-            <div>
-              <strong>{u.name}</strong>
-              <small>{u.email}</small>
-              <button
-                className="text-link"
-                onClick={() => {
-                  setAssignee(u.id);
-                  setTab(view === 'project' ? 'taskList' : 'tasks');
-                  if (view === 'people') setView('tasks');
-                }}
-              >
-                <AnimatedCounter value={tasks.filter((t) => t.status !== 'done').length} />{' '}
-                pendientes · <AnimatedCounter value={tasks.filter(overdue).length} /> vencidas
-                {tasks.some(
-                  (t) =>
-                    Date.now() - new Date(t.updatedAt).getTime() > 7 * 86400000 &&
-                    t.status !== 'done',
-                )
-                  ? ' · Sin progreso reciente'
-                  : ''}
-              </button>
-            </div>
-            {!commission && me.role === 'admin' && u.id !== me.id && (
-              <Select
-                aria-label={`Rol global de ${u.name}`}
-                value={u.role}
-                disabled={busy || u.id === me.id}
-                onChange={(e) =>
-                  void run(async () => {
-                    await api(`/users/${u.id}/role`, 'PATCH', { role: e.target.value });
-                  })
+      {us.length > 0 && (
+        <div className="people-grid" data-columns={peopleGridColumns(us.length)}>
+          {us.map((u) => {
+            const tasks = scoped.filter((t) => usersOf(t).some((x) => x.id === u.id));
+            const member = members.find((m) => m.userId === u.id);
+            return (
+              <PeopleCard
+                key={u.id}
+                name={u.name}
+                photo={<Avatar user={u} small />}
+                group={gridId}
+                role={
+                  commission
+                    ? member?.role === 'responsible'
+                      ? 'Responsable'
+                      : 'Scouter'
+                    : (peopleRoleNames[u.role] ?? 'Miembro')
                 }
               >
-                <option value="member">Miembro</option>
-                <option value="coordination">Coordinación</option>
-                <option value="admin">Administrador</option>
-              </Select>
-            )}
-            {!commission && me.role === 'admin' && u.id !== me.id && (
-              <>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await api('/admin/sessions/revoke', 'POST', { userId: u.id });
-                    }, 'Sesiones cerradas')
-                  }
-                >
-                  Cerrar las sesiones de {u.name}
-                </button>
-                <details className="person-removal">
-                  <DisclosureSummary icon={Trash2} className="danger">Eliminar usuario</DisclosureSummary>
-                  <p>
-                    Se retirará el acceso de {u.name} y se quitarán sus asignaciones. Su historial
-                    se conserva; las tareas que queden sin responsables se podrán reasignar.
-                  </p>
-                  <button
-                    className="secondary danger"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await api(`/users/${u.id}`, 'DELETE');
-                      }, 'Usuario eliminado')
-                    }
-                  >
-                    Confirmar eliminación de {u.name}
-                  </button>
-                </details>
-              </>
-            )}
-            {commission && (
-              <span className={`badge ${member?.role === 'responsible' ? 'pending' : 'done'}`}>
-                {member?.role === 'responsible' ? 'Responsable' : 'Scouter'}
-              </span>
-            )}
-            {commission && canManage(commission) && (
-              <div className="person-actions">
+                {u.email !== u.name && <small className="person-email">{u.email}</small>}
                 <button
                   className="text-link"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await api(`/commissions/${commission}/members/${u.id}`, 'PATCH', {
-                        role: member?.role === 'responsible' ? 'scouter' : 'responsible',
-                      });
-                    })
-                  }
+                  onClick={() => {
+                    setAssignee(u.id);
+                    setTab(view === 'project' ? 'taskList' : 'tasks');
+                    if (view === 'people') setView('tasks');
+                  }}
                 >
-                  {member?.role === 'responsible' ? 'Cambiar a Scouter' : 'Designar responsable'}
+                  <AnimatedCounter value={tasks.filter((t) => t.status !== 'done').length} />{' '}
+                  pendientes · <AnimatedCounter value={tasks.filter(overdue).length} /> vencidas
+                  {tasks.some(
+                    (t) =>
+                      Date.now() - new Date(t.updatedAt).getTime() > 7 * 86400000 &&
+                      t.status !== 'done',
+                  )
+                    ? ' · Sin progreso reciente'
+                    : ''}
                 </button>
-                <button
-                  className="text-link danger"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await api(`/commissions/${commission}/members/${u.id}`, 'DELETE');
-                    })
-                  }
-                >
-                  Quitar
-                </button>
-              </div>
-            )}
-          </article>
-        );
-      })}
+                {!commission && me.role === 'admin' && u.id !== me.id && (
+                  <Select
+                    aria-label={`Rol global de ${u.name}`}
+                    value={u.role}
+                    disabled={busy || u.id === me.id}
+                    onChange={(e) =>
+                      void run(async () => {
+                        await api(`/users/${u.id}/role`, 'PATCH', { role: e.target.value });
+                      })
+                    }
+                  >
+                    <option value="member">Miembro</option>
+                    <option value="coordination">Coordinación</option>
+                    <option value="admin">Administrador</option>
+                  </Select>
+                )}
+                {!commission && me.role === 'admin' && u.id !== me.id && (
+                  <>
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api('/admin/sessions/revoke', 'POST', { userId: u.id });
+                        }, 'Sesiones cerradas')
+                      }
+                    >
+                      Cerrar las sesiones de {u.name}
+                    </button>
+                    <details className="person-removal">
+                      <DisclosureSummary icon={Trash2} className="danger">
+                        Eliminar usuario
+                      </DisclosureSummary>
+                      <p>
+                        Se retirará el acceso de {u.name} y se quitarán sus asignaciones. Su historial
+                        se conserva; las tareas que queden sin responsables se podrán reasignar.
+                      </p>
+                      <button
+                        className="secondary danger"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await api(`/users/${u.id}`, 'DELETE');
+                          }, 'Usuario eliminado')
+                        }
+                      >
+                        Confirmar eliminación de {u.name}
+                      </button>
+                    </details>
+                  </>
+                )}
+                {commission && canManage(commission) && (
+                  <div className="person-actions">
+                    <button
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api(`/commissions/${commission}/members/${u.id}`, 'PATCH', {
+                            role: member?.role === 'responsible' ? 'scouter' : 'responsible',
+                          });
+                        })
+                      }
+                    >
+                      {member?.role === 'responsible' ? 'Cambiar a Scouter' : 'Designar responsable'}
+                    </button>
+                    <button
+                      className="text-link danger"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await api(`/commissions/${commission}/members/${u.id}`, 'DELETE');
+                        })
+                      }
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                )}
+              </PeopleCard>
+            );
+          })}
+        </div>
+      )}
       {data.invitations
         .filter((i) => i.status === 'pending' || i.status === 'expired')
         .filter((i) =>
