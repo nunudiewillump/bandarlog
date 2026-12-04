@@ -49,9 +49,10 @@ test('Mouse and keyboard reveal the details and admin actions without shifting t
   await page.setViewportSize({ width: 1440, height: 900 });
   const grid = await openPeople(page, 8);
   const card = grid.locator('.people-card').nth(1);
-  const summary = card.locator('summary');
+  const summary = card.locator(':scope > .people-card-summary');
   const detail = card.locator('.people-card-detail');
-  await expect(summary).toHaveText('Persona 1Miembro');
+  await expect(summary.locator('strong')).toHaveText('Persona 1');
+  await expect(summary.locator('small')).toHaveText('Miembro');
   await expect(summary.locator('.avatar')).toBeVisible();
   await expect(detail).toBeHidden();
   const before = await grid.locator('.people-card').nth(4).boundingBox();
@@ -77,7 +78,7 @@ test.describe('táctil', () => {
   test('Touch opens and closes a readable card without admin controls', async ({ page }) => {
     const grid = await openPeople(page, 8, 'coordination');
     const card = grid.locator('.people-card').nth(1);
-    const summary = card.locator('summary');
+    const summary = card.locator(':scope > .people-card-summary');
     const detail = card.locator('.people-card-detail');
     await expect(detail).toBeHidden();
     await summary.tap();
