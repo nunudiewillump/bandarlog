@@ -5,8 +5,8 @@
     "answers": 1564,
     "apiBytes": 48396,
     "annexBytes": 173445,
-    "apiMs": 616,
-    "pdfMs": 930,
+    "apiMs": 277,
+    "pdfMs": 369,
     "questions": 170
   },
   {
@@ -15,8 +15,8 @@
     "answers": 13700,
     "apiBytes": 102300,
     "annexBytes": 1275973,
-    "apiMs": 311,
-    "pdfMs": 1867,
+    "apiMs": 144,
+    "pdfMs": 3154,
     "questions": 360
   },
   {
@@ -25,8 +25,8 @@
     "answers": 103,
     "apiBytes": 4694,
     "annexBytes": 128211,
-    "apiMs": 39,
-    "pdfMs": 314,
+    "apiMs": 50,
+    "pdfMs": 217,
     "questions": 13
   }
 ]

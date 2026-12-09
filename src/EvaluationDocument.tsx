@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { EvaluationResponseStructure, EvaluationStructure } from '../shared/evaluations';
 import { CommissionIcon } from './CommissionIcon';
@@ -771,7 +771,17 @@ function EvaluationPrintPreview({
 }) {
   const content = (
     <article className={compact ? 'evaluation-document evaluation-compact' : 'evaluation-document'}>
-      <header>
+      <header
+        className={group ? 'evaluation-document-header-themed' : undefined}
+        style={
+          group
+            ? ({
+                '--evaluation-group-primary': group.colorPrimary,
+                '--evaluation-group-secondary': group.colorSecondary,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         <div className="evaluation-document-brand">
           <img src="/brand-mark.webp" width="36" height="36" alt="" />
           <span>Bandarlog</span>

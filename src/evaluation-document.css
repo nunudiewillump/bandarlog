@@ -13,6 +13,44 @@
   border-bottom: 2px solid var(--green);
 }
 
+.evaluation-document > .evaluation-document-header-themed {
+  position: relative;
+  isolation: isolate;
+  align-items: flex-start;
+  min-height: 54px;
+  padding: 6px 8px 8px 0;
+  border-bottom: 0;
+  break-inside: avoid;
+}
+
+.evaluation-document-header-themed::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 495px);
+  z-index: -1;
+  background: linear-gradient(
+    135deg,
+    transparent 0 32%,
+    var(--evaluation-group-primary, #d75a9e) 32% 45%,
+    var(--evaluation-group-secondary, #7b3d93) 45% 58%,
+    transparent 58%
+  );
+  print-color-adjust: exact;
+}
+
+.evaluation-document-header-themed .evaluation-document-group {
+  margin-inline-start: auto;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-end;
+  padding: 2px 6px;
+  background: white;
+  color: #24352b;
+  text-align: end;
+  font-weight: 650;
+}
+
 .evaluation-document-brand,
 .evaluation-document-group {
   display: flex;

@@ -371,6 +371,11 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
       }
     }
     await page.emulateMedia({ media: 'print' });
+    const header = page.locator('.evaluation-print .evaluation-document-header-themed');
+    await expect(header).toContainText('Grupo Scout de Pruebas');
+    expect(
+      await header.evaluate((element) => getComputedStyle(element, '::before').backgroundImage),
+    ).toMatch(/135deg.*rgb\(39, 108, 174\).*rgb\(247, 201, 72\)/);
     const presented = await page
       .locator('.evaluation-print [data-answer]')
       .evaluateAll((nodes) =>
