@@ -1,15 +1,15 @@
 {
   "comparison": {
     "antes": {
-      "medianMs": 91.2,
+      "medianMs": 99,
       "samples": 9
     },
     "despues": {
-      "medianMs": 46.2,
+      "medianMs": 50.8,
       "samples": 9
     },
     "multidimensional": {
-      "medianMs": 94,
+      "medianMs": 104.1,
       "samples": 9
     }
   },
@@ -24,8 +24,8 @@
     {
       "title": "Evaluación de estrés",
       "assignments": 96,
-      "layout_bytes": 1732,
-      "answers_bytes": 137684,
+      "layout_bytes": 845,
+      "answers_bytes": 137848,
       "snapshots_bytes": 30992
     }
   ]

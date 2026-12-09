@@ -33,3 +33,9 @@ El informe usa A4 horizontal, índice, numeración, identidad y pañoleta del gr
 Las evidencias y mediciones están en [artifacts/p2-multidimensional](../artifacts/p2-multidimensional/README.md). La prueba de navegador levanta una API y una vista de producción locales con datos sintéticos. Obtiene el anexo auditado, verifica las claves y los valores del informe y compara las filas extraídas del PDF con las matrices y comprueba el texto íntegro de las respuestas cortas y largas sintéticas. La fixture también compara la función SQL anterior con la nueva sobre el mismo control histórico de 96 personas, y guarda el tamaño de las columnas medidas con `pg_column_size`.
 
 Se usaron Chromium, PostgreSQL 17 y PGlite locales. Las cifras de almacenamiento representan el tamaño de columnas en el motor local. La latencia y la memoria del navegador representan un único equipo de pruebas. No se midieron la latencia remota ni la facturación de Neon ni se hicieron cambios de producción. La comparación con el prototipo de 25 páginas es orientativa porque se desconoce su mezcla exacta de tipos y longitud de textos.
+
+## Portadas por comisión
+
+El PDF empieza cada comisión en una página nueva y sitúa los resultados y las respuestas debajo de la portada. Las respuestas abiertas se agrupan bajo el encabezado de su pregunta. La portada toma el icono del catálogo que muestra Bandarlog, con el icono registrado de la comisión como alternativa si el catálogo ya no está disponible para ese ámbito.
+
+La migración 0064 permite que el anexo auditado incluya los nombres de las personas asignadas aunque todavía no hayan enviado la evaluación. Sus borradores se mantienen privados. Los nombres se restringen al anexo autorizado. Los informes agregados y anónimos conservan la portada y el icono con la información que permite cada modalidad.

@@ -12,7 +12,7 @@ import {
   type EvaluationSummary,
   type EvaluationAnnex,
 } from './EvaluationDocument';
-import type { Project, ScoutGroup } from './types';
+import type { Commission, Project, ScoutGroup } from './types';
 import {
   expandEvaluation,
   type EvaluationLayout,
@@ -68,6 +68,7 @@ export default function EvaluationResults({
   group,
   canExportAnnex,
   projects,
+  commissions,
   initialResultId,
   onCreateAction,
   onOpenTask,
@@ -76,6 +77,7 @@ export default function EvaluationResults({
   group?: ScoutGroup;
   canExportAnnex: boolean;
   projects: Project[];
+  commissions?: Commission[];
   initialResultId: string | null;
   onCreateAction: (action: {
     id: string;
@@ -277,6 +279,7 @@ export default function EvaluationResults({
     return (
       <EvaluationDocument
         report={result}
+        commissions={commissions}
         annex={annex}
         summary={summary}
         group={group}

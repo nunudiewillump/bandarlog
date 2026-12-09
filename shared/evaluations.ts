@@ -81,7 +81,7 @@ export const evaluationStructure = z
 
 export type EvaluationStructure = z.infer<typeof evaluationStructure>;
 
-export type EvaluationScope = { id: string | null; name: string };
+export type EvaluationScope = { id: string | null; name: string; icon?: string };
 export type EvaluationSectionInstance = {
   id: string;
   sectionId: string;

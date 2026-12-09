@@ -310,6 +310,11 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
     );
     expect(annexResponse.ok()).toBeTruthy();
     const annex: EvaluationAnnex = (await annexResponse.json()).answers;
+    if (index === 101) {
+      expect(annex).toHaveLength(32);
+      expect(annex.filter(({ submitted }) => submitted === false)).toHaveLength(4);
+      expect(annex.find(({ name }) => name === 'Persona ficticia 08')?.answers).toEqual({});
+    }
     const expected = new Map(
       annex.flatMap(({ answers }, index) =>
         Object.entries(answers).map(([question, answer]) => [
@@ -348,7 +353,23 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
     await page.getByRole('combobox', { name: 'Opciones del informe' }).click();
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('option', { name: 'Vista previa y PDF' }).click();
-    await expect(page.getByRole('heading', { name: 'Resumen ejecutivo' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Resumen ejecutivo' })).toBeVisible({
+      timeout: 20_000,
+    });
+    if (index === 101 || index === 102) {
+      const material = page.getByRole('region', { name: 'Comisión Material' });
+      await expect(
+        material.getByRole('list', { name: 'Personas asignadas a Material' }).getByRole('listitem'),
+      ).toHaveCount(index === 102 ? 80 : 10);
+      await expect(material.locator('.commission-icon')).toBeVisible();
+      await expect(material.getByRole('heading', { name: 'Respuestas abiertas' })).toBeVisible();
+      if (output) {
+        await material.locator('.evaluation-print-commission-cover').screenshot({
+          path: join(output, '08-portada-material-' + (index === 102 ? '80' : 'habitual') + '.png'),
+          animations: 'disabled',
+        });
+      }
+    }
     await page.emulateMedia({ media: 'print' });
     const presented = await page
       .locator('.evaluation-print [data-answer]')
@@ -389,6 +410,7 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
     expect(destinations).toContain('-results');
     expect(destinations).toContain('-matrix');
     expect(destinations).toContain('-open');
+    expect(destinations).toContain('-commission-0');
     for (const answer of expected.values()) {
       if (!/^"R\d+A\d+S\d+Q\d+ /.test(answer)) continue;
       const literal: string = JSON.parse(answer);

@@ -319,6 +319,18 @@ export async function seedEvaluationDimensions(directory: string) {
           .catch((error: Error) => {
             throw error.cause ?? error;
           });
+        if (n === 1) {
+          const pending = assignments.find(({ userId }) => userId === peopleId(7))!;
+          const [first] = expandEvaluation(structure, evaluation.layout!, pending.sectionIds)
+            .sections[0].questions;
+          await groupContext.run(group, async () =>
+            scoped.execute(sql`
+            update group_evaluation_assignments set revision=1,
+              answers=jsonb_build_object(${first.id}::text,5)
+            where (group_id,evaluation_id,user_id)=(${dimensionGroup.id},${evaluationId},${pending.userId})
+          `),
+          );
+        }
         await db
           .update(schema.groupEvaluations)
           .set({ dueAt: '2026-07-30T21:59:59Z', publishedAt: '2026-07-16T08:00:00Z' })

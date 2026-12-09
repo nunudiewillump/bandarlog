@@ -1,3 +1,4 @@
+import { CommissionIcon as CIcon } from './CommissionIcon';
 import { ListFilter } from 'lucide-react';
 import { DisclosureSummary } from './DisclosureSummary';
 import { adoptionInvitation, type AdoptionAction } from '../shared/adoption';
@@ -62,11 +63,6 @@ import {
   AlertCircle,
   LockKeyhole,
   Mail,
-  ChefHat,
-  Megaphone,
-  Drama,
-  Wrench,
-  Heart,
   CalendarDays,
   MessageCircle,
   X,
@@ -145,22 +141,6 @@ function useMediaMatch(query: string) {
     return () => media.removeEventListener('change', update);
   }, [query]);
   return desktop;
-}
-const icons: Record<string, typeof Tent> = {
-  chef: ChefHat,
-  tent: Tent,
-  megaphone: Megaphone,
-  drama: Drama,
-  tools: Wrench,
-  heart: Heart,
-};
-function CIcon({ c }: { c: Commission }) {
-  const Icon = icons[c.icon] || Tent;
-  return (
-    <span className={`commission-icon ${c.icon}`}>
-      {c.iconUrl ? <img className="generated-icon" src={c.iconUrl} alt="" /> : <Icon size={28} />}
-    </span>
-  );
 }
 function Avatar({ user, small = false }: { user?: User; small?: boolean }) {
   return (

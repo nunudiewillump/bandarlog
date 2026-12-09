@@ -282,3 +282,53 @@
     margin-block-end: 1.5pt;
   }
 }
+
+.evaluation-print-commission {
+  margin-block-start: 24px;
+}
+.evaluation-print-commission-cover {
+  padding: 10px 0;
+  border-block-end: 2px solid #34704e;
+  margin-block-end: 8px;
+}
+.evaluation-print-commission-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.evaluation-print-commission-heading h2 {
+  margin: 0;
+}
+.evaluation-print-commission-heading .commission-icon {
+  margin: 0;
+}
+.evaluation-print-commission-roster h3 {
+  margin-block: 8px 3px;
+}
+.evaluation-print-commission-roster ul {
+  columns: 4 130px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.evaluation-print-commission-roster li {
+  break-inside: avoid;
+}
+.evaluation-print-open-question {
+  border-block-start: 1px solid #d5e0d9;
+  padding-block-start: 4px;
+  margin-block-start: 6px;
+}
+.evaluation-print-open-question h4 {
+  font-size: 1em;
+  margin: 0 0 3px;
+  break-after: avoid;
+}
+@media print {
+  .evaluation-print-commission {
+    break-before: page;
+  }
+  .evaluation-print-commission-cover {
+    break-after: avoid;
+  }
+}

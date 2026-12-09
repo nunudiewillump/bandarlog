@@ -320,6 +320,7 @@ export default function EvaluationTemplates({
         <EvaluationResults
           group={group}
           canExportAnnex={canExportAnnex}
+          commissions={commissions}
           projects={projects}
           initialResultId={initialResultId}
           onBack={() => setShowResults(false)}

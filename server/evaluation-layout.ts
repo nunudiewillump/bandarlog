@@ -17,7 +17,12 @@ type Input = z.infer<typeof projectAudience>;
 type ProjectSnapshot = {
   name: string;
   direct: { id: string; name: string }[];
-  commissions: { id: string; name: string; people: { id: string; name: string }[] }[];
+  commissions: {
+    id: string;
+    name: string;
+    icon?: string;
+    people: { id: string; name: string }[];
+  }[];
 };
 
 export async function readEvaluationProject(tx: Database, projectId: string) {
@@ -30,7 +35,7 @@ export async function readEvaluationProject(tx: Database, projectId: string) {
       where (pm.group_id,pm.project_id)=(projects.group_id,projects.id) and u.disabled_at is null
     ),'[]'::jsonb)`,
       commissions: sql<ProjectSnapshot['commissions']>`coalesce((
-      select jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'people',coalesce((
+      select jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'icon',c.icon,'people',coalesce((
         select jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) order by u.name,u.id)
         from members m join users u on (u.group_id,u.id)=(m.group_id,m.user_id)
         where (m.group_id,m.commission_id)=(c.group_id,c.id) and u.disabled_at is null
@@ -97,7 +102,7 @@ export function planEvaluation(
   const enrollments = new Map([...recipients].map((id) => [id, [] as string[]]));
   const add = (
     section: EvaluationStructure['sections'][number],
-    scope: { id: string | null; name: string },
+    scope: EvaluationLayout['instances'][number]['scope'],
   ) => {
     const id = randomUUID();
     layout.instances.push({ id, sectionId: section.id, scope });
@@ -127,10 +132,10 @@ export function planEvaluation(
     )
       return null;
   }
-  for (const { id, name } of project.commissions) {
+  for (const { id, name, icon } of project.commissions) {
     for (const section of template.sections) {
       if (section.audience === 'commission' || specific[section.id]?.includes(id))
-        add(section, { id, name });
+        add(section, { id, name, icon });
     }
   }
   if (counts.size !== recipients.size) return null;
