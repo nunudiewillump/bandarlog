@@ -115,6 +115,11 @@ jobs:
             npx playwright install-deps chromium
             probe_browser
           fi
+      - name: Instalar Poppler para verificar los PDF
+        if: matrix.file == 'tests/browser/evaluation-dimensions.spec.ts'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Pruebas del archivo afectado
         run: npx playwright test "$CI_BROWSER_FILE"
         env:
