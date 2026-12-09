@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { EvaluationStructure } from './evaluations.js';
 
+export const expandedEvaluationAnswerBytes = 4 * 1024 * 1024;
+
 type Question = EvaluationStructure['sections'][number]['questions'][number];
 
 const shortText = z.string().trim().min(1).max(280);
@@ -31,7 +33,11 @@ function answerFor(question: Question) {
   }
 }
 
-export function evaluationAnswers(structure: EvaluationStructure, mode: 'draft' | 'submission') {
+export function evaluationAnswers(
+  structure: EvaluationStructure,
+  mode: 'draft' | 'submission',
+  maxBytes = 96_000,
+) {
   const fields = Object.fromEntries(
     structure.sections.flatMap((section) =>
       section.questions.map((question) => {
@@ -43,7 +49,7 @@ export function evaluationAnswers(structure: EvaluationStructure, mode: 'draft' 
   return z
     .strictObject(fields)
     .refine(
-      (answers) => new TextEncoder().encode(JSON.stringify(answers)).length <= 96_000,
+      (answers) => new TextEncoder().encode(JSON.stringify(answers)).length <= maxBytes,
       'Las respuestas superan el tamaño permitido.',
     );
 }

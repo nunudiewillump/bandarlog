@@ -8,11 +8,16 @@ import {
   type EvaluationReport,
   EvaluationStatistics,
   evaluationMean,
+  evaluationScopes,
   type EvaluationSummary,
   type EvaluationAnnex,
 } from './EvaluationDocument';
 import type { Project, ScoutGroup } from './types';
-import type { EvaluationStructure } from '../shared/evaluations';
+import {
+  expandEvaluation,
+  type EvaluationLayout,
+  type EvaluationResponseStructure,
+} from '../shared/evaluations';
 
 type Evaluation = {
   id: string;
@@ -24,9 +29,11 @@ type Evaluation = {
   templateRevision: number;
 };
 type Result = Omit<Evaluation, 'id'> & {
-  structure: EvaluationStructure;
+  structure: EvaluationResponseStructure;
+  projectName?: string;
+  scopeBodies?: Record<string, string>;
   body: string | null;
-  actions?: { id: string; title: string }[];
+  actions?: { id: string; title: string; scopeId?: string | null }[];
   conclusionRevision: number | null;
   summary: EvaluationSummary | null;
 };
@@ -36,6 +43,17 @@ type ComparableReport = EvaluationReport & {
   templateId?: string;
   summary: EvaluationSummary;
 };
+function hydrateReport<T extends { structure: EvaluationResponseStructure }>(
+  report: T & { layout?: EvaluationLayout | null },
+): T {
+  const { layout } = report;
+  if (!layout) return report;
+  return {
+    ...report,
+    projectName: layout.projectName,
+    structure: expandEvaluation(report.structure, layout),
+  };
+}
 type DeadlineRevision = { changedAt: string; dueAt: string; reason: string };
 
 const endpoint = '/group-evaluations/manage';
@@ -59,7 +77,12 @@ export default function EvaluationResults({
   canExportAnnex: boolean;
   projects: Project[];
   initialResultId: string | null;
-  onCreateAction: (action: { id: string; revision: number; title: string }) => void;
+  onCreateAction: (action: {
+    id: string;
+    revision: number;
+    title: string;
+    scopeId?: string;
+  }) => void;
   onOpenTask: (id: string) => void;
 }) {
   const [memo, setMemo] = useState<
@@ -77,6 +100,9 @@ export default function EvaluationResults({
   const [memoSelection, setMemoSelection] = useState<string[]>([]);
   const [annex, setAnnex] = useState<EvaluationAnnex>();
   const [preview, setPreview] = useState(false);
+  const [scopeKey, setScopeKey] = useState('general');
+  const [showIndividuals, setShowIndividuals] = useState(false);
+  const [compareScopes, setCompareScopes] = useState(false);
   const [filters, setFilters] = useState({ projectId: '', status: '' });
   const [items, setItems] = useState<Evaluation[]>([]);
   const [next, setNext] = useState<string | null>(null);
@@ -118,9 +144,13 @@ export default function EvaluationResults({
   }
 
   async function openResult(id: string) {
-    const result: Result = await api(endpoint + '/' + id);
+    const result = hydrateReport<Result>(await api(endpoint + '/' + id));
     setSelected({ id, result });
     setDeadline(null);
+    setScopeKey('general');
+    setShowIndividuals(false);
+    setCompareScopes(false);
+    setAnnex(undefined);
     setBody(result.body ?? '');
   }
 
@@ -130,12 +160,34 @@ export default function EvaluationResults({
 
   const result = selected?.result;
   const summary = result?.summary;
+  const scopes = result ? evaluationScopes(result.structure) : [];
+  const scopeId = scopeKey === 'general' ? undefined : scopeKey;
+  const savedBody = (scopeId ? result?.scopeBodies?.[scopeId] : result?.body) ?? '';
+  const shownScope = scopes.find(({ key }) => key === scopeKey);
+  const scopeActions =
+    result?.actions?.filter((task) => (task.scopeId ?? undefined) === scopeId) ?? [];
+  const allowAnnex = canExportAnnex && result?.responseMode !== 'anonymous';
   if (comparison.length) {
     const comparable = comparison.every(
       (report) =>
         report.templateId &&
         report.templateId === comparison[0].templateId &&
         report.templateRevision === comparison[0].templateRevision,
+    );
+    const comparisonKey = (scope: string | null, question: string) =>
+      JSON.stringify([scope, question.split(':').at(-1)]);
+    const questionsByReport = new Map(
+      comparison.map(({ id, structure }) => [
+        id,
+        new Map(
+          structure.sections.flatMap((section) =>
+            section.questions.map((question) => [
+              comparisonKey(section.scope?.id ?? null, question.id),
+              question.id,
+            ]),
+          ),
+        ),
+      ]),
     );
     return (
       <section className="evaluation-flow">
@@ -177,7 +229,10 @@ export default function EvaluationResults({
                     <tr key={question.id}>
                       <th scope="row">{question.label}</th>
                       {comparison.map(({ id, summary }) => {
-                        const stats = summary.questions[question.id];
+                        const match = questionsByReport
+                          .get(id)
+                          ?.get(comparisonKey(section.scope?.id ?? null, question.id));
+                        const stats = match && summary.questions[match];
                         if (!stats) return <td key={id}>—</td>;
                         const mean = evaluationMean(question.type, stats);
                         return (
@@ -227,7 +282,6 @@ export default function EvaluationResults({
         group={group}
         onBack={() => {
           setPreview(false);
-          setAnnex(undefined);
         }}
       />
     );
@@ -264,8 +318,9 @@ export default function EvaluationResults({
                     const { reports } = await api(endpoint + '/memo', 'POST', {
                       ids: memoSelection,
                     });
-                    if (action === 'compare') setComparison(reports);
-                    else setMemo(reports);
+                    if (action === 'compare')
+                      setComparison(reports.map(hydrateReport<ComparableReport>));
+                    else setMemo(reports.map(hydrateReport<ComparableReport>));
                   });
                 } else void run(() => list(error ? undefined : (next ?? undefined)));
               }}
@@ -414,10 +469,16 @@ export default function EvaluationResults({
           const saved = await api(endpoint + '/' + selected.id + '/conclusion', 'PUT', {
             body,
             revision: result.conclusionRevision ?? 0,
+            scopeId,
           });
           setSelected({
             ...selected,
-            result: { ...result, body: saved.body, conclusionRevision: saved.revision },
+            result: {
+              ...result,
+              body: scopeId ? result.body : saved.body,
+              scopeBodies: saved.scopeBodies,
+              conclusionRevision: saved.revision,
+            },
           });
           setBody(saved.body);
           setStatus('Conclusiones guardadas.');
@@ -425,6 +486,7 @@ export default function EvaluationResults({
       }}
     >
       <h1>{result.title}</h1>
+      {result.projectName && result.projectName !== result.title && <p>{result.projectName}</p>}
       <p>
         Versión {result.templateRevision} · Plazo {date.format(new Date(result.dueAt))}
       </p>
@@ -436,8 +498,7 @@ export default function EvaluationResults({
           className="secondary"
           disabled={busy}
           onClick={() => {
-            if (body !== (result.body ?? '') && !window.confirm('¿Volver sin guardar los cambios?'))
-              return;
+            if (body !== savedBody && !window.confirm('¿Volver sin guardar los cambios?')) return;
             setSelected(null);
             void run(() => list());
           }}
@@ -448,7 +509,7 @@ export default function EvaluationResults({
           <button
             type="submit"
             className="primary"
-            disabled={busy || !body.trim() || body === result.body}
+            disabled={busy || !body.trim() || body === savedBody}
           >
             Guardar conclusiones
           </button>
@@ -548,27 +609,35 @@ export default function EvaluationResults({
           value=""
           disabled={busy}
           onChange={(event) => {
-            if (event.target.value === 'annex') {
+            if (allowAnnex && event.target.value !== 'aggregate') {
               if (!window.confirm('¿Incluir nombres y respuestas individuales en el documento?'))
                 return;
               void run(async () => {
-                const { answers } = await api(endpoint + '/' + selected.id + '/annex', 'POST', {});
-                setAnnex(answers);
+                if (!annex) {
+                  const { answers } = await api(
+                    endpoint + '/' + selected.id + '/annex',
+                    'POST',
+                    {},
+                  );
+                  setAnnex(answers);
+                }
                 setPreview(true);
               });
-            } else setPreview(true);
+            } else {
+              setAnnex(undefined);
+              setShowIndividuals(false);
+              setPreview(true);
+            }
           }}
         >
           <option value="" disabled>
             Opciones del informe
           </option>
           <option value="print">Vista previa y PDF</option>
-          {canExportAnnex && result.responseMode !== 'anonymous' && (
-            <option value="annex">PDF con anexo identificado</option>
-          )}
+          {allowAnnex && <option value="aggregate">PDF de resultados agregados</option>}
         </Select>
       )}
-      {result.conclusionRevision && (
+      {result.conclusionRevision && savedBody && (
         <Select
           aria-label="Acciones de mejora"
           value=""
@@ -579,12 +648,13 @@ export default function EvaluationResults({
                 id: selected.id,
                 revision: result.conclusionRevision!,
                 title: result.title,
+                scopeId,
               });
             } else if (event.target.value === 'reload') {
               void run(async () => {
-                const updated: Result = await api(endpoint + '/' + selected.id);
+                const updated = hydrateReport<Result>(await api(endpoint + '/' + selected.id));
                 setSelected({ ...selected, result: updated });
-                setBody(updated.body ?? '');
+                setBody((scopeId ? updated.scopeBodies?.[scopeId] : updated.body) ?? '');
               });
             } else onOpenTask(event.target.value);
           }}
@@ -592,13 +662,13 @@ export default function EvaluationResults({
           <option value="" disabled>
             Acciones de mejora
           </option>
-          <option value="create" disabled={body !== result.body}>
+          <option value="create" disabled={body !== savedBody}>
             Crear tarea
           </option>
-          <option value="reload" disabled={body !== result.body}>
+          <option value="reload" disabled={body !== savedBody}>
             Actualizar lista de tareas
           </option>
-          {result.actions?.map((task) => (
+          {scopeActions.map((task) => (
             <option key={task.id} value={task.id}>
               {task.title}
             </option>
@@ -616,6 +686,61 @@ export default function EvaluationResults({
           <p>
             {summary.submitted} de {summary.assigned} participantes han enviado su evaluación.
           </p>
+          {result.projectName && (
+            <>
+              <nav className="evaluation-blocks" aria-label="Ámbitos de resultados">
+                {[
+                  { key: 'general', name: 'General' },
+                  ...scopes.filter(({ key }) => key !== 'general'),
+                ].map(({ key, name }) => {
+                  const stats = summary.scopes?.find(({ id }) => id === key);
+                  return (
+                    <button
+                      type="button"
+                      className="secondary"
+                      key={key}
+                      aria-current={key === scopeKey ? 'step' : undefined}
+                      onClick={() => {
+                        if (
+                          body !== savedBody &&
+                          !window.confirm('¿Cambiar de ámbito sin guardar las conclusiones?')
+                        )
+                          return;
+                        setScopeKey(key);
+                        setBody(
+                          (key === 'general' ? result.body : result.scopeBodies?.[key]) ?? '',
+                        );
+                        setShowIndividuals(false);
+                      }}
+                    >
+                      <strong>{name}</strong>
+                      {stats && (
+                        <small>
+                          {stats.assigned === null
+                            ? 'Participación reservada'
+                            : stats.submitted + ' / ' + stats.assigned + ' participantes'}
+                        </small>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+              {scopeKey === 'general' &&
+                scopes.filter(({ key }) => key !== 'general').length > 1 && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setCompareScopes(!compareScopes)}
+                  >
+                    {compareScopes ? 'Ocultar comparativa' : 'Comparar comisiones'}
+                  </button>
+                )}
+              {scopeKey === 'general' && compareScopes && (
+                <CommissionComparison structure={result.structure} summary={summary} />
+              )}
+              <h2>{shownScope?.name ?? 'General'}</h2>
+            </>
+          )}
           <label>
             Conclusiones de Coordinación
             <textarea
@@ -625,9 +750,165 @@ export default function EvaluationResults({
               disabled={busy}
             />
           </label>
-          <EvaluationStatistics structure={result.structure} summary={summary} />
+          {scopeActions.length > 0 && (
+            <ul aria-label="Acciones de mejora vinculadas">
+              {scopeActions.map((task) => (
+                <li key={task.id}>
+                  <button type="button" className="secondary" onClick={() => onOpenTask(task.id)}>
+                    {task.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <EvaluationStatistics
+            structure={{ ...result.structure, sections: shownScope?.sections ?? [] }}
+            summary={summary}
+          />
+          {result.projectName && allowAnnex && !!shownScope?.sections.length && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (showIndividuals) return setShowIndividuals(false);
+                if (!window.confirm('¿Consultar nombres y respuestas individuales?')) return;
+                void run(async () => {
+                  if (!annex) {
+                    const { answers } = await api(
+                      endpoint + '/' + selected.id + '/annex',
+                      'POST',
+                      {},
+                    );
+                    setAnnex(answers);
+                  }
+                  setShowIndividuals(true);
+                });
+              }}
+            >
+              {showIndividuals
+                ? 'Ocultar respuestas individuales'
+                : 'Consultar respuestas individuales'}
+            </button>
+          )}
+          {showIndividuals &&
+            annex &&
+            shownScope?.sections.flatMap(({ id, questions }) =>
+              questions.map((question) => (
+                <details key={question.id}>
+                  <summary>{question.label}</summary>
+                  <ul>
+                    {annex
+                      .filter(
+                        (entry) =>
+                          (!entry.sectionIds || entry.sectionIds.includes(id)) &&
+                          Object.hasOwn(entry.answers, question.id),
+                      )
+                      .map(({ name, answers }, index) => {
+                        const value = answers[question.id];
+                        return (
+                          <li className="evaluation-document-conclusions" key={index}>
+                            <strong>{name}</strong> ·{' '}
+                            {Array.isArray(value)
+                              ? value.join(' · ')
+                              : typeof value === 'boolean'
+                                ? value
+                                  ? 'Sí'
+                                  : 'No'
+                                : value}
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </details>
+              )),
+            )}
         </>
       )}
     </form>
+  );
+}
+
+function CommissionComparison({
+  structure,
+  summary,
+}: {
+  structure: EvaluationResponseStructure;
+  summary: EvaluationSummary;
+}) {
+  const scopes = evaluationScopes(structure).filter(({ key }) => key !== 'general');
+  const byQuestion = new Map<
+    string,
+    { label: string; type: string; keys: Record<string, string> }
+  >();
+  for (const scope of scopes) {
+    for (const section of scope.sections) {
+      for (const question of section.questions) {
+        const original = question.id.slice(question.id.indexOf(':') + 1);
+        const row = byQuestion.get(original) ?? {
+          label: question.label,
+          type: question.type,
+          keys: {},
+        };
+        row.keys[scope.key] = question.id;
+        byQuestion.set(original, row);
+      }
+    }
+  }
+  return (
+    <div
+      className="evaluation-comparison"
+      role="region"
+      aria-label="Comparativa entre comisiones"
+      tabIndex={0}
+    >
+      <table>
+        <thead>
+          <tr>
+            <th>Pregunta</th>
+            {scopes.map(({ key, name }) => (
+              <th key={key}>{name}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...byQuestion]
+            .filter(([, row]) => Object.keys(row.keys).length > 1)
+            .map(([id, row]) => (
+              <tr key={id}>
+                <th scope="row">{row.label}</th>
+                {scopes.map(({ key }) => {
+                  const question = summary.questions[row.keys[key]];
+                  const mean = question && evaluationMean(row.type, question);
+                  return (
+                    <td key={key}>
+                      {question ? (
+                        <>
+                          {question.answered} válidas
+                          {mean != null &&
+                            ' · Media ' +
+                              mean.toLocaleString('es-ES', { maximumFractionDigits: 2 })}
+                          {!!question.distribution.length && (
+                            <ul>
+                              {question.distribution.map(({ value, count }) => (
+                                <li key={String(value)}>
+                                  {typeof value === 'boolean' ? (value ? 'Sí' : 'No') : value} ·{' '}
+                                  {count}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

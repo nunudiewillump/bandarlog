@@ -1,3 +1,4 @@
+import type { EvaluationLayout } from '../shared/evaluations.js';
 import type { ProjectIconColor } from '../shared/project-icon-colors.js';
 import type { EvaluationStructure } from '../shared/evaluations.js';
 import type { TutorialProgress, PracticeStatus } from '../shared/tutorial.js';
@@ -441,6 +442,8 @@ export const groupEvaluations = pgTable('group_evaluations', {
   groupId: text('group_id').notNull().default(sql`nullif(current_setting('bandarlog.group_id', true), '')`),
   id: text().notNull(),
   projectId: text('project_id'),
+  layout: jsonb('layout').$type<EvaluationLayout>(),
+  requestHash: text('request_hash'),
   closureEventNo: bigint('closure_event_no', { mode: 'number' }),
   templateId: text('template_id').notNull(),
   templateRevision: integer('template_revision').notNull(),
@@ -456,12 +459,15 @@ export const groupEvaluationAssignments = pgTable('group_evaluation_assignments'
   evaluationId: text('evaluation_id').notNull(),
   userId: text('user_id').notNull(),
   sectionIds: text('section_ids').array(),
+  snapshotName: text('snapshot_name'),
+  snapshotCommissionIds: text('snapshot_commission_ids').array(),
   answers: jsonb().notNull().default({}),
   revision: integer().notNull().default(0),
   submittedAt: timestamp('submitted_at', { withTimezone: true, mode: 'string' }),
 }, (t) => [primaryKey({ columns: [t.groupId, t.evaluationId, t.userId] })]);
 
 export const groupEvaluationConclusions = pgTable('group_evaluation_conclusions', {
+  scopeBodies: jsonb('scope_bodies').$type<Record<string, string>>().notNull().default({}),
   groupId: text('group_id').notNull().default(sql`nullif(current_setting('bandarlog.group_id', true), '')`),
   evaluationId: text('evaluation_id').notNull(),
   body: text().notNull(),
@@ -471,6 +477,7 @@ export const groupEvaluationConclusions = pgTable('group_evaluation_conclusions'
 }, (t) => [primaryKey({ columns: [t.groupId, t.evaluationId] })]);
 
 export const groupEvaluationActions = pgTable('group_evaluation_actions', {
+  scopeId: text('scope_id'),
   groupId: text('group_id').notNull().default(sql`nullif(current_setting('bandarlog.group_id', true), '')`),
   evaluationId: text('evaluation_id').notNull(),
   taskId: text('task_id').notNull(),

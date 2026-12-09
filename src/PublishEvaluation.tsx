@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { deadlineDay, deadlineISO } from './deadline';
 import type { EvaluationStructure } from '../shared/evaluations';
-import type { Commission, Data, User } from './types';
+import type { Commission, Data, Project, User } from './types';
 
-export default function PublishEvaluation({
+function LegacyPublication({
   projectId,
   onClosed,
   commissions = [],
@@ -408,6 +408,376 @@ export default function PublishEvaluation({
               </fieldset>
             </>
           )}
+        </fieldset>
+      )}
+    </form>
+  );
+}
+
+type PublicationProps = Parameters<typeof LegacyPublication>[0] & {
+  projects: Project[];
+  projectMemberships: Data['projectMembers'];
+};
+
+export default function PublishEvaluation(props: PublicationProps) {
+  const [projectId, setProjectId] = useState(props.projectId ?? '');
+  const [legacy, setLegacy] = useState(false);
+  return (
+    <>
+      {!props.projectId && (
+        <label>
+          Proyecto asociado
+          <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            <option value="">Evaluación de grupo</option>
+            {props.projects.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {props.projectId && (
+        <button type="button" className="secondary" onClick={() => setLegacy(!legacy)}>
+          {legacy ? 'Asignación por proyecto' : 'Asignación colectiva o por ámbitos separados'}
+        </button>
+      )}
+      {projectId && !legacy ? (
+        <ProjectPublication key={projectId} {...props} targetProject={projectId} />
+      ) : (
+        <LegacyPublication {...props} />
+      )}
+    </>
+  );
+}
+
+type Preview = {
+  review: string;
+  participants: { id: string; name: string }[];
+  commissions: { id: string; name: string; questions: number; participants: number }[];
+  emptyCommissions: string[];
+  generalQuestions: number;
+  minQuestions: number;
+  maxQuestions: number;
+};
+
+function ProjectPublication({
+  targetProject,
+  projectId,
+  template,
+  versions,
+  commissions = [],
+  people,
+  projects,
+  memberships = [],
+  projectMemberships,
+  busy,
+  more,
+  loadMore,
+  onBack,
+  onClosed,
+}: PublicationProps & { targetProject: string }) {
+  const [title, setTitle] = useState(template.title);
+  const [revision, setRevision] = useState(versions[0]?.revision ?? 0);
+  const [day, setDay] = useState(() =>
+    new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+  );
+  const [responseMode, setMode] = useState('identified');
+  const [recipients, setRecipients] = useState('project');
+  const [pickedCommissions, setCommissions] = useState<string[]>([]);
+  const [userIds, setUsers] = useState<string[]>([]);
+  const [specificSections, setSpecific] = useState<Record<string, string[]>>({});
+  const [query, setQuery] = useState('');
+  const [structure, setStructure] = useState<EvaluationStructure>();
+  const [preview, setPreview] = useState<{ key: string; data: Preview }>();
+  const [saving, setSaving] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef<{ key: string; id: string }>(null);
+  const choices = commissions.filter((commission) => commission.projectId === targetProject);
+  const commissionIds = new Set(choices.map(({ id }) => id));
+  const eligiblePeople = new Set([
+    ...projectMemberships
+      .filter(({ projectId }) => projectId === targetProject)
+      .map(({ userId }) => userId),
+    ...memberships
+      .filter(({ commissionId }) => commissionIds.has(commissionId))
+      .map(({ userId }) => userId),
+  ]);
+  const specific =
+    structure?.sections.filter(({ audience }) => audience === 'specificCommission') ?? [];
+  const selectedSections = Object.fromEntries(
+    specific.map(({ id }) => [
+      id,
+      (specificSections[id] ?? []).filter((id) => commissionIds.has(id)),
+    ]),
+  );
+  const command = {
+    title: title.trim(),
+    templateId: template.id,
+    templateRevision: revision,
+    dueAt: day ? deadlineISO(day) : '',
+    responseMode,
+    userIds: recipients === 'manual' ? userIds : [],
+    audience: {
+      projectId: targetProject,
+      recipients,
+      commissionIds: recipients === 'selectedCommissions' ? pickedCommissions : undefined,
+      specificSections: selectedSections,
+    },
+  };
+  const key = JSON.stringify(command);
+  const reviewed = preview?.key === key ? preview.data : undefined;
+  const valid = Boolean(
+    structure &&
+    title.trim() &&
+    day &&
+    revision &&
+    (recipients !== 'manual' || userIds.length) &&
+    (recipients !== 'selectedCommissions' || pickedCommissions.length) &&
+    Object.values(selectedSections).every((ids) => ids.length),
+  );
+
+  useEffect(() => {
+    let current = true;
+    setStructure(undefined);
+    if (revision)
+      void api('/evaluation-templates/' + template.id + '/versions/' + revision)
+        .then(({ structure }) => {
+          if (current) setStructure(structure);
+        })
+        .catch((cause: Error) => {
+          if (current) setError(cause.message);
+        });
+    return () => {
+      current = false;
+    };
+  }, [revision, template.id]);
+
+  const toggle = (ids: string[], id: string, checked: boolean) =>
+    checked ? [...ids, id] : ids.filter((entry) => entry !== id);
+
+  return (
+    <form
+      className="evaluation-flow"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!valid || saving || published) return;
+        setSaving(true);
+        setError('');
+        try {
+          if (!reviewed) {
+            const data: Preview = await api('/group-evaluations/preview', 'POST', command);
+            setPreview({ key, data });
+            return;
+          }
+          const reviewedKey = key + reviewed.review;
+          if (request.current?.key !== reviewedKey)
+            request.current = { key: reviewedKey, id: crypto.randomUUID() };
+          const evaluation = {
+            ...command,
+            review: reviewed.review,
+            publicationId: request.current.id,
+          };
+          if (projectId) {
+            await api(
+              '/projects/' + encodeURIComponent(projectId) + '/lifecycle',
+              'POST',
+              { action: 'close-and-evaluate', evaluation },
+              request.current.id,
+            );
+            onClosed?.();
+          } else {
+            await api('/group-evaluations', 'POST', evaluation);
+          }
+          setPublished(true);
+        } catch (cause) {
+          if (cause instanceof ApiError && cause.status === 400) setPreview(undefined);
+          setError(cause instanceof Error ? cause.message : 'Inténtalo de nuevo.');
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <h1>{projectId ? 'Cerrar y evaluar' : 'Asignar evaluación'}</h1>
+      <p>{projects.find(({ id }) => id === targetProject)?.name}</p>
+      {error && <p role="alert">{error}</p>}
+      {published && <p role="status">{projectId && 'Proyecto cerrado. '}Evaluación publicada.</p>}
+      <button type="button" className="secondary" disabled={saving} onClick={onBack}>
+        <ArrowLeft size={16} /> Volver
+      </button>
+      {!published && (
+        <fieldset disabled={busy || saving}>
+          <label>
+            Título de la evaluación
+            <input
+              required
+              maxLength={160}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <label>
+            Versión de plantilla
+            <select
+              value={revision}
+              onChange={(event) => {
+                if (event.target.value === 'more') loadMore();
+                else {
+                  setStructure(undefined);
+                  setRevision(Number(event.target.value));
+                  setSpecific({});
+                }
+              }}
+            >
+              {versions.map(({ revision }) => (
+                <option key={revision} value={revision}>
+                  Versión {revision}
+                </option>
+              ))}
+              {more && <option value="more">Cargar más versiones</option>}
+            </select>
+          </label>
+          <label>
+            Último día para responder (hora de Madrid)
+            <input
+              type="date"
+              required
+              min={deadlineDay(new Date().toISOString())}
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            />
+          </label>
+          <label>
+            Modalidad de respuesta
+            <select value={responseMode} onChange={(event) => setMode(event.target.value)}>
+              <option value="identified">Individual identificada</option>
+              <option value="anonymous">Individual anónima</option>
+            </select>
+          </label>
+          <label>
+            Destinatarios
+            <select value={recipients} onChange={(event) => setRecipients(event.target.value)}>
+              <option value="project">Todos los miembros del proyecto</option>
+              <option value="commissions">Todas las comisiones del proyecto</option>
+              <option value="selectedCommissions">Comisiones específicas</option>
+              <option value="manual">Participantes seleccionados manualmente</option>
+            </select>
+          </label>
+          {recipients === 'selectedCommissions' && (
+            <fieldset className="evaluation-section">
+              <legend>Comisiones destinatarias</legend>
+              {choices.map(({ id, name }) => (
+                <label key={id} className="evaluation-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={pickedCommissions.includes(id)}
+                    onChange={(event) =>
+                      setCommissions(toggle(pickedCommissions, id, event.target.checked))
+                    }
+                  />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {recipients === 'manual' && (
+            <fieldset className="evaluation-section">
+              <legend>Participantes · {userIds.length}</legend>
+              <label>
+                Buscar participantes
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+              <div className="evaluation-recipients">
+                {people
+                  .filter(
+                    ({ id, name, disabledAt }) =>
+                      eligiblePeople.has(id) &&
+                      !disabledAt &&
+                      name.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es')),
+                  )
+                  .map(({ id, name }) => (
+                    <label key={id} className="evaluation-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={userIds.includes(id)}
+                        onChange={(event) => setUsers(toggle(userIds, id, event.target.checked))}
+                      />
+                      {name}
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+          )}
+          {specific.map(({ id, title }) => (
+            <fieldset key={id} className="evaluation-section">
+              <legend>{title} · Comisiones específicas</legend>
+              {choices.map((commission) => (
+                <label key={commission.id} className="evaluation-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={selectedSections[id].includes(commission.id)}
+                    onChange={(event) =>
+                      setSpecific({
+                        ...specificSections,
+                        [id]: toggle(selectedSections[id], commission.id, event.target.checked),
+                      })
+                    }
+                  />
+                  {commission.name}
+                </label>
+              ))}
+            </fieldset>
+          ))}
+          {reviewed && (
+            <section className="evaluation-section" aria-label="Previsualización">
+              <h2>Previsualización</h2>
+              <p>
+                {reviewed.participants.length} participantes únicos ·{' '}
+                {reviewed.commissions.filter(({ participants }) => participants > 0).length}{' '}
+                comisiones evaluadas
+              </p>
+              <p>
+                {reviewed.generalQuestions} preguntas generales · Entre {reviewed.minQuestions} y{' '}
+                {reviewed.maxQuestions} preguntas por persona
+              </p>
+              <p>
+                {responseMode === 'anonymous' ? 'Individual anónima' : 'Individual identificada'} ·
+                Fecha límite {day}
+              </p>
+              {reviewed.emptyCommissions.length > 0 && (
+                <p>Comisiones sin participantes activos · {reviewed.emptyCommissions.join(', ')}</p>
+              )}
+              <ul>
+                {reviewed.commissions.map(({ id, name, questions, participants }) => (
+                  <li key={id}>
+                    {name} · {questions} preguntas · {participants} participantes
+                  </li>
+                ))}
+              </ul>
+              <details>
+                <summary>Revisar destinatarios</summary>
+                <ul className="evaluation-recipients">
+                  {reviewed.participants.map(({ id, name }) => (
+                    <li key={id}>{name}</li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          )}
+          <button type="submit" className="primary" disabled={!valid || saving}>
+            {saving
+              ? 'Procesando…'
+              : !reviewed
+                ? 'Revisar asignación'
+                : projectId
+                  ? 'Cerrar y evaluar'
+                  : 'Publicar'}
+          </button>
         </fieldset>
       )}
     </form>

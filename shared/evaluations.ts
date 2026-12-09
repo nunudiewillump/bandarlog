@@ -56,7 +56,7 @@ export const evaluationStructure = z
         z.strictObject({
           id: key,
           title: label,
-          audience: z.enum(['project', 'commission']).optional(),
+          audience: z.enum(['project', 'commission', 'specificCommission']).optional(),
           description,
           questions: z.array(question).min(1).max(40),
         }),
@@ -80,3 +80,44 @@ export const evaluationStructure = z
   });
 
 export type EvaluationStructure = z.infer<typeof evaluationStructure>;
+
+export type EvaluationScope = { id: string | null; name: string };
+export type EvaluationSectionInstance = {
+  id: string;
+  sectionId: string;
+  scope: EvaluationScope;
+};
+export type EvaluationLayout = {
+  projectName: string;
+  instances: EvaluationSectionInstance[];
+};
+export type EvaluationResponseStructure = Omit<EvaluationStructure, 'sections'> & {
+  sections: (EvaluationStructure['sections'][number] & { scope?: EvaluationScope })[];
+};
+
+export function expandEvaluation(
+  template: EvaluationStructure,
+  layout: EvaluationLayout,
+  sectionIds?: string[] | null,
+): EvaluationResponseStructure {
+  const sections = new Map(template.sections.map((section) => [section.id, section]));
+  const allowed = sectionIds ? new Set(sectionIds) : null;
+  return {
+    ...template,
+    sections: layout.instances.flatMap(({ id, sectionId, scope }) => {
+      const section = sections.get(sectionId);
+      if (!section || (allowed && !allowed.has(id))) return [];
+      return [
+        {
+          ...section,
+          id,
+          scope,
+          questions: section.questions.map((question) => ({
+            ...question,
+            id: id + ':' + question.id,
+          })),
+        },
+      ];
+    }),
+  };
+}

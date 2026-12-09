@@ -89,3 +89,7 @@ Bandarlog usa `bandarlog.app` como dominio público. La página sin ID informa s
 ## Reanudar una instalación existente
 
 La raíz recupera una sesión vigente del grupo inicial en `/acceso` dentro de su dominio actual. Las sesiones privadas recuerdan su espacio con un indicador HttpOnly sin nombre ni correo que nunca sirve como credencial de API. Se validan cuenta activa, grupo y caducidad antes de redirigir. Las instalaciones existentes mantienen su identidad y su IndexedDB; la caché estática se actualiza sin trasladar sesiones o colas entre dominios. Conservar el dominio antiguo mientras existan PWAs instaladas allí. Detalles en [entrada recordada](docs/forest-landing/implementation.md).
+
+## Evaluaciones de proyectos
+
+Una versión de plantilla y una publicación pueden generar una evaluación por persona con bloques generales y por comisión. Coordinación puede publicar sin cerrar el proyecto, revisar destinatarios y consultar resultados por ámbito en una ficha. El informe de reunión usa matrices y agrupa respuestas abiertas por pregunta. El anexo identificado conserva los permisos de Administración.

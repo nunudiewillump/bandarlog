@@ -22,10 +22,10 @@ const pendingReads = new Map<string, { version: number; promise: Promise<any> }>
 export const setCSRF = (value: string) => {
   csrf = value;
 };
-export function api(path: string, method = 'GET', body?: unknown): Promise<any> {
+export function api(path: string, method = 'GET', body?: unknown, mutationId?: string): Promise<any> {
   if (method !== 'GET') {
     writeVersion++;
-    return request(path, method, body).finally(() => {
+    return request(path, method, body, mutationId).finally(() => {
       writeVersion++;
     });
   }
@@ -40,11 +40,11 @@ export function api(path: string, method = 'GET', body?: unknown): Promise<any> 
   pendingReads.set(key, { version: writeVersion, promise });
   return promise;
 }
-async function request(path: string, method: string, body?: unknown) {
+async function request(path: string, method: string, body?: unknown, mutationId?: string) {
   const readVersion = writeVersion;
   let response: Response;
   const dataRequest = path === '/data' && method === 'GET' ? ++latestDataRequest : 0;
-  const mutation = method !== 'GET' ? crypto.randomUUID() : '';
+  const mutation = method !== 'GET' ? mutationId ?? crypto.randomUUID() : '';
   const canQueue = offline.allowed(path, method);
   if (canQueue && method === 'POST' && ['/tasks', '/commissions'].includes(path))
     body = { ...(body as object), clientId: crypto.randomUUID() };

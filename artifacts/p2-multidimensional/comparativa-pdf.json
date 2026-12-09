@@ -1,0 +1,16 @@
+[
+  {
+    "version": "anterior",
+    "pages": 351,
+    "bytes": 737330,
+    "ms": 5085,
+    "heapBytes": 49377688
+  },
+  {
+    "version": "compacto",
+    "pages": 29,
+    "bytes": 250708,
+    "ms": 4062,
+    "heapBytes": 31417380
+  }
+]

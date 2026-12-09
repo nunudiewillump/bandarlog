@@ -297,7 +297,13 @@ app.use((q, r, next) => {
     r.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   next();
 });
-app.use(express.json({ limit: '256kb' }));
+const standardJson = express.json({ limit: '256kb' });
+app.use((q, r, next) => {
+  // The evaluation router applies its larger parser after session and CSRF checks.
+  if (q.method === 'PUT' && /^\/api\/group-evaluations\/[^/]+\/response\/?$/i.test(q.path))
+    return next();
+  return standardJson(q, r, next);
+});
 app.use('/api', (_q, r, n) => {
   r.set('Cache-Control', 'no-store');
   n();
@@ -2785,21 +2791,23 @@ app.post('/api/tasks', async (q, r) => {
 if (groupEvaluationsEnabled) app.post('/api/group-evaluations/manage/:id/actions', async (q, r) => {
   if (!globalManage(r.locals.user)) fail(403, 'Solo Coordinación y Administración pueden crear acciones.');
   const evaluationId = z.uuid().parse(q.params.id);
-  const { conclusionRevision, task } = z.strictObject({
+  const { conclusionRevision, task, scopeId } = z.strictObject({
     conclusionRevision: z.int().positive(),
+    scopeId: z.string().min(1).max(200).optional(),
     task: taskInput,
   }).parse(q.body);
   const result = await withReceipt(q, r, async (tx) => {
-    const [conclusion] = await tx.select({ revision: s.groupEvaluationConclusions.revision })
+    const [conclusion] = await tx.select({ revision: s.groupEvaluationConclusions.revision, scopes: s.groupEvaluationConclusions.scopeBodies, body: s.groupEvaluationConclusions.body })
       .from(s.groupEvaluationConclusions)
       .where(eq(s.groupEvaluationConclusions.evaluationId, evaluationId))
       .for('update');
-    if (!conclusion) fail(404, 'No hay conclusiones guardadas para esta evaluación.');
+    if (!conclusion || (scopeId ? !Object.hasOwn(conclusion.scopes, scopeId) : !conclusion.body))
+      fail(404, 'No hay conclusiones guardadas para este ámbito.');
     if (conclusion.revision !== conclusionRevision)
       fail(409, 'Las conclusiones han cambiado. Vuelve a abrir la evaluación.');
     const created = await createTask(tx as unknown as Database, r.locals.user, task, id());
     await tx.insert(s.groupEvaluationActions).values({
-      taskId: created.id, evaluationId, conclusionRevision,
+      taskId: created.id, evaluationId, conclusionRevision, scopeId,
     });
     return created;
   });
@@ -3594,7 +3602,9 @@ app.use((error: any, _q: express.Request, r: express.Response, _n: express.NextF
   const status =
     error instanceof Problem || error instanceof CursorError
       ? error.status
-      : error instanceof z.ZodError
+      : error.type === 'entity.too.large'
+        ? 413
+        : error instanceof z.ZodError
         ? 400
         : ['23505', '23514', '23503'].includes(error.code || error.cause?.code)
           ? 409
@@ -3609,7 +3619,9 @@ app.use((error: any, _q: express.Request, r: express.Response, _n: express.NextF
     error:
       error instanceof z.ZodError
         ? 'Revisa los campos obligatorios y su formato.'
-        : error instanceof Problem || error instanceof CursorError
+        : status === 413
+          ? 'El contenido supera el tamaño permitido.'
+          : error instanceof Problem || error instanceof CursorError
           ? error.message
           : status === 409
             ? 'Ya existe un registro con estos datos.'

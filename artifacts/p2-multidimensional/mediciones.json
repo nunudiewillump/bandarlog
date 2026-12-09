@@ -1,0 +1,32 @@
+[
+  {
+    "filename": "habitual",
+    "pages": 22,
+    "answers": 1564,
+    "apiBytes": 48256,
+    "annexBytes": 172591,
+    "apiMs": 643,
+    "pdfMs": 522,
+    "questions": 170
+  },
+  {
+    "filename": "estres",
+    "pages": 60,
+    "answers": 13700,
+    "apiBytes": 102188,
+    "annexBytes": 1275973,
+    "apiMs": 210,
+    "pdfMs": 2343,
+    "questions": 360
+  },
+  {
+    "filename": "respuestas-extensas",
+    "pages": 24,
+    "answers": 103,
+    "apiBytes": 4652,
+    "annexBytes": 127862,
+    "apiMs": 57,
+    "pdfMs": 287,
+    "questions": 13
+  }
+]

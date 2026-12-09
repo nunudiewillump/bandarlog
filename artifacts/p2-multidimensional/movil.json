@@ -1,0 +1,18 @@
+{
+  "width": 390,
+  "renderMs": 3691,
+  "metrics": [
+    {
+      "name": "Nodes",
+      "value": 12788
+    },
+    {
+      "name": "LayoutDuration",
+      "value": 0
+    },
+    {
+      "name": "JSHeapUsedSize",
+      "value": 10567084
+    }
+  ]
+}

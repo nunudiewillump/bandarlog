@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
-import type { EvaluationStructure } from '../shared/evaluations';
-import { evaluationAnswers } from '../shared/evaluation-answers';
+import type { EvaluationResponseStructure, EvaluationStructure } from '../shared/evaluations';
+import { evaluationAnswers, expandedEvaluationAnswerBytes } from '../shared/evaluation-answers';
 import { api } from './api';
 import { Select } from './Select';
 import './evaluation-templates.css';
@@ -19,11 +19,18 @@ type Entry = {
   submittedAt: string | null;
 };
 type Detail = Omit<Entry, 'id'> & {
-  structure: EvaluationStructure;
+  structure: EvaluationResponseStructure;
+  projectName?: string;
   answers: Record<string, Answer>;
   revision: number;
 };
 const endpoint = '/group-evaluations';
+function hasAnswer(value: Answer | undefined) {
+  if (Array.isArray(value)) return value.some((entry) => entry.trim());
+  if (typeof value === 'string') return Boolean(value.trim());
+  if (typeof value === 'number') return Number.isFinite(value);
+  return typeof value === 'boolean';
+}
 const deadline = new Intl.DateTimeFormat('es-ES', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -228,7 +235,11 @@ export default function GroupEvaluations({
           return entries.length ? [[key, entries]] : [];
         }),
       );
-      const parsed = evaluationAnswers(detail.structure, action).safeParse(normalized);
+      const parsed = evaluationAnswers(
+        detail.structure,
+        action,
+        detail.projectName ? expandedEvaluationAnswerBytes : undefined,
+      ).safeParse(normalized);
       if (!parsed.success) {
         const first = parsed.error.issues[0].path[0];
         const index = detail.structure.sections.findIndex((section) =>
@@ -240,7 +251,21 @@ export default function GroupEvaluations({
         }
         throw Error(
           action === 'submission'
-            ? 'Revisa las respuestas obligatorias y su formato.'
+            ? 'Revisa las respuestas obligatorias y su formato.' +
+                (detail.projectName
+                  ? ' Bloques pendientes: ' +
+                    [
+                      ...new Set(
+                        detail.structure.sections
+                          .filter((part) =>
+                            part.questions.some(
+                              (question) => question.required && !hasAnswer(answers[question.id]),
+                            ),
+                          )
+                          .map((part) => part.scope?.name ?? part.title),
+                      ),
+                    ].join(', ')
+                  : '')
             : 'Revisa el formato de las respuestas.',
         );
       }
@@ -270,13 +295,18 @@ export default function GroupEvaluations({
   const section = detail?.structure.sections[sectionIndex];
   const editable = detail?.open && !detail.submittedAt;
   const questions = detail?.structure.sections.flatMap((part) => part.questions) ?? [];
-  const answered = questions.filter(({ id }) => {
-    const value = answers[id];
-    if (Array.isArray(value)) return value.some((entry) => entry.trim());
-    if (typeof value === 'string') return Boolean(value.trim());
-    if (typeof value === 'number') return Number.isFinite(value);
-    return typeof value === 'boolean';
-  }).length;
+  const answered = questions.filter(({ id }) => hasAnswer(answers[id])).length;
+  const blocks = new Map<string | null, { name: string; first: number; questions: Question[] }>();
+  detail?.structure.sections.forEach((part, index) => {
+    if (!part.scope) return;
+    const block = blocks.get(part.scope.id) ?? {
+      name: part.scope.name,
+      first: index,
+      questions: [],
+    };
+    block.questions.push(...part.questions);
+    blocks.set(part.scope.id, block);
+  });
 
   return (
     <section
@@ -355,6 +385,44 @@ export default function GroupEvaluations({
               max={questions.length}
             />
           </div>
+          {blocks.size > 0 && (
+            <nav aria-label="Ámbitos de la evaluación" className="evaluation-blocks">
+              {[...blocks].map(([id, block]) => {
+                const complete = block.questions.every(
+                  (question) => !question.required || hasAnswer(answers[question.id]),
+                );
+                const done = block.questions.filter(({ id }) => hasAnswer(answers[id])).length;
+                return (
+                  <button
+                    type="button"
+                    className="secondary"
+                    key={id ?? 'general'}
+                    aria-current={section.scope?.id === id ? 'step' : undefined}
+                    onClick={() => setSectionIndex(block.first)}
+                  >
+                    <strong>{block.name}</strong>
+                    <small>
+                      {done} de {block.questions.length} · {complete ? 'Completo' : 'Pendiente'}
+                    </small>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          {section.scope && (
+            <div className="evaluation-progress">
+              <p id="evaluation-section-progress">
+                {section.scope.name} ·{' '}
+                {section.questions.filter(({ id }) => hasAnswer(answers[id])).length} de{' '}
+                {section.questions.length} en esta sección
+              </p>
+              <progress
+                aria-labelledby="evaluation-section-progress"
+                value={section.questions.filter(({ id }) => hasAnswer(answers[id])).length}
+                max={section.questions.length}
+              />
+            </div>
+          )}
           <label>
             Sección {sectionIndex + 1} de {detail.structure.sections.length}
             <select
@@ -363,6 +431,7 @@ export default function GroupEvaluations({
             >
               {detail.structure.sections.map((part, index) => (
                 <option key={part.id} value={index}>
+                  {part.scope ? part.scope.name + ' · ' : ''}
                   {part.title}
                 </option>
               ))}

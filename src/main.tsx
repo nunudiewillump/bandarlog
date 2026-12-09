@@ -215,7 +215,7 @@ function App() {
     [productFeedbackEnabled, setProductFeedbackEnabled] = useState(false),
     [productCampaignsEnabled, setProductCampaignsEnabled] = useState(false),
     [groupEvaluationsEnabled, setGroupEvaluationsEnabled] = useState(false),
-    [evaluationAction, setEvaluationAction] = useState<{ id: string; revision: number; title: string } | null>(null),
+    [evaluationAction, setEvaluationAction] = useState<{ id: string; revision: number; title: string; scopeId?: string } | null>(null),
     [evaluationClosingProject, setEvaluationClosingProject] = useState<string | null>(null),
     [evaluationOrigin, setEvaluationOrigin] = useState<string | null>(null),
     [evaluationTemplatesOpen, setEvaluationTemplatesOpen] = useState(false),
@@ -2035,6 +2035,7 @@ function App() {
                   closingProjectId={evaluationClosingProject}
                   commissions={data.commissions}
                   memberships={data.members}
+                  projectMemberships={data.projectMembers}
                   canPublish={groupEvaluationsEnabled}
                   canExportAnnex={me.role === 'admin'}
                   people={data.users}
@@ -3379,7 +3380,7 @@ function People() {
     </section>
   );
 }
-function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number; title: string } }) {
+function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number; title: string; scopeId?: string } }) {
   const {
     data,
     me,
@@ -3426,6 +3427,7 @@ function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number;
             const result = evaluation
               ? await api('/group-evaluations/manage/' + evaluation.id + '/actions', 'POST', {
                   conclusionRevision: evaluation.revision,
+                  scopeId: evaluation.scopeId,
                   task: input,
                 })
               : await api('/tasks', 'POST', input);

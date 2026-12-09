@@ -1,0 +1,32 @@
+{
+  "comparison": {
+    "antes": {
+      "medianMs": 91.2,
+      "samples": 9
+    },
+    "despues": {
+      "medianMs": 46.2,
+      "samples": 9
+    },
+    "multidimensional": {
+      "medianMs": 94,
+      "samples": 9
+    }
+  },
+  "storage": [
+    {
+      "title": "Control histórico de rendimiento",
+      "assignments": 96,
+      "layout_bytes": null,
+      "answers_bytes": 76768,
+      "snapshots_bytes": 0
+    },
+    {
+      "title": "Evaluación de estrés",
+      "assignments": 96,
+      "layout_bytes": 1732,
+      "answers_bytes": 137684,
+      "snapshots_bytes": 30992
+    }
+  ]
+}
