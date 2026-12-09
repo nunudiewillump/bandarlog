@@ -9,6 +9,7 @@ test('coordination closes and reopens a project from its settings', async ({ pag
   let last: { kind: string; canReopen: boolean; reopenUntil: string } | null = null;
   const commands: string[] = [];
   let publication: unknown;
+  const review = 'a'.repeat(64);
   const kitchenSection = 'd9830571-b4dd-4022-a067-c6c9c1923cc3';
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -42,9 +43,21 @@ test('coordination closes and reopens a project from its settings', async ({ pag
           structure: {
             sections: [
               { id: 'general', title: 'Balance general', audience: 'project' },
-              { id: kitchenSection, title: 'Balance de cocina', audience: 'commission' },
+              { id: kitchenSection, title: 'Balance de cocina', audience: 'specificCommission' },
             ],
           },
+        },
+      });
+    if (path === '/api/group-evaluations/preview')
+      return route.fulfill({
+        json: {
+          review,
+          participants: [{ id: fixture.user.id, name: fixture.user.name }],
+          commissions: [{ id: 'commission-v2-5', name: 'Cocina', participants: 1, questions: 1 }],
+          generalQuestions: 1,
+          minQuestions: 2,
+          maxQuestions: 2,
+          emptyCommissions: [],
         },
       });
     if (path === '/api/projects/camp-v2/lifecycle') {
@@ -77,16 +90,26 @@ test('coordination closes and reopens a project from its settings', async ({ pag
   await page.getByRole('combobox', { name: 'Acciones de Balance' }).click();
   await page.getByRole('option', { name: 'Usar para cerrar y evaluar' }).click();
   await page.getByLabel('Último día para responder').fill('2099-07-15');
-  await expect(page.getByLabel('Balance general')).toBeDisabled();
-  await expect(page.getByLabel('Balance de cocina')).toHaveValue('');
-  await page.getByLabel('Balance de cocina').selectOption('commission-v2-5');
-  await page.getByRole('checkbox', { name: new RegExp(fixture.user.name) }).check();
+  await expect(page.getByLabel('Destinatarios')).toHaveValue('project');
+  await page
+    .getByRole('group', { name: 'Balance de cocina · Comisiones específicas' })
+    .getByRole('checkbox', { name: 'Cocina' })
+    .check();
+  await page.getByRole('button', { name: 'Revisar asignación' }).click();
+  await expect(page.getByRole('region', { name: 'Previsualización' })).toContainText(
+    '1 participantes únicos',
+  );
   await page.getByRole('button', { name: 'Cerrar y evaluar', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Proyecto cerrado.' })).toBeVisible();
   expect(commands).toEqual(['close', 'reopen', 'close-and-evaluate']);
   expect(publication).toMatchObject({
     templateId: 'template',
-    userIds: [fixture.user.id],
-    sectionScopes: [{ sectionId: kitchenSection, commissionId: 'commission-v2-5' }],
+    userIds: [],
+    review,
+    audience: {
+      projectId: 'camp-v2',
+      recipients: 'project',
+      specificSections: { [kitchenSection]: ['commission-v2-5'] },
+    },
   });
 });
