@@ -13,15 +13,15 @@ Las imágenes y PDF se generaron en Bandarlog con Chromium y un grupo ficticio. 
 - [Comisión de 80 personas a 1280 px](07-comision-80-participantes-1280.png)
 - Portada de Material con [10 personas](08-portada-material-habitual.png) y con [80 personas](08-portada-material-80.png)
 
-- [Cabecera del PDF con los colores configurados del grupo](09-cabecera-colores-grupo.png)
+- Colores configurados del grupo en la [cabecera del PDF](09-cabecera-colores-grupo.png) y la [portada de Material](10-portada-material-colores-grupo.png)
 
 ## Informes
 
 | Informe | Páginas | Respuestas individuales | Generación |
 | --- | ---: | ---: | ---: |
-| [Habitual](habitual.pdf) | 26 | 1.564 | 369 ms |
-| [Estrés](estres.pdf) | 65 | 13.700 | 3.154 ms |
-| [Respuestas extensas](respuestas-extensas.pdf) | 26 | 103 | 217 ms |
+| [Habitual](habitual.pdf) | 26 | 1.564 | 928 ms |
+| [Estrés](estres.pdf) | 68 | 13.700 | 2.055 ms |
+| [Respuestas extensas](respuestas-extensas.pdf) | 26 | 103 | 312 ms |
 
 El escenario de estrés contiene 360 preguntas expandidas, 96 participantes y 8 comisiones. El informe conserva las respuestas abiertas completas y supera la referencia orientativa de 25 páginas. Las respuestas de texto tienen un coste de paginación distinto del de una celda cerrada. [Mediciones de los informes](mediciones.json)
 

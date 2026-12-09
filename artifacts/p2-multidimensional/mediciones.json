@@ -5,18 +5,18 @@
     "answers": 1564,
     "apiBytes": 48396,
     "annexBytes": 173445,
-    "apiMs": 277,
-    "pdfMs": 369,
+    "apiMs": 444,
+    "pdfMs": 928,
     "questions": 170
   },
   {
     "filename": "estres",
-    "pages": 65,
+    "pages": 68,
     "answers": 13700,
     "apiBytes": 102300,
     "annexBytes": 1275973,
-    "apiMs": 144,
-    "pdfMs": 3154,
+    "apiMs": 232,
+    "pdfMs": 2055,
     "questions": 360
   },
   {
@@ -25,8 +25,8 @@
     "answers": 103,
     "apiBytes": 4694,
     "annexBytes": 128211,
-    "apiMs": 50,
-    "pdfMs": 217,
+    "apiMs": 56,
+    "pdfMs": 312,
     "questions": 13
   }
 ]

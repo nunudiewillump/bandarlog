@@ -14,12 +14,19 @@
 }
 
 .evaluation-document > .evaluation-document-header-themed {
+  border-bottom: 0;
+}
+
+.evaluation-document-header-themed {
   position: relative;
   isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: flex-start;
   min-height: 54px;
   padding: 6px 8px 8px 0;
-  border-bottom: 0;
   break-inside: avoid;
 }
 
@@ -333,6 +340,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+.evaluation-print-commission-cover .evaluation-document-header-themed {
+  padding: 2px 8px 4px 0;
+}
+.evaluation-print-commission-cover .evaluation-document-header-themed::before {
+  width: min(58%, 495px);
+}
+.evaluation-print-commission-cover .evaluation-print-commission-heading {
+  background: white;
 }
 .evaluation-print-commission-heading h2 {
   margin: 0;

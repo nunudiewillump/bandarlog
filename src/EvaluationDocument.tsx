@@ -187,6 +187,7 @@ export function EvaluationDocument({
       </fieldset>
       <EvaluationReportContent
         report={report}
+        group={group}
         commissions={commissions}
         summary={summary}
         annex={individual ? annex : undefined}
@@ -214,7 +215,7 @@ export function EvaluationMemoDocument({
       <p>{reports.length} evaluaciones cerradas</p>
       {reports.map((report) => (
         <section key={report.id} className="evaluation-memo-report">
-          <EvaluationReportContent report={report} summary={report.summary} />
+          <EvaluationReportContent report={report} summary={report.summary} group={group} />
         </section>
       ))}
     </EvaluationPrintPreview>
@@ -255,6 +256,7 @@ const matrixValue = (question: Question, value: Answer) =>
 
 function EvaluationReportContent({
   report,
+  group,
   summary,
   annex,
   commissions = [],
@@ -264,6 +266,7 @@ function EvaluationReportContent({
   actions = true,
 }: {
   report: EvaluationReport;
+  group?: ScoutGroup;
   summary: EvaluationSummary;
   annex?: EvaluationAnnex;
   commissions?: Commission[];
@@ -636,18 +639,21 @@ function EvaluationReportContent({
             aria-label={'Comisión ' + name}
           >
             <header className="evaluation-print-commission-cover">
-              <div className="evaluation-print-commission-heading">
-                <CommissionIcon
-                  c={{ icon: sections[0].scope?.icon ?? live?.icon, iconUrl: live?.iconUrl }}
-                />
-                <div>
-                  <h2>{name}</h2>
-                  {stats?.assigned != null && (
-                    <p>
-                      {stats.submitted} de {stats.assigned} personas han enviado su evaluación.
-                    </p>
-                  )}
+              <div className={group ? 'evaluation-document-header-themed' : undefined}>
+                <div className="evaluation-print-commission-heading">
+                  <CommissionIcon
+                    c={{ icon: sections[0].scope?.icon ?? live?.icon, iconUrl: live?.iconUrl }}
+                  />
+                  <div>
+                    <h2>{name}</h2>
+                    {stats?.assigned != null && (
+                      <p>
+                        {stats.submitted} de {stats.assigned} personas han enviado su evaluación.
+                      </p>
+                    )}
+                  </div>
                 </div>
+                {group && <EvaluationGroupIdentity group={group} />}
               </div>
               {!!members?.length && (
                 <div className="evaluation-print-commission-roster">
@@ -756,6 +762,15 @@ export function BlankEvaluationDocument({
   );
 }
 
+function EvaluationGroupIdentity({ group }: { group: ScoutGroup }) {
+  return (
+    <div className="evaluation-document-group">
+      <Neckerchief group={group} />
+      <span>{group.name}</span>
+    </div>
+  );
+}
+
 function EvaluationPrintPreview({
   children,
   group,
@@ -770,28 +785,23 @@ function EvaluationPrintPreview({
   onBack: () => void;
 }) {
   const content = (
-    <article className={compact ? 'evaluation-document evaluation-compact' : 'evaluation-document'}>
-      <header
-        className={group ? 'evaluation-document-header-themed' : undefined}
-        style={
-          group
-            ? ({
-                '--evaluation-group-primary': group.colorPrimary,
-                '--evaluation-group-secondary': group.colorSecondary,
-              } as CSSProperties)
-            : undefined
-        }
-      >
+    <article
+      className={compact ? 'evaluation-document evaluation-compact' : 'evaluation-document'}
+      style={
+        group
+          ? ({
+              '--evaluation-group-primary': group.colorPrimary,
+              '--evaluation-group-secondary': group.colorSecondary,
+            } as CSSProperties)
+          : undefined
+      }
+    >
+      <header className={group ? 'evaluation-document-header-themed' : undefined}>
         <div className="evaluation-document-brand">
           <img src="/brand-mark.webp" width="36" height="36" alt="" />
           <span>Bandarlog</span>
         </div>
-        {group && (
-          <div className="evaluation-document-group">
-            <Neckerchief group={group} />
-            <span>{group.name}</span>
-          </div>
-        )}
+        {group && <EvaluationGroupIdentity group={group} />}
       </header>
       {children}
     </article>

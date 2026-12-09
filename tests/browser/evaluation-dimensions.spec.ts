@@ -371,11 +371,20 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
       }
     }
     await page.emulateMedia({ media: 'print' });
-    const header = page.locator('.evaluation-print .evaluation-document-header-themed');
-    await expect(header).toContainText('Grupo Scout de Pruebas');
-    expect(
-      await header.evaluate((element) => getComputedStyle(element, '::before').backgroundImage),
-    ).toMatch(/135deg.*rgb\(39, 108, 174\).*rgb\(247, 201, 72\)/);
+    const themedHeaders = page.locator('.evaluation-print .evaluation-document-header-themed');
+    const printedHeaders = await themedHeaders.evaluateAll((elements) =>
+      elements.map((element) => ({
+        name: element.querySelector('.evaluation-document-group')?.textContent,
+        bands: getComputedStyle(element, '::before').backgroundImage,
+      })),
+    );
+    expect(printedHeaders).toHaveLength(
+      1 + report.summary.scopes.filter(({ id }: { id: string | null }) => id !== null).length,
+    );
+    for (const header of printedHeaders) {
+      expect(header.name).toBe('Grupo Scout de Pruebas');
+      expect(header.bands).toMatch(/135deg.*rgb\(39, 108, 174\).*rgb\(247, 201, 72\)/);
+    }
     const presented = await page
       .locator('.evaluation-print [data-answer]')
       .evaluateAll((nodes) =>
@@ -399,7 +408,17 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
       .replaceAll('\f', '\n')
       .split('\n')
       .map((line) => line.trim().replace(/\s+/g, ' '));
-    const text = lines.filter((line) => line && !/^\d+ \/ \d+$/.test(line)).join(' ');
+    // Poppler's raw order can emit the decorated header after the page body.
+    const coverLabels = new Set(
+      await page
+        .locator(
+          '.evaluation-print :is(.evaluation-print-commission-heading h2, .evaluation-print-commission-heading p, .evaluation-document-group)',
+        )
+        .allTextContents(),
+    );
+    const text = lines
+      .filter((line) => line && !coverLabels.has(line) && !/^\d+ \/ \d+$/.test(line))
+      .join(' ');
     const matrix = await page
       .locator('.evaluation-print .evaluation-matrix tbody tr')
       .evaluateAll((rows) =>

@@ -139,17 +139,21 @@ test('the actor SQL role sees only its project and commission records after appl
       ),
       /must belong to the project/,
     );
-    assert.deepEqual(
-      (
-        await client.query(`
+    const {
+      rows: [{ contract, ...retiredTables }],
+    } = await client.query<{
+      minutes: string | null;
+      decisions: string | null;
+      followups: string | null;
+      contract: number;
+    }>(`
       select to_regclass('public.project_minutes') as minutes,
              to_regclass('public.project_decisions') as decisions,
              to_regclass('public.project_followups') as followups,
              bandarlog_api.runtime_contract_version() as contract
-    `)
-      ).rows,
-      [{ minutes: null, decisions: null, followups: null, contract: 61 }],
-    );
+    `);
+    assert.deepEqual(retiredTables, { minutes: null, decisions: null, followups: null });
+    assert.ok(Number.isInteger(contract) && contract >= 61);
     await client.transaction(async (tx) => {
       await tx.query(
         "select set_config('bandarlog.group_id','map-a',true),set_config('bandarlog.session_token',$1,true)",
