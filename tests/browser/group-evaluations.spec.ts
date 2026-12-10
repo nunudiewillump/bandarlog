@@ -116,7 +116,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   const overview = page.locator('.mobile-focus-overview');
   const mobilePending = overview.getByRole('button', { name: 'Evaluación pendiente' });
   await expect(mobilePending).toBeVisible();
-  for (const width of [320, 390]) {
+  for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 850 });
     const taskSummary = await overview.locator('.mobile-focus-summary').boundingBox();
     const mascot = await mobilePending.boundingBox();
@@ -134,6 +134,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
       }),
     ).toBe(true);
   }
+  await page.setViewportSize({ width: 390, height: 850 });
   const art = mobilePending.locator('.pending-evaluation-art');
   await expect(art).toHaveCSS('animation-name', 'evaluation-swing');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -163,10 +164,10 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
       page.getByRole('combobox', { name: 'Filtrar proyecto' }).boundingBox(),
     ]);
     expect(sign!.x + sign!.width).toBeLessThanOrEqual(filter!.x);
-    await expect(hanging.locator('.pending-evaluation-art')).toHaveCSS(
-      '--evaluation-vine-extension',
-      '58px',
-    );
+    const vine = await hanging.locator('img').boundingBox();
+    const foliage = await header.locator('.botanical-decoration').boundingBox();
+    expect(vine!.y).toBeLessThan(foliage!.y + foliage!.height);
+    expect(vine!.y).toBeLessThan(sign!.y);
   }
   await expect(header.locator('.botanical-decoration')).toHaveCSS('z-index', '2');
   await expect(header.locator('.desktop-evaluation-sign')).toHaveCSS('z-index', '1');
