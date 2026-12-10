@@ -580,7 +580,11 @@ export function groupEvaluationRoutes(db: Database) {
     const userId: string = r.locals.user.id;
     const item = await details(id, userId);
     if (!item) return r.status(404).json({ error: 'Evaluación no encontrada.' });
-    if (!item.open || item.submittedAt || item.revision !== command.revision)
+    if (
+      !item.open ||
+      item.revision !== command.revision ||
+      (item.submittedAt && (item.responseMode === 'anonymous' || command.action === 'draft'))
+    )
       return r
         .status(409)
         .json({ error: 'La respuesta ha cambiado o ya no admite cambios. Vuelve a abrirla.' });
@@ -598,7 +602,6 @@ export function groupEvaluationRoutes(db: Database) {
           eq(assignments.evaluationId, id),
           eq(assignments.userId, userId),
           eq(assignments.revision, command.revision),
-          isNull(assignments.submittedAt),
         ),
       )
       .returning();

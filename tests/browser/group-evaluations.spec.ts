@@ -89,6 +89,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
         json: {
           ...record,
           title: 'Balance siguiente',
+          open: true,
           submittedAt: null,
           structure,
           revision: 0,
@@ -105,7 +106,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
       answers = command.answers;
       if (command.action === 'submission') {
         sends++;
-        record.submittedAt = '2026-11-25T17:00:00.000Z';
+        record.submittedAt ??= '2026-11-25T17:00:00.000Z';
       }
       return route.fulfill({ json: { revision, submittedAt: record.submittedAt } });
     }
@@ -199,22 +200,21 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   await page.setViewportSize({ width: 390, height: 850 });
   await pending.click();
   const panel = page.locator('.evaluation-templates');
-  const open = async () => {
-    await panel.getByRole('combobox', { name: 'Acciones de Balance del campamento' }).click();
-    await page.getByRole('option', { name: 'Abrir evaluación' }).click();
-  };
+  const open = () => panel.getByRole('button', { name: 'Abrir Balance del campamento' }).click();
   await expect(panel.getByRole('heading', { name: record.title })).toBeVisible();
-  await expect(panel.getByRole('button')).toHaveCount(2);
-  await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '0');
+  await expect(panel.getByRole('region', { name: 'Equipo' })).toBeVisible();
+  await expect(panel.getByRole('region', { name: 'Cierre' })).toBeVisible();
+  await expect(
+    panel.getByRole('progressbar', { name: 'Progreso de la evaluación' }),
+  ).toHaveAttribute('value', '0');
   await panel
     .getByRole('group', { name: '¿Repetimos? (obligatoria)' })
     .getByRole('radio', { name: 'No' })
     .check();
-  await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '1');
-  const responseMenu = panel.getByRole('combobox', { name: 'Opciones de respuesta' });
-  await responseMenu.focus();
-  await responseMenu.press('Enter');
-  await page.getByRole('option', { name: 'Guardar borrador' }).click();
+  await expect(
+    panel.getByRole('progressbar', { name: 'Progreso de la evaluación' }),
+  ).toHaveAttribute('value', '1');
+  await panel.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(panel.getByRole('status')).toHaveText('Borrador guardado.');
   await panel.getByRole('button', { name: 'Volver' }).click();
   await open();
@@ -257,14 +257,13 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   const output = process.env.EVALUATION_SCREENSHOT_DIR;
   if (output) {
     await mkdir(output, { recursive: true });
-    await panel.getByRole('heading').scrollIntoViewIfNeeded();
+    await panel.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: output + '/respuesta-movil.png' });
     await page.setViewportSize({ width: 1440, height: 940 });
     await panel.screenshot({ path: output + '/respuesta-escritorio.png' });
     await page.setViewportSize({ width: 390, height: 850 });
   }
 
-  page.once('dialog', (dialog) => dialog.accept());
   await panel.getByRole('button', { name: 'Enviar' }).click();
   await expect(panel.getByRole('status')).toHaveText('Evaluación enviada.');
   await expect(panel.getByRole('button', { name: 'Enviar' })).toHaveCount(0);
@@ -276,6 +275,26 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
     b5: 22,
   });
   expect(sends).toBe(1);
+  await panel.getByRole('button', { name: 'Volver', exact: true }).click();
+  const edit = panel.getByRole('button', { name: 'Editar Balance del campamento' });
+  await edit.click();
+  await panel
+    .getByRole('group', { name: 'Puntuación (obligatoria)' })
+    .getByRole('radio', { name: '5', exact: true })
+    .check();
+  await panel.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(panel.getByRole('status')).toHaveText('Cambios guardados.');
+  expect(answers.b1).toBe(5);
+  expect(sends).toBe(2);
+  await panel.getByRole('button', { name: 'Volver', exact: true }).click();
+  record.open = false;
+  await edit.click();
+  await expect(panel.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0);
+  await expect(
+    panel
+      .getByRole('group', { name: 'Puntuación (obligatoria)' })
+      .getByRole('radio', { name: '5', exact: true }),
+  ).toBeDisabled();
   await panel.getByRole('button', { name: 'Volver', exact: true }).click();
   await panel.getByRole('button', { name: 'Volver a Inicio' }).click();
   await expect(pending).toBeVisible();

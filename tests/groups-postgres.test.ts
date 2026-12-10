@@ -1281,7 +1281,10 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
   assert.equal((await as(actors[1], "update group_evaluation_assignments set revision=1 where evaluation_id='p2-open'")).rowCount, 0);
   await assert.rejects(as(actors[0], "update group_evaluation_assignments set revision=1 where evaluation_id='p2-expired'"), /Evaluation is closed/);
   assert.equal((await as(actors[0], "update group_evaluation_assignments set revision=1, submitted_at='2000-01-01' where evaluation_id='p2-open' returning submitted_at > '2020-01-01' as server_time")).rows[0].server_time, true);
-  assert.equal((await as(actors[0], "update group_evaluation_assignments set revision=2, submitted_at=null where evaluation_id='p2-open'")).rowCount, 0);
+  await assert.rejects(as(actors[0], "update group_evaluation_assignments set revision=2, submitted_at=null where evaluation_id='p2-open'"), /Evaluation is closed/);
+  const originalSubmission = await as(actors[0], "select submitted_at from group_evaluation_assignments where evaluation_id='p2-open'");
+  const updatedSubmission = await as(actors[0], "update group_evaluation_assignments set revision=2, submitted_at='2000-01-01' where evaluation_id='p2-open' returning submitted_at");
+  assert.deepEqual(updatedSubmission.rows[0], originalSubmission.rows[0]);
   const results = "select bandarlog_api.group_evaluation_results('p2-expired') summary";
   for (const actor of [actors[0], ...actors.slice(2)])
     assert.equal((await as(actor, results)).rows[0].summary, null);
@@ -1295,6 +1298,8 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
   const conclusion = "insert into group_evaluation_conclusions(evaluation_id,body,author_id) values('p2-expired','Lección','p2-manager')";
   await assert.rejects(as(actors[0], conclusion), /row-level security/);
   await assert.rejects(as(actors[1], conclusion.replace('p2-expired', 'p2-open')), /row-level security/);
+  await ownerPool.query("update group_evaluations set due_at=now()-interval '1 minute' where id='p2-open'");
+  await assert.rejects(as(actors[0], "update group_evaluation_assignments set revision=3 where evaluation_id='p2-open'"), /Evaluation is closed/);
   await as(actors[1], conclusion);
   assert.equal((await as(actors[0], 'select body from group_evaluation_conclusions')).rowCount, 0);
   assert.equal((await as(actors[1], 'select body from group_evaluation_conclusions')).rows[0].body, 'Lección');
@@ -1351,6 +1356,7 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
     set revision=1,submitted_at=now(),answers='{"yes":false,"note":"Texto anónimo"}'
     where evaluation_id='p2-anonymous' returning answers`);
   assert.deepEqual(anonymous.rows[0].answers, {});
+  await assert.rejects(as(actors[0], "update group_evaluation_assignments set revision=2 where evaluation_id='p2-anonymous'"), /Evaluation is closed/);
   await assert.rejects(as(actors[1], 'select answers from bandarlog_api.anonymous_evaluation_answers'), /permission denied/);
   const persistedAnonymous = await ownerPool.query("select answers,to_jsonb(a) as record from bandarlog_api.anonymous_evaluation_answers a where evaluation_id='p2-anonymous'");
   assert.deepEqual(persistedAnonymous.rows[0].answers, { yes: false, note: 'Texto anónimo' });

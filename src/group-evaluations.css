@@ -6,24 +6,14 @@
   padding-inline: 0;
 }
 
-.group-evaluations .evaluation-context,
-.group-evaluations .evaluation-progress {
+.group-evaluations .evaluation-context {
   margin-block: 0;
   color: var(--evaluation-context);
+  font-size: 0.875rem;
 }
 
 .group-evaluations .evaluation-context p {
   margin-block: 4px;
-}
-
-.group-evaluations .evaluation-context strong {
-  color: var(--green);
-  margin-inline-end: 8px;
-}
-
-.group-evaluations .evaluation-progress p {
-  margin: 0 0 4px;
-  font-variant-numeric: tabular-nums;
 }
 
 .group-evaluations progress {
@@ -31,6 +21,25 @@
   width: 100%;
   height: 8px;
   accent-color: var(--green);
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: #e6e8df;
+}
+
+.group-evaluations progress::-webkit-progress-bar {
+  border-radius: inherit;
+  background: #e6e8df;
+}
+
+.group-evaluations progress::-webkit-progress-value {
+  border-radius: inherit;
+  background: var(--green);
+}
+
+.group-evaluations progress::-moz-progress-bar {
+  border-radius: inherit;
+  background: var(--green);
 }
 
 .group-evaluations .evaluation-question {
@@ -38,11 +47,6 @@
   gap: 8px;
   padding-block: 14px;
   scroll-margin-block: 100px;
-}
-
-.group-evaluations .evaluation-section > .evaluation-question:first-child {
-  border-top: 0;
-  padding-top: 0;
 }
 
 .group-evaluations .evaluation-question [aria-invalid='true'] {
@@ -63,34 +67,11 @@
   gap: 4px;
 }
 
-@media (max-width: 480px) {
-  .group-evaluations .response-controls > .select-control {
-    width: 100%;
-  }
-}
-
 .evaluations-list-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.evaluation-blocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
-  gap: 8px;
-}
-.evaluation-blocks button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.evaluation-blocks button[aria-current] {
-  outline: 2px solid var(--green);
-  outline-offset: -2px;
 }
 
 .group-evaluations .evaluation-answer-options {
@@ -105,6 +86,7 @@
 .group-evaluations .evaluation-answer-option {
   position: relative;
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 10px;
   min-block-size: 44px;
@@ -116,7 +98,7 @@
   cursor: pointer;
 }
 
-.group-evaluations .evaluation-answer-option input {
+.group-evaluations .evaluation-answer-option input:is([type='radio'], [type='checkbox']) {
   flex: 0 0 18px;
   width: 18px;
   min-height: 18px;
@@ -152,7 +134,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.group-evaluations .evaluation-scale input {
+.group-evaluations .evaluation-scale input[type='radio'] {
   position: absolute;
   opacity: 0;
 }
@@ -197,4 +179,55 @@
     min-inline-size: 0;
     padding-inline: 4px;
   }
+}
+
+.group-evaluations .evaluation-sections {
+  display: block;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.group-evaluations .evaluation-response-section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 480px;
+  padding-block: 20px;
+}
+
+.group-evaluations .evaluation-response-section > .evaluation-question:first-of-type {
+  border-top: 0;
+}
+
+.group-evaluations .evaluation-response-section + .evaluation-response-section {
+  border-top: 1px solid #dfe5da;
+}
+
+.group-evaluations .evaluation-response-section :is(h2, h3) {
+  margin: 0 0 8px;
+}
+
+.group-evaluations .evaluation-response-section h2 {
+  margin-block-end: 14px;
+}
+
+.group-evaluations .evaluation-response-section h3 {
+  font-size: 1rem;
+}
+
+.group-evaluations .evaluation-response-section > progress {
+  block-size: 4px;
+  margin-block: 12px 4px;
+}
+
+.evaluation-scope-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.evaluation-submit {
+  justify-content: flex-start;
 }
