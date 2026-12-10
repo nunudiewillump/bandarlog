@@ -98,9 +98,47 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   await page.goto('/acceso');
   const entry = page.getByRole('button', { name: 'Mis evaluaciones' });
   await expect(entry).toBeVisible();
+  await expect(
+    page.locator('.mobile-evaluation-footer').getByRole('button', { name: 'Mis evaluaciones' }),
+  ).toBeVisible();
+  expect(
+    await entry.evaluate((button) =>
+      Boolean(
+        button
+          .closest('.mobile-evaluation-footer')
+          ?.previousElementSibling?.matches('.mobile-focus'),
+      ),
+    ),
+  ).toBe(true);
   expect(listRequests).toBe(0);
   const pending = page.getByRole('button', { name: 'Evaluación pendiente' });
   await expect(pending).toBeVisible();
+  const overview = page.locator('.mobile-focus-overview');
+  const mobilePending = overview.getByRole('button', { name: 'Evaluación pendiente' });
+  await expect(mobilePending).toBeVisible();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const taskSummary = await overview.locator('.mobile-focus-summary').boundingBox();
+    const mascot = await mobilePending.boundingBox();
+    expect(mascot!.x).toBeGreaterThanOrEqual(taskSummary!.x + taskSummary!.width);
+    expect(mascot!.y).toBeLessThan(taskSummary!.y + taskSummary!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(
+      await mobilePending.locator('.pending-evaluation-label').evaluate((label) => {
+        const art = label.parentElement!;
+        // The board occupies the middle 74 of the original 560 vertical image pixels.
+        return (
+          label.scrollWidth <= label.clientWidth &&
+          label.clientHeight <= (art.clientWidth * 74) / 560
+        );
+      }),
+    ).toBe(true);
+  }
+  const art = mobilePending.locator('.pending-evaluation-art');
+  await expect(art).toHaveCSS('animation-name', 'evaluation-float');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(art).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: null });
   const scarf = pending.locator('.neckerchief-mascot');
   expect(
     await scarf.evaluate((node) =>
@@ -115,9 +153,20 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
     await pending.scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.EVALUATION_SCREENSHOT_DIR + '/pendiente-movil.png' });
   }
-  await page.setViewportSize({ width: 1440, height: 940 });
   const header = page.locator('.topbar');
-  await expect(header.getByRole('button', { name: 'Evaluación pendiente' })).toBeVisible();
+  for (const width of [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 940 });
+    const hanging = header.getByRole('button', { name: 'Evaluación pendiente' });
+    await expect(hanging).toBeVisible();
+    const [sign, filter] = await Promise.all([
+      hanging.boundingBox(),
+      page.getByRole('combobox', { name: 'Filtrar proyecto' }).boundingBox(),
+    ]);
+    expect(sign!.x + sign!.width).toBeLessThanOrEqual(filter!.x);
+    expect(await hanging.evaluate((element) => getComputedStyle(element, '::before').height)).toBe(
+      '58px',
+    );
+  }
   await expect(header.locator('.botanical-decoration')).toHaveCSS('z-index', '2');
   await expect(header.locator('.desktop-evaluation-sign')).toHaveCSS('z-index', '1');
   if (process.env.EVALUATION_SCREENSHOT_DIR) {

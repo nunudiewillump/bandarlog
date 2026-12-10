@@ -198,11 +198,54 @@
 .desktop-evaluations {
   margin-block-start: 20px;
 }
+.mobile-focus-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mobile-focus-overview:has(.mobile-evaluation-entry) {
+  grid-template-columns: minmax(0, 1fr) clamp(108px, 35%, 150px);
+  column-gap: 8px;
+}
 .mobile-evaluation-entry {
+  align-self: start;
   display: grid;
   justify-items: center;
-  gap: 12px;
+  gap: 2px;
+}
+.mobile-evaluation-footer {
+  display: grid;
+  justify-items: center;
   margin-block: 20px;
+}
+.pending-evaluation-art {
+  display: block;
+  position: relative;
+}
+.mobile-evaluation-entry .pending-evaluation-art {
+  aspect-ratio: 560 / 376;
+  overflow: hidden;
+  transform-origin: 50% 32%;
+  animation: evaluation-float 5s ease-in-out infinite;
+}
+.mobile-evaluation-entry .pending-evaluation-art .neckerchief-mascot {
+  position: absolute;
+  inset: auto 0 0;
+}
+.mobile-evaluation-entry .pending-evaluation-sign .pending-evaluation-label {
+  top: 71%;
+  padding: 0 2px;
+  font-size: clamp(7px, 2vw, 9px);
+  line-height: 1;
+  text-wrap: balance;
+}
+@keyframes evaluation-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-evaluation-entry .pending-evaluation-art {
+    animation: none;
+  }
 }
 button.pending-evaluation-sign {
   position: relative;
@@ -217,7 +260,7 @@ button.pending-evaluation-sign {
   width: 100%;
   height: auto;
 }
-.pending-evaluation-sign > span:last-child {
+.pending-evaluation-sign .pending-evaluation-label {
   position: absolute;
   inset-inline: 15%;
   top: 80%;
@@ -275,11 +318,11 @@ button.pending-evaluation-sign {
 .desktop-evaluation-sign {
   position: absolute;
   z-index: 1;
-  inset-block-start: 48px;
-  inset-inline-end: clamp(48px, 12vw, 235px);
-  width: 184px;
+  inset-block-start: clamp(35px, 3.33vw, 48px);
+  inset-inline-end: clamp(264px, 24vw, 360px);
+  width: clamp(128px, 12.8vw, 184px);
 }
-button.pending-evaluation-sign::before {
+.desktop-evaluation-sign button.pending-evaluation-sign::before {
   content: '';
   position: absolute;
   bottom: calc(100% - 2px);
@@ -294,11 +337,8 @@ button.pending-evaluation-sign::before {
 .pending-evaluation-sign img {
   position: relative;
 }
-.desktop-evaluation-sign .pending-evaluation-sign > span:last-child {
-  font-size: 11px;
-}
-.mobile-evaluation-entry:has(.pending-evaluation-sign) {
-  padding-top: 54px;
+.desktop-evaluation-sign .pending-evaluation-sign .pending-evaluation-label {
+  font-size: clamp(8px, 0.8vw, 11px);
 }
 
 .neckerchief-mascot {
@@ -375,22 +415,4 @@ button.pending-evaluation-sign::before {
   --knot-size: 7.5%;
   --knot-x: 48.5%;
   --knot-y: 51.4%;
-}
-.pending-evaluation-leaves {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: -64px;
-  inset-inline-start: calc(55% - 37px);
-  width: 74px;
-  height: 56px;
-  pointer-events: none;
-}
-.pending-evaluation-leaves .botanical-brand-fill {
-  display: block;
-  mask-image: none;
-  position: static;
-  width: 100%;
-  height: 100%;
-  opacity: 1;
-  transform: none;
 }
