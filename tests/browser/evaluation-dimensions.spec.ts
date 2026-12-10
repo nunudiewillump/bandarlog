@@ -209,14 +209,22 @@ test('project publication, membership expansion, snapshot and draft in the runni
       }
       const blocks = survey.getByRole('navigation', { name: 'Ámbitos de la evaluación' });
       await blocks.getByRole('button', { name: /Material/ }).click();
-      await survey.getByLabel('Organización 01').fill('5');
+      await survey
+        .getByRole('group', { name: /Organización 01/ })
+        .getByRole('radio', { name: '5' })
+        .check();
       await blocks.getByRole('button', { name: /Logística/ }).click();
-      await survey.getByLabel('Organización 01').fill('2');
+      await survey
+        .getByRole('group', { name: /Organización 01/ })
+        .getByRole('radio', { name: '2' })
+        .check();
       await survey.getByRole('combobox', { name: 'Opciones de respuesta' }).click();
       await survey.getByRole('option', { name: 'Guardar borrador' }).click();
       await expect(survey.getByText('Borrador guardado.')).toBeVisible();
       await blocks.getByRole('button', { name: /Material/ }).click();
-      await expect(survey.getByLabel('Organización 01')).toHaveValue('5');
+      await expect(
+        survey.getByRole('group', { name: /Organización 01/ }).getByRole('radio', { name: '5' }),
+      ).toBeChecked();
       await survey.getByRole('button', { name: 'Enviar', exact: true }).click();
       await expect(survey.getByRole('alert')).toContainText('Bloques pendientes');
     }
