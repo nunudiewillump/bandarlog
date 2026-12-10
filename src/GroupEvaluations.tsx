@@ -39,6 +39,90 @@ const deadline = new Intl.DateTimeFormat('es-ES', {
 const statusOf = (item: Omit<Entry, 'id'>) =>
   item.submittedAt ? 'Enviada' : item.paused ? 'Pausada' : item.open ? 'Pendiente' : 'Cerrada';
 
+const visibleChoiceLimit = 6;
+const visibleScaleLimit = 11;
+
+function usesAnswerGroup(question: Question) {
+  switch (question.type) {
+    case 'yesNo':
+    case 'likert':
+    case 'multipleChoice':
+    case 'nps':
+      return true;
+    case 'singleChoice':
+      return question.options.length <= visibleChoiceLimit;
+    case 'numberScale':
+      return question.max - question.min + 1 <= visibleScaleLimit;
+    default:
+      return false;
+  }
+}
+
+function AnswerTags({
+  tags,
+  onChange,
+  ...accessibility
+}: {
+  tags: string[];
+  onChange: (value: string[] | undefined) => void;
+  id: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
+}) {
+  const [draft, setDraft] = useState('');
+  const tag = draft.trim();
+  const canAdd = Boolean(tag) && !tags.includes(tag) && tags.length < 20;
+  function addTag() {
+    if (!canAdd) return;
+    onChange([...tags, tag]);
+    setDraft('');
+    document.getElementById(accessibility.id)?.focus();
+  }
+  return (
+    <div className="evaluation-tags">
+      <div className="evaluation-tag-entry">
+        <input
+          {...accessibility}
+          value={draft}
+          maxLength={50}
+          readOnly={tags.length >= 20}
+          placeholder="Escribe una etiqueta"
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              addTag();
+            }
+          }}
+        />
+        <button type="button" className="secondary" disabled={!canAdd} onClick={addTag}>
+          Añadir
+        </button>
+      </div>
+      {tags.length > 0 && (
+        <ul className="evaluation-tag-list" aria-label="Etiquetas añadidas">
+          {tags.map((entry) => (
+            <li key={entry}>
+              <button
+                type="button"
+                className="secondary"
+                aria-label={'Quitar etiqueta ' + entry}
+                onClick={() => {
+                  const next = tags.filter((item) => item !== entry);
+                  onChange(next.length ? next : undefined);
+                  document.getElementById(accessibility.id)?.focus();
+                }}
+              >
+                {entry} <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function AnswerField({
   question,
   id,
@@ -60,6 +144,54 @@ function AnswerField({
     'aria-invalid': invalid || undefined,
   };
   const setText = (text: string) => onChange(text || undefined);
+  if (usesAnswerGroup(question)) {
+    const numeric = question.type === 'numberScale' || question.type === 'nps';
+    const min = question.type === 'numberScale' ? question.min : 0;
+    const max = question.type === 'numberScale' ? question.max : 10;
+    const options = numeric
+      ? Array.from({ length: max - min + 1 }, (_, index) => min + index)
+      : 'options' in question
+        ? question.options
+        : [true, false];
+    const multiple = question.type === 'multipleChoice';
+    const selected = Array.isArray(value) ? value : [];
+    return (
+      <fieldset
+        {...accessibility}
+        aria-labelledby={id + '-label'}
+        tabIndex={-1}
+        className={
+          numeric
+            ? 'evaluation-answer-options evaluation-scale' +
+              (question.type === 'nps' ? ' evaluation-nps' : '')
+            : 'evaluation-answer-options'
+        }
+      >
+        {options.map((option) => (
+          <label key={String(option)} className="evaluation-answer-option">
+            <input
+              type={multiple ? 'checkbox' : 'radio'}
+              name={id}
+              checked={multiple ? selected.includes(String(option)) : value === option}
+              onChange={(event) => {
+                if (!multiple) {
+                  onChange(option);
+                  return;
+                }
+                const entry = String(option);
+                const next = event.target.checked
+                  ? [...selected, entry]
+                  : selected.filter((item) => item !== entry);
+                onChange(next.length ? next : undefined);
+              }}
+            />
+            <span>{typeof option === 'boolean' ? (option ? 'Sí' : 'No') : option}</span>
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+
   switch (question.type) {
     case 'shortText':
       return (
@@ -67,6 +199,7 @@ function AnswerField({
           {...accessibility}
           value={String(value ?? '')}
           maxLength={280}
+          placeholder="Escribe una respuesta breve"
           onChange={(e) => setText(e.target.value)}
         />
       );
@@ -76,6 +209,8 @@ function AnswerField({
           {...accessibility}
           value={String(value ?? '')}
           maxLength={4000}
+          rows={4}
+          placeholder="Escribe tu opinión"
           onChange={(e) => setText(e.target.value)}
         />
       );
@@ -89,33 +224,26 @@ function AnswerField({
         />
       );
     case 'numberScale':
-    case 'nps':
-      return (
-        <input
-          {...accessibility}
-          type="number"
-          step={1}
-          min={'min' in question ? question.min : 0}
-          max={'max' in question ? question.max : 10}
-          value={String(value ?? '')}
-          onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
-        />
-      );
-    case 'yesNo':
-    case 'likert':
     case 'singleChoice': {
-      const options = 'options' in question ? question.options : ['Sí', 'No'];
-      const selection = typeof value === 'boolean' ? (value ? 'Sí' : 'No') : String(value ?? '');
+      const options =
+        question.type === 'numberScale'
+          ? Array.from(
+              { length: question.max - question.min + 1 },
+              (_, index) => question.min + index,
+            )
+          : question.options;
       return (
         <select
           {...accessibility}
-          value={selection}
-          onChange={(e) => {
-            const next = e.target.value;
-            onChange(next === '' ? undefined : question.type === 'yesNo' ? next === 'Sí' : next);
+          value={String(value ?? '')}
+          onChange={(event) => {
+            const next = event.target.value;
+            onChange(
+              next === '' ? undefined : question.type === 'numberScale' ? Number(next) : next,
+            );
           }}
         >
-          <option value="">Selecciona una respuesta</option>
+          <option value="">Elige una opción</option>
           {options.map((option) => (
             <option value={option} key={option}>
               {option}
@@ -126,34 +254,12 @@ function AnswerField({
     }
     case 'tags':
       return (
-        <textarea
+        <AnswerTags
           {...accessibility}
-          value={Array.isArray(value) ? value.join('\n') : ''}
-          onChange={(e) => onChange(e.target.value ? e.target.value.split('\n') : undefined)}
+          tags={Array.isArray(value) ? value : []}
+          onChange={onChange}
         />
       );
-    case 'multipleChoice': {
-      const selected = Array.isArray(value) ? value : [];
-      return (
-        <fieldset {...accessibility} aria-labelledby={id + '-label'} tabIndex={-1}>
-          {question.options.map((option) => (
-            <label key={option} className="evaluation-checkbox">
-              <input
-                type="checkbox"
-                checked={selected.includes(option)}
-                onChange={(e) => {
-                  const next = e.target.checked
-                    ? [...selected, option]
-                    : selected.filter((entry) => entry !== option);
-                  onChange(next.length ? next : undefined);
-                }}
-              />
-              {option}
-            </label>
-          ))}
-        </fieldset>
-      );
-    }
   }
 }
 
@@ -443,49 +549,65 @@ export default function GroupEvaluations({
               const label = (
                 <>
                   {question.label}
-                  {question.required ? ' (obligatoria)' : ''}
+                  {question.required && (
+                    <small className="evaluation-required"> (obligatoria)</small>
+                  )}
                 </>
               );
+              const hint = [
+                question.description,
+                question.type === 'multipleChoice' ? 'Puedes marcar varias.' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const fieldId = 'response-' + question.id;
+              const updateAnswer = (value: Answer | undefined) => {
+                if (invalidQuestion === question.id) {
+                  setInvalidQuestion(null);
+                  setError('');
+                }
+                setAnswers((previous) => {
+                  const nextAnswers = { ...previous };
+                  if (value === undefined) delete nextAnswers[question.id];
+                  else nextAnswers[question.id] = value;
+                  return nextAnswers;
+                });
+              };
               const field = (
                 <AnswerField
-                  id={'response-' + question.id}
-                  describedBy={
-                    question.description || question.type === 'tags'
-                      ? 'response-' + question.id + '-hint'
-                      : undefined
-                  }
+                  id={fieldId}
+                  describedBy={hint ? fieldId + '-hint' : undefined}
                   invalid={invalidQuestion === question.id}
                   question={question}
                   value={answers[question.id]}
-                  onChange={(value) => {
-                    if (invalidQuestion === question.id) {
-                      setInvalidQuestion(null);
-                      setError('');
-                    }
-                    setAnswers((previous) => {
-                      const nextAnswers = { ...previous };
-                      if (value === undefined) delete nextAnswers[question.id];
-                      else nextAnswers[question.id] = value;
-                      return nextAnswers;
-                    });
-                  }}
+                  onChange={updateAnswer}
                 />
               );
               return (
                 <div key={question.id} className="evaluation-question">
-                  {question.type === 'multipleChoice' ? (
-                    <strong id={'response-' + question.id + '-label'}>{label}</strong>
+                  {usesAnswerGroup(question) ? (
+                    <strong id={fieldId + '-label'}>{label}</strong>
                   ) : (
-                    <label htmlFor={'response-' + question.id}>{label}</label>
+                    <label htmlFor={fieldId}>{label}</label>
                   )}
-                  {(question.description || question.type === 'tags') && (
-                    <p id={'response-' + question.id + '-hint'} className="evaluation-hint">
-                      {question.description}
-                      {question.description && question.type === 'tags' ? ' ' : ''}
-                      {question.type === 'tags' && 'Escribe una etiqueta por línea.'}
+                  {hint && (
+                    <p id={fieldId + '-hint'} className="evaluation-hint">
+                      {hint}
                     </p>
                   )}
                   {field}
+                  {editable && !question.required && hasAnswer(answers[question.id]) && (
+                    <button
+                      type="button"
+                      className="secondary evaluation-clear-answer"
+                      onClick={() => {
+                        updateAnswer(undefined);
+                        document.getElementById(fieldId)?.focus();
+                      }}
+                    >
+                      Quitar respuesta
+                    </button>
+                  )}
                 </div>
               );
             })}

@@ -41,6 +41,25 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
         description: '',
         questions: [
           { id: 'b1', label: 'Puntuación', description: '', required: true, type: 'nps' },
+          { id: 'b2', label: 'Ideas', description: '', required: false, type: 'tags' },
+          {
+            id: 'b3',
+            label: 'Material',
+            description: '',
+            required: false,
+            type: 'multipleChoice',
+            options: ['Tiendas', 'Cuerdas'],
+          },
+          { id: 'b4', label: 'Comentario', description: '', required: false, type: 'longText' },
+          {
+            id: 'b5',
+            label: 'Estimación',
+            description: '',
+            required: false,
+            type: 'numberScale',
+            min: 0,
+            max: 30,
+          },
         ],
       },
     ],
@@ -187,7 +206,10 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   await expect(panel.getByRole('heading', { name: record.title })).toBeVisible();
   await expect(panel.getByRole('button')).toHaveCount(2);
   await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '0');
-  await panel.getByLabel('¿Repetimos? (obligatoria)').selectOption('No');
+  await panel
+    .getByRole('group', { name: '¿Repetimos? (obligatoria)' })
+    .getByRole('radio', { name: 'No' })
+    .check();
   await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '1');
   const responseMenu = panel.getByRole('combobox', { name: 'Opciones de respuesta' });
   await responseMenu.focus();
@@ -196,16 +218,41 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   await expect(panel.getByRole('status')).toHaveText('Borrador guardado.');
   await panel.getByRole('button', { name: 'Volver' }).click();
   await open();
-  await expect(panel.getByLabel('¿Repetimos? (obligatoria)')).toHaveValue('No');
+  await expect(
+    panel
+      .getByRole('group', { name: '¿Repetimos? (obligatoria)' })
+      .getByRole('radio', { name: 'No' }),
+  ).toBeChecked();
   await panel.getByRole('button', { name: 'Enviar' }).click();
   await expect(panel.getByRole('alert')).toContainText('obligatorias');
-  await expect(panel.getByLabel('Puntuación (obligatoria)')).toBeFocused();
-  await expect(panel.getByLabel('Puntuación (obligatoria)')).toHaveAttribute(
+  await expect(panel.getByRole('group', { name: 'Puntuación (obligatoria)' })).toBeFocused();
+  await expect(panel.getByRole('group', { name: 'Puntuación (obligatoria)' })).toHaveAttribute(
     'aria-invalid',
     'true',
   );
 
-  await panel.getByLabel('Puntuación (obligatoria)').fill('0');
+  await panel
+    .getByRole('group', { name: 'Puntuación (obligatoria)' })
+    .getByRole('radio', { name: '0', exact: true })
+    .check();
+  const tags = panel.getByRole('textbox', { name: 'Ideas' });
+  await tags.fill(' Logística ');
+  await tags.press('Enter');
+  await tags.fill('Material');
+  await panel.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await panel.getByRole('button', { name: 'Quitar etiqueta Material' }).click();
+  const materials = panel.getByRole('group', { name: 'Material' });
+  await materials.getByRole('checkbox', { name: 'Tiendas' }).check();
+  await materials.getByRole('checkbox', { name: 'Cuerdas' }).check();
+  const comment = panel.getByRole('textbox', { name: 'Comentario' });
+  await comment.fill('Borrador de comentario');
+  await comment
+    .locator('..')
+    .getByRole('button', { name: 'Quitar respuesta', exact: true })
+    .click();
+  await expect(comment).toHaveValue('');
+  await expect(comment).toBeFocused();
+  await panel.getByRole('combobox', { name: 'Estimación' }).selectOption('22');
   await expect(panel.getByRole('alert')).toHaveCount(0);
   const output = process.env.EVALUATION_SCREENSHOT_DIR;
   if (output) {
@@ -221,7 +268,13 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   await panel.getByRole('button', { name: 'Enviar' }).click();
   await expect(panel.getByRole('status')).toHaveText('Evaluación enviada.');
   await expect(panel.getByRole('button', { name: 'Enviar' })).toHaveCount(0);
-  expect(answers).toEqual({ a1: false, b1: 0 });
+  expect(answers).toEqual({
+    a1: false,
+    b1: 0,
+    b2: ['Logística'],
+    b3: ['Tiendas', 'Cuerdas'],
+    b5: 22,
+  });
   expect(sends).toBe(1);
   await panel.getByRole('button', { name: 'Volver', exact: true }).click();
   await panel.getByRole('button', { name: 'Volver a Inicio' }).click();

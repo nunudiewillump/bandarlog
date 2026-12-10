@@ -92,3 +92,109 @@
   outline: 2px solid var(--green);
   outline-offset: -2px;
 }
+
+.group-evaluations .evaluation-answer-options {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group-evaluations .evaluation-answer-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 6px 10px;
+  border: 1px solid #dfe5da;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.group-evaluations .evaluation-answer-option input {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.group-evaluations .evaluation-answer-option:has(input:checked) {
+  border-color: var(--green);
+  background: #e8efe7;
+  color: var(--green);
+}
+
+.group-evaluations .evaluation-answer-option:has(input:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.group-evaluations .evaluation-answer-options[aria-invalid='true'] .evaluation-answer-option {
+  border-color: var(--red);
+}
+
+.group-evaluations .evaluation-scale {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.group-evaluations .evaluation-scale .evaluation-answer-option {
+  justify-content: center;
+  min-inline-size: 44px;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-evaluations .evaluation-scale input {
+  position: absolute;
+  opacity: 0;
+}
+
+.group-evaluations textarea {
+  field-sizing: content;
+  min-block-size: 7em;
+}
+
+.evaluation-required {
+  color: var(--evaluation-context);
+  font-weight: 500;
+}
+
+.evaluation-clear-answer {
+  justify-self: start;
+}
+
+.evaluation-tag-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.evaluation-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+@media (max-width: 600px) {
+  .group-evaluations .evaluation-nps {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .group-evaluations .evaluation-nps .evaluation-answer-option {
+    min-inline-size: 0;
+    padding-inline: 4px;
+  }
+}
