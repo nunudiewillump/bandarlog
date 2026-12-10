@@ -1,6 +1,6 @@
 import { Users } from 'lucide-react';
 import { DisclosureSummary } from './DisclosureSummary';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, type ReactNode } from 'react';
 import { HomeTaskAction } from './HomeTaskAction';
 import { taskPeople } from './task-people';
 import { CalendarDays, Tent, Check, LockKeyhole, ChevronRight, Leaf, Clock3 } from 'lucide-react';
@@ -297,6 +297,7 @@ export function MobileHome(props: {
   queued: Set<string>;
   canManage: (id: string) => boolean;
   navigate: (view: string, project?: string) => void;
+  evaluations?: ReactNode;
 }) {
   const { data, me, holding, navigate } = props;
   const focus = smartFocus(data, me);
@@ -329,17 +330,22 @@ export function MobileHome(props: {
                     : 'Sin tareas asignadas'}
         </h1>
       </header>
-      {personalClear && (holding || focus.level !== 'clear') && (
-        <section className={`personal-clear ${holding ? 'just-finished' : ''}`}>
-          <div>
-            <h2>¡Tus tareas están al día!</h2>
-          </div>
-          <img src="/brand-mark.webp" alt="" width="52" height="52" />
-        </section>
-      )}
-      {(holding || focus.level === 'personal' || focus.level === 'commissions') && (
-        <TaskSummary tasks={focus.personal} holding={holding || personalClear} />
-      )}
+      <div className="mobile-focus-overview">
+        <div className="mobile-focus-summary">
+          {personalClear && (holding || focus.level !== 'clear') && (
+            <section className={`personal-clear ${holding ? 'just-finished' : ''}`}>
+              <div>
+                <h2>¡Tus tareas están al día!</h2>
+              </div>
+              <img src="/brand-mark.webp" alt="" width="52" height="52" />
+            </section>
+          )}
+          {(holding || focus.level === 'personal' || focus.level === 'commissions') && (
+            <TaskSummary tasks={focus.personal} holding={holding || personalClear} />
+          )}
+        </div>
+        {props.evaluations}
+      </div>
       <>
         {(focus.level === 'personal' || focus.level === 'commissions') && (
           <section className="focus-primary">

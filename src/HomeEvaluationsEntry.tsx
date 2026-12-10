@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { BrandCanopyFill } from './BotanicalCanopy';
 import { NeckerchiefMascot } from './NeckerchiefMascot';
 
 export default function HomeEvaluationsEntry({
@@ -23,25 +22,15 @@ export default function HomeEvaluationsEntry({
     };
   }, []);
 
-  if (desktop && !pending) return null;
+  if (!pending) return null;
   return (
     <div className={desktop ? 'desktop-evaluation-sign' : 'mobile-evaluation-entry'}>
-      {pending && (
-        <button type="button" className="pending-evaluation-sign" onClick={() => onOpen(pending)}>
-          {!desktop && (
-            <span className="pending-evaluation-leaves">
-              <BrandCanopyFill />
-            </span>
-          )}
+      <button type="button" className="pending-evaluation-sign" onClick={() => onOpen(pending)}>
+        <span className="pending-evaluation-art">
           <NeckerchiefMascot kind="evaluation" />
-          <span>Evaluación pendiente</span>
-        </button>
-      )}
-      {!desktop && (
-        <button type="button" className="primary" onClick={() => onOpen()}>
-          Mis evaluaciones
-        </button>
-      )}
+          <span className="pending-evaluation-label">Evaluación pendiente</span>
+        </span>
+      </button>
     </div>
   );
 }

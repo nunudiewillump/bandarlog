@@ -127,5 +127,5 @@ test('founding administrator guide persists dismissal and reopening in the Fores
   await expect(guide).toHaveCount(0);
   await expect(page.locator('.task-celebration .vine-swing img')).toBeVisible();
   await expect(page.locator('.task-celebration .vine-swing img')).toHaveAttribute('src', '/monkey-vine-2d.webp');
-  await expect(page.getByRole('region', { name: 'Notificaciones en este dispositivo' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Notificaciones en este dispositivo' })).toHaveCount(0);
 });

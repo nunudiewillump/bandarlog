@@ -1,34 +1,23 @@
-import { HomeNotice } from './HomeNotice';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 export function DeviceNotifications({
   userId,
-  firstVisit = false,
+  backgroundOnly = false,
 }: {
   userId: string;
-  firstVisit?: boolean;
+  backgroundOnly?: boolean;
 }) {
   const supported =
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
-  const [show, setShow] = useState(false),
-    [enabled, setEnabled] = useState(false),
+  const [enabled, setEnabled] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const key = `bandarlog-push-asked:${userId}`;
   const apple = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const installed =
     matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone;
   useEffect(() => {
     let alive = true;
-    if (firstVisit) {
-      // Present the in-app explanation first; native permission is requested by a click.
-      try {
-        setShow(!localStorage.getItem(key));
-      } catch {
-        setShow(true);
-      }
-    }
     if (supported)
       void navigator.serviceWorker
         .getRegistration()
@@ -48,13 +37,7 @@ export function DeviceNotifications({
     return () => {
       alive = false;
     };
-  }, [key, firstVisit, supported]);
-  function dismiss() {
-    try {
-      localStorage.setItem(key, 'yes');
-    } catch {}
-    setShow(false);
-  }
+  }, [userId, supported]);
   async function activate() {
     setBusy(true);
     setError('');
@@ -86,7 +69,6 @@ export function DeviceNotifications({
       await api('/push/subscriptions', 'POST', subscription.toJSON());
       localStorage.setItem('bandarlog-push-owner', userId);
       setEnabled(true);
-      dismiss();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -111,16 +93,10 @@ export function DeviceNotifications({
       setBusy(false);
     }
   }
-  if (firstVisit && !show) return null;
-  const Surface = firstVisit ? HomeNotice : 'section';
+  if (backgroundOnly) return null;
   return (
-    <Surface
-      className={firstVisit ? 'notification-prompt' : 'device-notifications'}
-      aria-label="Notificaciones en este dispositivo"
-    >
-      <h2>
-        {firstVisit ? '¿Quieres recibir avisos en el móvil?' : 'Notificaciones en este dispositivo'}
-      </h2>
+    <section className="device-notifications" aria-label="Notificaciones en este dispositivo">
+      <h2>Notificaciones en este dispositivo</h2>
       <p>
         {enabled
           ? 'Notificaciones activadas en este dispositivo.'
@@ -131,7 +107,7 @@ export function DeviceNotifications({
       )}
       {!supported && <p>Este navegador no admite notificaciones push.</p>}
       {error && <p role="alert">{error}</p>}
-      <div className={firstVisit ? 'home-notice-actions' : 'notice-actions'}>
+      <div className="notice-actions">
         <button
           className="primary"
           disabled={busy || !supported}
@@ -139,12 +115,7 @@ export function DeviceNotifications({
         >
           {enabled ? 'Desactivar en este dispositivo' : 'Activar notificaciones'}
         </button>
-        {firstVisit && (
-          <button className="secondary" disabled={busy} onClick={dismiss}>
-            Ahora no
-          </button>
-        )}
       </div>
-    </Surface>
+    </section>
   );
 }

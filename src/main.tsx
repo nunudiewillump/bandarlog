@@ -1926,7 +1926,7 @@ function App() {
                     }}
                   />}
                   {!showAdminGuide && !missionNotice && !['welcome', 'guide', 'prepare', 'resume'].includes(invitation ?? '') && (
-                    <DeviceNotifications userId={me.id} firstVisit />
+                    <DeviceNotifications userId={me.id} backgroundOnly />
                   )}
                   {!showAdminGuide && productCampaignsEnabled && (
                     <Suspense fallback={null}>
@@ -1947,11 +1947,18 @@ function App() {
                     queued={homeQueue}
                     canManage={canManage}
                     navigate={navigate}
+                    evaluations={groupEvaluationsEnabled && !desktopCanopy ? (
+                      <Suspense fallback={null}>
+                        <HomeEvaluationsEntry key={me.id} onOpen={openEvaluations} />
+                      </Suspense>
+                    ) : undefined}
                   />
                   {groupEvaluationsEnabled && !desktopCanopy && (
-                    <Suspense fallback={null}>
-                      <HomeEvaluationsEntry key={me.id} onOpen={openEvaluations} />
-                    </Suspense>
+                    <div className="mobile-evaluation-footer">
+                      <button type="button" className="primary" onClick={() => openEvaluations()}>
+                        Mis evaluaciones
+                      </button>
+                    </div>
                   )}
                 </div>
               </>
