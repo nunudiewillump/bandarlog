@@ -135,7 +135,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
     ).toBe(true);
   }
   const art = mobilePending.locator('.pending-evaluation-art');
-  await expect(art).toHaveCSS('animation-name', 'evaluation-float');
+  await expect(art).toHaveCSS('animation-name', 'evaluation-swing');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(art).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: null });
@@ -163,7 +163,8 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
       page.getByRole('combobox', { name: 'Filtrar proyecto' }).boundingBox(),
     ]);
     expect(sign!.x + sign!.width).toBeLessThanOrEqual(filter!.x);
-    expect(await hanging.evaluate((element) => getComputedStyle(element, '::before').height)).toBe(
+    await expect(hanging.locator('.pending-evaluation-art')).toHaveCSS(
+      '--evaluation-vine-extension',
       '58px',
     );
   }

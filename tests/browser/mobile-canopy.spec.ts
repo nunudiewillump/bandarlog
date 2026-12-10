@@ -17,9 +17,6 @@ async function prepare(page: Page, width = 390, view = 'tasks') {
   });
   const changes: Record<string, unknown>[] = [];
   await page.setViewportSize({ width, height: 844 });
-  await page.addInitScript(() =>
-    localStorage.setItem('bandarlog-push-asked:mobile-scouter', 'yes'),
-  );
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });

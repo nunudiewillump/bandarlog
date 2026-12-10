@@ -229,7 +229,8 @@ test('native notification permission follows a click and a device can be enabled
   });
   await login(page);
   await page.goto('/');
-  await expect(page.locator('.home-notices > .home-notice.notification-prompt')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Mis tareas|Inicio)$/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activar notificaciones', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).permissionRequests)).toBe(0);
   await page.goto('/?view=profile');
   await page.getByText('Preferencias', { exact: true }).click();

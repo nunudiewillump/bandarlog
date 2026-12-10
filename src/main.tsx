@@ -1926,7 +1926,7 @@ function App() {
                     }}
                   />}
                   {!showAdminGuide && !missionNotice && !['welcome', 'guide', 'prepare', 'resume'].includes(invitation ?? '') && (
-                    <DeviceNotifications userId={me.id} firstVisit />
+                    <DeviceNotifications userId={me.id} backgroundOnly />
                   )}
                   {!showAdminGuide && productCampaignsEnabled && (
                     <Suspense fallback={null}>

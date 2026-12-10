@@ -223,9 +223,7 @@
 }
 .mobile-evaluation-entry .pending-evaluation-art {
   aspect-ratio: 560 / 376;
-  overflow: hidden;
-  transform-origin: 50% 32%;
-  animation: evaluation-float 5s ease-in-out infinite;
+  margin-block-start: -8px;
 }
 .mobile-evaluation-entry .pending-evaluation-art .neckerchief-mascot {
   position: absolute;
@@ -237,15 +235,6 @@
   font-size: clamp(7px, 2vw, 9px);
   line-height: 1;
   text-wrap: balance;
-}
-@keyframes evaluation-float {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-4px) rotate(2deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mobile-evaluation-entry .pending-evaluation-art {
-    animation: none;
-  }
 }
 button.pending-evaluation-sign {
   position: relative;
@@ -322,17 +311,40 @@ button.pending-evaluation-sign {
   inset-inline-end: clamp(264px, 24vw, 360px);
   width: clamp(128px, 12.8vw, 184px);
 }
-.desktop-evaluation-sign button.pending-evaluation-sign::before {
+.pending-evaluation-art {
+  transform-origin: 57% calc(-1 * var(--evaluation-vine-extension));
+  animation: evaluation-swing 5s ease-in-out infinite;
+}
+.mobile-evaluation-entry .pending-evaluation-art {
+  --evaluation-vine-extension: 34px;
+}
+.desktop-evaluation-sign .pending-evaluation-art {
+  --evaluation-vine-extension: 58px;
+}
+@keyframes evaluation-swing {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pending-evaluation-art {
+    animation: none;
+  }
+}
+.pending-evaluation-art::before {
   content: '';
   position: absolute;
   bottom: calc(100% - 2px);
-  left: 54.1%;
+  left: 55.7%;
   width: 2.7%;
-  height: 58px;
-  transform: skewX(-7deg);
+  height: var(--evaluation-vine-extension);
+  transform: skewX(-3deg);
+  transform-origin: bottom;
   background: #427727;
   border-radius: 999px;
   pointer-events: none;
+}
+.mobile-evaluation-entry .pending-evaluation-art::before {
+  bottom: calc(560 / 376 * 100% - 2px);
 }
 .pending-evaluation-sign img {
   position: relative;
