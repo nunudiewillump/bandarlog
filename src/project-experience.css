@@ -203,7 +203,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .mobile-focus-overview:has(.mobile-evaluation-entry) {
-  grid-template-columns: minmax(0, 1fr) clamp(108px, 35%, 150px);
+  grid-template-columns: minmax(0, 1fr) clamp(116px, 42%, 176px);
   column-gap: 8px;
 }
 .mobile-evaluation-entry {
@@ -220,12 +220,17 @@
 .pending-evaluation-art {
   display: block;
   position: relative;
+  --evaluation-art-box-height: 560;
+  aspect-ratio: 560 / var(--evaluation-art-box-height);
+  /* The illustrated vine starts above the layout box and swings from that point. */
+  transform-origin: 50.3% calc(100% - 820 / var(--evaluation-art-box-height) * 100%);
+  animation: evaluation-swing 5s ease-in-out infinite;
 }
 .mobile-evaluation-entry .pending-evaluation-art {
-  aspect-ratio: 560 / 376;
+  --evaluation-art-box-height: 376;
   margin-block-start: -8px;
 }
-.mobile-evaluation-entry .pending-evaluation-art .neckerchief-mascot {
+.pending-evaluation-art .neckerchief-mascot {
   position: absolute;
   inset: auto 0 0;
 }
@@ -309,17 +314,7 @@ button.pending-evaluation-sign {
   z-index: 1;
   inset-block-start: clamp(35px, 3.33vw, 48px);
   inset-inline-end: clamp(264px, 24vw, 360px);
-  width: clamp(128px, 12.8vw, 184px);
-}
-.pending-evaluation-art {
-  transform-origin: 57% calc(-1 * var(--evaluation-vine-extension));
-  animation: evaluation-swing 5s ease-in-out infinite;
-}
-.mobile-evaluation-entry .pending-evaluation-art {
-  --evaluation-vine-extension: 34px;
-}
-.desktop-evaluation-sign .pending-evaluation-art {
-  --evaluation-vine-extension: 58px;
+  width: clamp(144px, 14vw, 202px);
 }
 @keyframes evaluation-swing {
   0%, 100% { transform: rotate(-2deg); }
@@ -329,22 +324,6 @@ button.pending-evaluation-sign {
   .pending-evaluation-art {
     animation: none;
   }
-}
-.pending-evaluation-art::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% - 2px);
-  left: 55.7%;
-  width: 2.7%;
-  height: var(--evaluation-vine-extension);
-  transform: skewX(-3deg);
-  transform-origin: bottom;
-  background: #427727;
-  border-radius: 999px;
-  pointer-events: none;
-}
-.mobile-evaluation-entry .pending-evaluation-art::before {
-  bottom: calc(560 / 376 * 100% - 2px);
 }
 .pending-evaluation-sign img {
   position: relative;
@@ -400,6 +379,12 @@ button.pending-evaluation-sign {
   background-color: var(--mascot-secondary, transparent);
   mask-image: var(--mascot-mask-secondary);
 }
+.neckerchief-mascot-evaluation::before,
+.neckerchief-mascot-evaluation::after {
+  /* The scarf masks cover the original square under the extended vine. */
+  mask-size: 100% auto;
+  mask-position: bottom;
+}
 .mascot-friendship-knot {
   position: absolute;
   z-index: 2;
@@ -421,7 +406,7 @@ button.pending-evaluation-sign {
 .neckerchief-mascot-evaluation {
   --knot-size: 4.4%;
   --knot-x: 52.3%;
-  --knot-y: 64%;
+  --knot-y: 75.4%;
 }
 .neckerchief-mascot-calendar {
   --knot-size: 7.5%;
