@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
-import { Router } from 'express';
+import { json, Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import type { EvaluationStructure } from '../shared/evaluations.js';
-import { evaluationAnswers } from '../shared/evaluation-answers.js';
+import { expandEvaluation, type EvaluationStructure } from '../shared/evaluations.js';
+import { evaluationAnswers, expandedEvaluationAnswerBytes } from '../shared/evaluation-answers.js';
+import { planEvaluation, projectAudience, readEvaluationProject } from './evaluation-layout.js';
 import type { Database } from './db.js';
 import {
   groupEvaluations as evaluations,
@@ -26,9 +27,11 @@ export const evaluationPublication = z
     templateRevision: z.int().positive(),
     userIds: z
       .array(z.string().min(1).max(200))
-      .min(1)
-      .max(100)
+
       .refine((ids) => new Set(ids).size === ids.length),
+    audience: projectAudience.optional(),
+    publicationId: z.uuid().optional(),
+    review: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     dueAt: z.iso.datetime({ offset: true }),
     responseMode: z.enum(['identified', 'anonymous', 'collective']).default('identified'),
     commissionId: z.string().min(1).max(200).optional(),
@@ -44,7 +47,10 @@ export const evaluationPublication = z
       .refine((scopes) => new Set(scopes.map((scope) => scope.sectionId)).size === scopes.length)
       .optional(),
   })
-  .refine((input) => input.responseMode !== 'collective' || input.userIds.length === 1);
+  .refine((input) => input.audience
+    ? input.responseMode !== 'collective' && !input.commissionId && !input.sectionScopes
+    : input.userIds.length >= 1 && input.userIds.length <= 100 &&
+      (input.responseMode !== 'collective' || input.userIds.length === 1));
 const response = z.strictObject({
   action: z.enum(['draft', 'submission']),
   revision: z.int().nonnegative(),
@@ -60,13 +66,9 @@ const matchEvaluation = and(
   eq(evaluations.groupId, assignments.groupId),
 );
 
-export async function createGroupEvaluation(
-  tx: Database,
-  input: z.infer<typeof evaluationPublication>,
-  projectId?: string,
-  closureEventNo?: number,
-) {
-  const id = randomUUID();
+type Publication = z.infer<typeof evaluationPublication>;
+
+async function publicationVersion(tx: Database, input: Publication) {
   const [version] = await tx
     .select({ structure: versions.structure })
     .from(versions)
@@ -81,11 +83,54 @@ export async function createGroupEvaluation(
         eq(templates.archived, false),
       ),
     );
-  if (!version) return null;
-  const templateSections = (version.structure as EvaluationStructure).sections;
+  return version?.structure;
+}
+
+export async function createGroupEvaluation(
+  tx: Database,
+  input: Publication,
+  projectId?: string,
+  closureEventNo?: number,
+) {
+  if (input.audience && !input.publicationId) return null;
+  const id = (input.audience && input.publicationId) || randomUUID();
+  const requestHash = createHash('sha256').update(JSON.stringify([input, closureEventNo ?? null])).digest('hex');
+  if (input.audience && projectId && input.audience.projectId !== projectId) return null;
+  if (input.audience && input.publicationId) {
+    const [existing] = await tx.select({ requestHash: evaluations.requestHash })
+      .from(evaluations).where(eq(evaluations.id, id));
+    if (existing) return existing.requestHash === requestHash ? id : null;
+  }
+  const structure = await publicationVersion(tx, input);
+  if (!structure) return null;
+  if (input.audience) {
+    const project = await readEvaluationProject(tx, input.audience.projectId);
+    const plan = project && planEvaluation(structure, project, input.audience, input.userIds);
+    if (!plan || (input.review && plan.preview.review !== input.review)) return null;
+    const created = await tx.insert(evaluations).values({
+      id, title: input.title, templateId: input.templateId, templateRevision: input.templateRevision,
+      dueAt: input.dueAt, projectId: input.audience.projectId, closureEventNo,
+      responseMode: input.responseMode, layout: plan.layout, requestHash,
+    }).onConflictDoNothing().returning();
+    if (!created.length) {
+      const [existing] = await tx.select({ requestHash: evaluations.requestHash })
+        .from(evaluations).where(eq(evaluations.id, id));
+      return existing?.requestHash === requestHash ? id : null;
+    }
+    // Bound the number of bind parameters without imposing a participant limit.
+    for (let offset = 0; offset < plan.assignments.length; offset += 4000) {
+      await tx.insert(assignments).values(plan.assignments.slice(offset, offset + 4000).map(
+        ({ userId, sectionIds, name, commissionIds }) => ({
+          evaluationId: id, userId, sectionIds, snapshotName: name, snapshotCommissionIds: commissionIds,
+        }),
+      ));
+    }
+    return id;
+  }
+  const templateSections = structure.sections;
   const selectedScopes = new Set(input.sectionScopes?.map(({ sectionId }) => sectionId));
   if (templateSections.some(({ id, audience }) =>
-    (audience === 'commission' && !selectedScopes.has(id)) ||
+    ((audience === 'commission' || audience === 'specificCommission') && !selectedScopes.has(id)) ||
     (audience === 'project' && selectedScopes.has(id))
   )) return null;
   const recipients = await tx
@@ -226,6 +271,20 @@ export function groupEvaluationRoutes(db: Database) {
     r.json({ id: item?.id ?? null });
   });
 
+  router.post('/preview', async (q, r) => {
+    if (!['admin', 'coordination'].includes(r.locals.user.role))
+      return r.status(403).json({ error: 'Permiso insuficiente.' });
+    const input = evaluationPublication.parse(q.body);
+    if (+new Date(input.dueAt) <= Date.now())
+      return r.status(400).json({ error: 'Selecciona una fecha límite futura.' });
+    const template = await publicationVersion(db, input);
+    const project = input.audience && await readEvaluationProject(db, input.audience.projectId);
+    const plan = template && project && input.audience &&
+      planEvaluation(template, project, input.audience, input.userIds);
+    if (!plan) return r.status(400).json({ error: 'Comprueba que cada destinatario tenga preguntas y que las secciones específicas tengan comisiones asignadas.' });
+    r.json({ ...plan.preview, responseMode: input.responseMode, dueAt: input.dueAt });
+  });
+
   router.post('/', async (q, r) => {
     if (!['admin', 'coordination'].includes(r.locals.user.role))
       return r
@@ -240,7 +299,7 @@ export function groupEvaluationRoutes(db: Database) {
     if (!id)
       return r
         .status(400)
-        .json({ error: 'Selecciona una versión publicada y participantes activos del grupo.' });
+        .json({ error: 'Comprueba la versión publicada y vuelve a revisar los destinatarios si han cambiado.' });
     r.status(201).json({ id });
   });
 
@@ -255,6 +314,7 @@ export function groupEvaluationRoutes(db: Database) {
         structure: versions.structure,
         answers: assignments.answers,
         sectionIds: assignments.sectionIds,
+        layout: evaluations.layout,
         revision: assignments.revision,
         submittedAt: assignments.submittedAt,
       })
@@ -270,11 +330,12 @@ export function groupEvaluationRoutes(db: Database) {
       )
       .where(and(eq(evaluations.id, id), eq(assignments.userId, userId)));
     if (!row) return undefined;
-    const { sectionIds, structure, ...detail } = row;
+    const { sectionIds, structure, layout, ...detail } = row;
     const template = structure as EvaluationStructure;
     return {
       ...detail,
-      structure: sectionIds
+      projectName: layout?.projectName,
+      structure: layout ? expandEvaluation(template, layout, sectionIds) : sectionIds
         ? { ...template, sections: template.sections.filter(({ id }) => sectionIds.includes(id)) }
         : template,
     };
@@ -346,18 +407,21 @@ export function groupEvaluationRoutes(db: Database) {
     r.json({ origin: origin ?? null });
   });
 
-  const reportRows = (ids: string[]) =>
-    db
+  const reportRows = async (ids: string[]) => {
+    const rows = await db
       .select({
         id: evaluations.id,
         title: evaluations.title,
         dueAt: evaluations.dueAt,
         templateRevision: evaluations.templateRevision,
         templateId: evaluations.templateId,
+        publishedAt: evaluations.publishedAt,
+        layout: evaluations.layout,
         open: active,
         paused,
         structure: versions.structure,
         body: conclusions.body,
+        scopeBodies: conclusions.scopeBodies,
         conclusionRevision: conclusions.revision,
         responseMode: evaluations.responseMode,
         summary: sql`bandarlog_api.group_evaluation_results(${evaluations.id})`,
@@ -379,6 +443,8 @@ export function groupEvaluationRoutes(db: Database) {
         ),
       )
       .where(inArray(evaluations.id, ids));
+    return rows;
+  };
 
   router.post('/manage/memo', async (q, r) => {
     const { ids } = z
@@ -421,15 +487,14 @@ export function groupEvaluationRoutes(db: Database) {
     const [evaluation] = await reportRows([id]);
     if (!evaluation) return r.status(404).json({ error: 'Evaluación no encontrada.' });
     const actions = await db
-      .select({ id: tasks.id, title: tasks.title })
+      .select({ id: tasks.id, title: tasks.title, scopeId: evaluationActions.scopeId })
       .from(evaluationActions)
       .innerJoin(
         tasks,
         and(eq(tasks.groupId, evaluationActions.groupId), eq(tasks.id, evaluationActions.taskId)),
       )
       .where(and(eq(evaluationActions.evaluationId, id), isNull(tasks.deletedAt)))
-      .orderBy(tasks.updatedAt)
-      .limit(100);
+      .orderBy(tasks.updatedAt);
     r.json({ ...evaluation, actions });
   });
 
@@ -465,36 +530,42 @@ export function groupEvaluationRoutes(db: Database) {
 
   router.put('/manage/:id/conclusion', async (q, r) => {
     const id = z.uuid().parse(q.params.id);
-    const { body, revision } = z
+    const { body, revision, scopeId } = z
       .strictObject({
         body: z.string().trim().min(1).max(8000),
+        scopeId: z.string().min(1).max(200).optional(),
         revision: z.int().nonnegative(),
       })
       .parse(q.body);
     const [evaluation] = await db
-      .select({ open: beforeDeadline })
+      .select({ open: beforeDeadline, layout: evaluations.layout })
       .from(evaluations)
       .where(eq(evaluations.id, id));
     if (!evaluation) return r.status(404).json({ error: 'Evaluación no encontrada.' });
     if (evaluation.open) return r.status(409).json({ error: 'La evaluación sigue abierta.' });
+    if (scopeId && !evaluation.layout?.instances.some(({ scope }) => scope.id === scopeId))
+      return r.status(400).json({ error: 'Ámbito no válido.' });
     const authorId: string = r.locals.user.id;
     const rows =
       revision === 0
         ? await db
             .insert(conclusions)
-            .values({ evaluationId: id, body, authorId })
+            .values({ evaluationId: id, body: scopeId ? '' : body, authorId, scopeBodies: scopeId ? { [scopeId]: body } : {} })
             .onConflictDoNothing()
             .returning()
         : await db
             .update(conclusions)
-            .set({ body, authorId, revision: revision + 1, updatedAt: sql`statement_timestamp()` })
+            .set({
+              ...(scopeId ? { scopeBodies: sql`${conclusions.scopeBodies} || jsonb_build_object(${scopeId}::text,${body}::text)` } : { body }),
+              authorId, revision: revision + 1, updatedAt: sql`statement_timestamp()`,
+            })
             .where(and(eq(conclusions.evaluationId, id), eq(conclusions.revision, revision)))
             .returning();
     if (!rows.length)
       return r
         .status(409)
         .json({ error: 'Las conclusiones han cambiado. Vuelve a abrir la evaluación.' });
-    r.json({ body: rows[0].body, revision: rows[0].revision });
+    r.json({ body: scopeId ? rows[0].scopeBodies[scopeId] : rows[0].body, scopeBodies: rows[0].scopeBodies, revision: rows[0].revision });
   });
 
   router.get('/:id', async (q, r) => {
@@ -503,7 +574,7 @@ export function groupEvaluationRoutes(db: Database) {
     r.json(item);
   });
 
-  router.put('/:id/response', async (q, r) => {
+  router.put('/:id/response', json({ limit: '5mb' }), async (q, r) => {
     const id = z.uuid().parse(q.params.id);
     const command = response.parse(q.body);
     const userId: string = r.locals.user.id;
@@ -513,7 +584,7 @@ export function groupEvaluationRoutes(db: Database) {
       return r
         .status(409)
         .json({ error: 'La respuesta ha cambiado o ya no admite cambios. Vuelve a abrirla.' });
-    const answers = evaluationAnswers(item.structure, command.action).parse(command.answers);
+    const answers = evaluationAnswers(item.structure, command.action, item.projectName ? expandedEvaluationAnswerBytes : undefined).parse(command.answers);
     const revision = command.revision + 1;
     const result = await db
       .update(assignments)

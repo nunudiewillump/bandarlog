@@ -73,7 +73,7 @@ export function evaluationTemplateRoutes(db: Database) {
       .select({
         revision: versions.revision,
         publishedAt: versions.publishedAt,
-        requiresCommission: sql<boolean>`jsonb_path_exists(${versions.structure}, '$.sections[*] ? (@.audience == "commission")')`,
+        requiresCommission: sql<boolean>`jsonb_path_exists(${versions.structure}, '$.sections[*] ? (@.audience == "commission" || @.audience == "specificCommission")')`,
         projectOnly: sql<boolean>`not exists (
           select from jsonb_array_elements(${versions.structure}->'sections') as section
           where section->>'audience' is distinct from 'project'

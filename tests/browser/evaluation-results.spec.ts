@@ -129,13 +129,13 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
   await expect(panel.getByRole('status')).toHaveText('Conclusiones guardadas.');
   await panel.getByRole('combobox', { name: 'Opciones del informe' }).click();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('option', { name: 'PDF con anexo identificado' }).click();
-  await expect(panel.getByRole('heading', { name: 'Persona de prueba' })).toBeVisible();
+  await page.getByRole('option', { name: 'Vista previa y PDF' }).click();
+  await expect(panel.getByText('Persona de prueba', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Volver', exact: true }).click();
 
   expect(conclusion).toEqual({ body: 'Confirmar el material antes de salir.', revision: 0 });
   await panel.getByRole('combobox', { name: 'Opciones del informe' }).click();
-  await page.getByRole('option', { name: 'Vista previa y PDF' }).click();
+  await page.getByRole('option', { name: 'PDF de resultados agregados' }).click();
   await expect(panel.getByText('Grupo Scout Ejemplo')).toBeVisible();
   await expect(panel.getByText('Confirmar el material antes de salir.')).toBeVisible();
   await expect(panel.getByRole('button')).toHaveCount(2);

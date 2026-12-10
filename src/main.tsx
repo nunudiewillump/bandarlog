@@ -1,3 +1,4 @@
+import { CommissionIcon as CIcon } from './CommissionIcon';
 import { ListFilter } from 'lucide-react';
 import { DisclosureSummary } from './DisclosureSummary';
 import { adoptionInvitation, type AdoptionAction } from '../shared/adoption';
@@ -62,11 +63,6 @@ import {
   AlertCircle,
   LockKeyhole,
   Mail,
-  ChefHat,
-  Megaphone,
-  Drama,
-  Wrench,
-  Heart,
   CalendarDays,
   MessageCircle,
   X,
@@ -146,22 +142,6 @@ function useMediaMatch(query: string) {
   }, [query]);
   return desktop;
 }
-const icons: Record<string, typeof Tent> = {
-  chef: ChefHat,
-  tent: Tent,
-  megaphone: Megaphone,
-  drama: Drama,
-  tools: Wrench,
-  heart: Heart,
-};
-function CIcon({ c }: { c: Commission }) {
-  const Icon = icons[c.icon] || Tent;
-  return (
-    <span className={`commission-icon ${c.icon}`}>
-      {c.iconUrl ? <img className="generated-icon" src={c.iconUrl} alt="" /> : <Icon size={28} />}
-    </span>
-  );
-}
 function Avatar({ user, small = false }: { user?: User; small?: boolean }) {
   return (
     <span
@@ -215,7 +195,7 @@ function App() {
     [productFeedbackEnabled, setProductFeedbackEnabled] = useState(false),
     [productCampaignsEnabled, setProductCampaignsEnabled] = useState(false),
     [groupEvaluationsEnabled, setGroupEvaluationsEnabled] = useState(false),
-    [evaluationAction, setEvaluationAction] = useState<{ id: string; revision: number; title: string } | null>(null),
+    [evaluationAction, setEvaluationAction] = useState<{ id: string; revision: number; title: string; scopeId?: string } | null>(null),
     [evaluationClosingProject, setEvaluationClosingProject] = useState<string | null>(null),
     [evaluationOrigin, setEvaluationOrigin] = useState<string | null>(null),
     [evaluationTemplatesOpen, setEvaluationTemplatesOpen] = useState(false),
@@ -2035,6 +2015,7 @@ function App() {
                   closingProjectId={evaluationClosingProject}
                   commissions={data.commissions}
                   memberships={data.members}
+                  projectMemberships={data.projectMembers}
                   canPublish={groupEvaluationsEnabled}
                   canExportAnnex={me.role === 'admin'}
                   people={data.users}
@@ -3379,7 +3360,7 @@ function People() {
     </section>
   );
 }
-function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number; title: string } }) {
+function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number; title: string; scopeId?: string } }) {
   const {
     data,
     me,
@@ -3426,6 +3407,7 @@ function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number;
             const result = evaluation
               ? await api('/group-evaluations/manage/' + evaluation.id + '/actions', 'POST', {
                   conclusionRevision: evaluation.revision,
+                  scopeId: evaluation.scopeId,
                   task: input,
                 })
               : await api('/tasks', 'POST', input);

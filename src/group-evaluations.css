@@ -75,3 +75,20 @@
   align-items: center;
   gap: 8px;
 }
+
+.evaluation-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  gap: 8px;
+}
+.evaluation-blocks button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.evaluation-blocks button[aria-current] {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}

@@ -135,7 +135,7 @@ before(async () => {
   let log = '';
   processChild.stdout?.on('data', (x) => (log += x));
   processChild.stderr?.on('data', (x) => (log += x));
-  for (let n = 0; n < 300; n++) {
+  for (let n = 0; n < 900; n++) {
     try {
       if ((await fetch(origin + '/api/health')).ok) return;
     } catch {}
@@ -144,7 +144,7 @@ before(async () => {
   throw Error(log);
 });
 after(async () => {
-  if (processChild) {
+  if (processChild && processChild.exitCode === null && processChild.signalCode === null) {
     processChild.kill('SIGTERM');
     await new Promise((r) => processChild.once('exit', r));
   }

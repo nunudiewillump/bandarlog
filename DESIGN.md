@@ -301,3 +301,7 @@ Perfil incorpora un aviso diario opcional para tareas vencidas, desactivado por 
 ## Rendimiento móvil y navegación común
 
 La copa móvil puede precalcularse sin pérdida desde su SVG original y conserva este como alternativa hasta disponer de la imagen. Su composición mantiene la dirección visual, el relleno sobre la N y la brisa ligera; no se rediseñan los recursos. El scroll sigue siendo nativo, las barras móviles se ocultan y las superficies de carga son crema desde el primer frame. Todos los grupos usan `/g/ID/`, sin una entrada especial del grupo inicial en la página pública. La compatibilidad de sesión y datos antiguos se concentra en el transporte y en una migración local verificada. Detalles y evidencias en [rendimiento y navegación](docs/mobile-performance-navigation.md).
+
+## Evaluaciones por ámbito e informes
+
+La evaluación personal mantiene la navegación, los controles y la tipografía de Forest Experience. Los bloques muestran el avance y la sección activa. En el PDF la pañoleta y la marca conviven con tablas compactas en A4 horizontal, encabezados de columna y leyendas compartidas. Las respuestas abiertas fluyen en columnas y conservan la asociación con su pregunta al cambiar de página.

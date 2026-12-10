@@ -147,6 +147,7 @@ export default function EvaluationTemplates({
   closingProjectId,
   commissions,
   memberships,
+  projectMemberships,
   onClosed,
   canPublish,
   canExportAnnex,
@@ -162,13 +163,14 @@ export default function EvaluationTemplates({
   closingProjectId: string | null;
   commissions: Commission[];
   memberships: Data['members'];
+  projectMemberships: Data['projectMembers'];
   onClosed: () => void;
   canPublish: boolean;
   canExportAnnex: boolean;
   people: User[];
   group?: ScoutGroup;
   projects: Project[];
-  onCreateAction: (action: { id: string; revision: number; title: string }) => void;
+  onCreateAction: (action: { id: string; revision: number; title: string; scopeId?: string }) => void;
   onOpenTask: (id: string) => void;
 }) {
   const [blankDocument, setBlankDocument] = useState<EvaluationStructure | null>(null);
@@ -318,6 +320,7 @@ export default function EvaluationTemplates({
         <EvaluationResults
           group={group}
           canExportAnnex={canExportAnnex}
+          commissions={commissions}
           projects={projects}
           initialResultId={initialResultId}
           onBack={() => setShowResults(false)}
@@ -337,8 +340,10 @@ export default function EvaluationTemplates({
       {publication ? (
         <PublishEvaluation
           projectId={closingProjectId}
+          projects={projects}
           commissions={commissions}
           memberships={memberships}
+          projectMemberships={projectMemberships}
           onClosed={onClosed}
           template={publication}
           versions={versions}
@@ -566,7 +571,7 @@ export default function EvaluationTemplates({
                   <fieldset className="evaluation-audience">
                     <legend>Ámbito de la sección</legend>
                     <div className="evaluation-audience-controls">
-                      {(['project', 'commission'] as const).map((audience) => (
+                      {(['project', 'commission', 'specificCommission'] as const).map((audience) => (
                         <label key={audience}>
                           <input
                             type="radio"
@@ -575,7 +580,7 @@ export default function EvaluationTemplates({
                             checked={(section.audience ?? 'project') === audience}
                             onChange={() => updateSection({ ...section, audience })}
                           />
-                          <span>{audience === 'project' ? 'Proyecto' : 'Comisiones'}</span>
+                          <span>{audience === 'project' ? 'Proyecto' : audience === 'commission' ? 'Comisiones del participante' : 'Comisiones específicas'}</span>
                         </label>
                       ))}
                     </div>

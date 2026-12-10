@@ -121,7 +121,7 @@ test('coordination opens the lazy editor, saves and publishes a template on mobi
   const audience = page.getByRole('group', { name: 'Ámbito de la sección' });
   await expect(audience.getByRole('radio', { name: 'Proyecto' })).toBeChecked();
   await audience.getByRole('radio', { name: 'Proyecto' }).press('ArrowRight');
-  await expect(audience.getByRole('radio', { name: 'Comisiones' })).toBeChecked();
+  await expect(audience.getByRole('radio', { name: 'Comisiones del participante', exact: true })).toBeChecked();
   const disclosure = page.getByRole('button', { name: '¿Qué debemos mantener?' });
   await disclosure.click();
   await expect(page.getByLabel('Enunciado')).toBeHidden();
