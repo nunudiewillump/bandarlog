@@ -25,6 +25,13 @@ type ProjectSnapshot = {
   }[];
 };
 
+export function projectPeopleIds(project: ProjectSnapshot) {
+  return [...new Set([
+    ...project.direct.map(({ id }) => id),
+    ...project.commissions.flatMap(({ people }) => people.map(({ id }) => id)),
+  ])];
+}
+
 export async function readEvaluationProject(tx: Database, projectId: string) {
   const [project] = await tx
     .select({

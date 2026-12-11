@@ -444,6 +444,7 @@ export const groupEvaluations = pgTable('group_evaluations', {
   projectId: text('project_id'),
   layout: jsonb('layout').$type<EvaluationLayout>(),
   requestHash: text('request_hash'),
+  recoveryMembers: text('recovery_members').array(),
   closureEventNo: bigint('closure_event_no', { mode: 'number' }),
   templateId: text('template_id').notNull(),
   templateRevision: integer('template_revision').notNull(),
@@ -489,6 +490,7 @@ export const projectLifecycleEvents = pgTable('project_lifecycle_events', {
   groupId: text('group_id').notNull().default(sql`nullif(current_setting('bandarlog.group_id', true), '')`),
   projectId: text('project_id').notNull(),
   actorId: text('actor_id').notNull(),
+  recoveredEvaluationId: text('recovered_evaluation_id'),
   kind: text().$type<'closed' | 'reopened'>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.groupId, t.projectId, t.eventNo] })]);

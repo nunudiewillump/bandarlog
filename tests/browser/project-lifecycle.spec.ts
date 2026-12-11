@@ -9,6 +9,7 @@ test('coordination closes and reopens a project from its settings', async ({ pag
   let last: { kind: string; canReopen: boolean; reopenUntil: string } | null = null;
   const commands: string[] = [];
   let publication: unknown;
+  let recovered: unknown;
   const review = 'a'.repeat(64);
   const kitchenSection = 'd9830571-b4dd-4022-a067-c6c9c1923cc3';
   await page.route('**/api/**', (route) => {
@@ -60,15 +61,47 @@ test('coordination closes and reopens a project from its settings', async ({ pag
           emptyCommissions: [],
         },
       });
+    if (path === '/api/projects/camp-v2/lifecycle/recovery')
+      return route.fulfill({
+        json: {
+          recovery: publication
+            ? {
+                id: 'existing-evaluation',
+                title: 'Balance inicial',
+                expired: true,
+                existing: 2,
+                historicalRoster: true,
+                dueAt: '2020-01-01T00:00:00Z',
+                review,
+                participants: [
+                  {
+                    id: 'new-person',
+                    name: 'Persona nueva',
+                    scopes: ['General', 'Material'],
+                    questions: 2,
+                  },
+                  {
+                    id: 'prior-person',
+                    name: 'Persona anterior',
+                    scopes: ['General'],
+                    questions: 1,
+                  },
+                ],
+              }
+            : null,
+        },
+      });
     if (path === '/api/projects/camp-v2/lifecycle') {
       if (route.request().method() === 'POST') {
-        const { action, evaluation } = route.request().postDataJSON();
+        const command = route.request().postDataJSON();
+        const { action, evaluation } = command;
+        if (action === 'close-and-recover') recovered = command;
         if (evaluation) publication = evaluation;
         commands.push(action);
         project.archived = String(action !== 'reopen');
         last = {
-          kind: action === 'close' ? 'closed' : 'reopened',
-          canReopen: action === 'close',
+          kind: action === 'reopen' ? 'reopened' : 'closed',
+          canReopen: action !== 'reopen',
           reopenUntil: '2026-12-10T19:00:00Z',
         };
         return route.fulfill({ json: { archived: project.archived === 'true' } });
@@ -87,8 +120,9 @@ test('coordination closes and reopens a project from its settings', async ({ pag
   await expect(page.getByRole('button', { name: 'Cerrar sin evaluar' })).toBeVisible();
   expect(commands).toEqual(['close', 'reopen']);
   await page.getByRole('button', { name: 'Cerrar y evaluar', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Acciones de Balance' }).click();
-  await page.getByRole('option', { name: 'Usar para cerrar y evaluar' }).click();
+  await expect(page.getByRole('button', { name: 'Editar Balance', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Acciones de Balance' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Seleccionar Balance', exact: true }).click();
   await page.getByLabel('Último día para responder').fill('2099-07-15');
   await expect(page.getByLabel('Destinatarios')).toHaveValue('project');
   await page
@@ -111,5 +145,25 @@ test('coordination closes and reopens a project from its settings', async ({ pag
       recipients: 'project',
       specificSections: { [kitchenSection]: ['commission-v2-5'] },
     },
+  });
+  await page.goto('/?view=project&project=camp-v2');
+  await page.getByRole('button', { name: 'Ajustes del proyecto' }).click();
+  await page.getByRole('button', { name: 'Reabrir proyecto' }).click();
+  await page.getByRole('button', { name: 'Cerrar y evaluar', exact: true }).click();
+  await page.getByRole('button', { name: 'Seleccionar Balance', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Vista previa de recuperación' })).toContainText(
+    '2 asignaciones conservadas · 0 nuevas',
+  );
+  await page.getByRole('checkbox', { name: /Persona nueva/ }).check();
+  await page.getByLabel('Nueva fecha límite').fill('2099-07-16');
+  await page.getByRole('button', { name: 'Recuperar evaluación', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Evaluación recuperada' })).toBeVisible();
+  expect(recovered).toMatchObject({
+    action: 'close-and-recover',
+    evaluationId: 'existing-evaluation',
+    templateId: 'template',
+    review,
+    dueAt: '2099-07-16T21:59:59.999Z',
+    historicalUserIds: ['new-person'],
   });
 });

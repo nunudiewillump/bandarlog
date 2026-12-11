@@ -364,3 +364,13 @@
   box-shadow: 0 4px 12px #103b3d26;
   overflow-wrap: anywhere;
 }
+
+.evaluation-recovery-participants {
+  max-block-size: 16rem;
+  overflow-y: auto;
+  padding-inline-start: 1.25rem;
+}
+
+.evaluation-recovery-participants li + li {
+  margin-block-start: 0.375rem;
+}

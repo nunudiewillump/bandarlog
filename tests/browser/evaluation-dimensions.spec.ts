@@ -283,6 +283,186 @@ test('project publication, membership expansion, snapshot and draft in the runni
   await admin.close();
 });
 
+test('recovery closes the same evaluation and adds only new project members', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const admin = await session(browser, 0, 1440);
+  const participant = await session(browser, 1, 390);
+  const newcomer = await session(browser, 33, 390);
+  const previousMember = await session(browser, 2, 390);
+  const headers = { origin, 'X-CSRF-Token': dimensionToken(200) };
+  const groupRoot = base + '/api';
+  const projectId = 'synthetic-project-1';
+  const lifecycle = groupRoot + '/projects/' + projectId + '/lifecycle';
+  const title = 'Plantilla para recuperar';
+  const createTemplate = await admin.request.post(groupRoot + '/evaluation-templates', {
+    headers,
+    data: {
+      title,
+      description: '',
+      sections: ['project', 'commission'].map((audience) => ({
+        id: randomUUID(),
+        title: audience === 'project' ? 'Proyecto' : 'Comisión',
+        audience,
+        description: '',
+        questions: [
+          {
+            id: randomUUID(),
+            type: 'yesNo',
+            label: '¿Repetimos?',
+            description: '',
+            required: true,
+          },
+        ],
+      })),
+    },
+  });
+  expect(createTemplate.status(), await createTemplate.text()).toBe(201);
+  const { id: templateId } = await createTemplate.json();
+  expect(
+    (
+      await admin.request.patch(groupRoot + '/evaluation-templates/' + templateId, {
+        headers,
+        data: { action: 'publish', revision: 1 },
+      })
+    ).ok(),
+  ).toBe(true);
+  const evaluationId = randomUUID();
+  const close = await admin.request.post(lifecycle, {
+    headers,
+    data: {
+      action: 'close-and-evaluate',
+      evaluation: {
+        title,
+        templateId,
+        templateRevision: 1,
+        publicationId: evaluationId,
+        userIds: ['synthetic-person-0', 'synthetic-person-1'],
+        audience: { projectId, recipients: 'manual' },
+        dueAt: new Date(Date.now() + 8_000).toISOString(),
+      },
+    },
+  });
+  expect(close.status(), await close.text()).toBe(200);
+  const evaluation = groupRoot + '/group-evaluations/' + evaluationId;
+  const read = async (context: typeof admin) => (await context.request.get(evaluation)).json();
+  const oldAdmin = await read(admin);
+  const oldParticipant = await read(participant);
+  const draft = { [oldAdmin.structure.sections[0].questions[0].id]: false };
+  const submission = Object.fromEntries(
+    oldParticipant.structure.sections.flatMap((section: { questions: { id: string }[] }) =>
+      section.questions.map(({ id }) => [id, true]),
+    ),
+  );
+  expect(
+    (
+      await admin.request.put(evaluation + '/response', {
+        headers,
+        data: { action: 'draft', revision: 0, answers: draft },
+      })
+    ).ok(),
+  ).toBe(true);
+  expect(
+    (
+      await participant.request.put(evaluation + '/response', {
+        headers: { origin, 'X-CSRF-Token': dimensionToken(201) },
+        data: { action: 'submission', revision: 0, answers: submission },
+      })
+    ).ok(),
+  ).toBe(true);
+  const submitted = await read(participant);
+  expect((await admin.request.post(lifecycle, { headers, data: { action: 'reopen' } })).ok()).toBe(
+    true,
+  );
+  const previewPath = lifecycle + '/recovery?templateId=' + templateId;
+  const preview = async () => {
+    const response = await admin.request.get(previewPath);
+    expect(response.status(), await response.text()).toBe(200);
+    return (await response.json()).recovery;
+  };
+  expect((await previousMember.request.get(previewPath)).status()).toBe(403);
+  const before = await preview();
+  expect(before.participants).toEqual([]);
+  const commission = await admin.request.post(groupRoot + '/commissions', {
+    headers,
+    data: {
+      name: 'Comisión recién creada',
+      projectId,
+      members: [{ userId: 'synthetic-person-33', role: 'scouter' }],
+    },
+  });
+  expect(commission.status(), await commission.text()).toBe(201);
+  const command = { action: 'close-and-recover', templateId, evaluationId };
+  expect(
+    (
+      await admin.request.post(lifecycle, { headers, data: { ...command, review: before.review } })
+    ).status(),
+  ).toBe(409);
+  expect((await (await admin.request.get(lifecycle)).json()).archived).toBe(false);
+  await expect.poll(async () => (await preview()).expired, { timeout: 15_000 }).toBe(true);
+  const review = await preview();
+  expect(review.participants).toEqual([
+    expect.objectContaining({
+      id: 'synthetic-person-33',
+      scopes: ['General', 'Comisión recién creada'],
+      questions: 2,
+    }),
+  ]);
+  expect(review.existing).toBe(2);
+  const page = await admin.newPage();
+  await page.goto(base + '/?view=project&project=' + projectId);
+  await page.getByRole('button', { name: 'Ajustes del proyecto' }).click();
+  await page.getByRole('button', { name: 'Cerrar y evaluar', exact: true }).click();
+  await page.getByRole('button', { name: 'Seleccionar ' + title, exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Vista previa de recuperación' })).toContainText(
+    'General, Comisión recién creada',
+  );
+  await expect(page.getByLabel('Nueva fecha límite')).toBeVisible();
+  await page.getByRole('button', { name: 'Crear nueva', exact: true }).click();
+  await expect(page.getByLabel('Título de la evaluación')).toBeVisible();
+  expect(
+    (
+      await admin.request.post(lifecycle, { headers, data: { ...command, review: review.review } })
+    ).status(),
+  ).toBe(400);
+  const recovery = () =>
+    admin.request.post(lifecycle, {
+      headers: { ...headers, 'X-Mutation-ID': mutation },
+      data: { ...command, review: review.review, dueAt: newDue },
+    });
+  const mutation = randomUUID();
+  const newDue = new Date(Date.now() + 86_400_000).toISOString();
+  for (const response of await Promise.all([recovery(), recovery()])) {
+    expect(response.status(), await response.text()).toBe(200);
+    expect(await response.json()).toEqual({ archived: true, evaluationId });
+  }
+  expect(await read(admin)).toMatchObject({
+    answers: draft,
+    revision: 1,
+    structure: oldAdmin.structure,
+    open: true,
+  });
+  expect(await read(participant)).toMatchObject({
+    answers: submission,
+    submittedAt: submitted.submittedAt,
+    structure: oldParticipant.structure,
+  });
+  const assigned = await read(newcomer);
+  expect(
+    assigned.structure.sections.map(({ scope }: { scope: { name: string } }) => scope.name),
+  ).toEqual(['General', 'Comisión recién creada']);
+  expect(assigned.answers).toEqual({});
+  expect((await previousMember.request.get(evaluation)).status()).toBe(404);
+  const history = await (await admin.request.get(lifecycle)).json();
+  expect(
+    history.lifecycle
+      .filter(({ kind }: { kind: string }) => kind === 'closed')
+      .map(({ evaluations }: { evaluations: string[] }) => evaluations),
+  ).toEqual([[title], [title]]);
+  for (const context of [admin, participant, newcomer, previousMember]) await context.close();
+});
+
 test('results, audited annex and complete PDFs rendered by Chromium', async ({ browser }) => {
   test.setTimeout(180_000);
   const context = await session(browser, 0, 1280);

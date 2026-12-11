@@ -1,3 +1,4 @@
+import { applyEvaluationRecovery, planEvaluationRecovery } from './evaluation-recovery.js';
 import { calendarFeedRoutes, calendarOptions, calendarSettingsRoutes } from './calendar-sync.js';
 import { adoptionActions, type AdoptionState } from '../shared/adoption.js';
 import { readWelcome, recordWelcome } from './welcome-presentation.js';
@@ -2467,8 +2468,8 @@ if (groupEvaluationsEnabled) {
     kind: s.projectLifecycleEvents.kind,
     createdAt: s.projectLifecycleEvents.createdAt,
     evaluations: sql<string[]>`ARRAY(SELECT e.title FROM group_evaluations e
-      WHERE (e.group_id,e.project_id,e.closure_event_no)=
-        (project_lifecycle_events.group_id,project_lifecycle_events.project_id,project_lifecycle_events.event_no)
+      WHERE (e.group_id,e.project_id)=(project_lifecycle_events.group_id,project_lifecycle_events.project_id)
+        AND (e.closure_event_no=project_lifecycle_events.event_no OR e.id=project_lifecycle_events.recovered_evaluation_id)
       ORDER BY e.title LIMIT 20)`,
   }).from(s.projectLifecycleEvents).where(eq(s.projectLifecycleEvents.projectId, projectId))
     .orderBy(sql`${s.projectLifecycleEvents.eventNo} desc`).limit(30);
@@ -2490,12 +2491,32 @@ if (groupEvaluationsEnabled) {
     r.json({ archived: current.archived === 'true', last: last ?? null, ...(lifecycle.length ? { lifecycle } : {}) });
   });
 
+  app.get('/api/projects/:id/lifecycle/recovery', async (q, r) => {
+    if (!globalManage(r.locals.user)) fail(403, 'Solo coordinación puede gestionar el cierre.');
+    const projectId = parse(text, q.params.id);
+    const templateId = parse(z.uuid(), q.query.templateId);
+    const [current] = await db.select({
+      reopened: sql<boolean>`not (${s.projects.archived}='true') and coalesce((
+        select kind='reopened' from project_lifecycle_events where project_id=${projectId}
+        order by event_no desc limit 1
+      ),false)`,
+    }).from(s.projects).where(eq(s.projects.id, projectId));
+    if (!current) return fail(404, 'Proyecto no encontrado.');
+    const plan = current.reopened ? await planEvaluationRecovery(db, projectId, templateId) : null;
+    r.json({ recovery: plan?.preview ?? null });
+  });
+
   app.post('/api/projects/:id/lifecycle', async (q, r) => {
     if (!globalManage(r.locals.user)) fail(403, 'Solo coordinación puede gestionar el cierre.');
     const projectId = parse(text, q.params.id);
     const command = parse(z.discriminatedUnion('action', [
       z.strictObject({ action: z.enum(['close', 'reopen']) }),
       z.strictObject({ action: z.literal('close-and-evaluate'), evaluation: evaluationPublication }),
+      z.strictObject({
+        action: z.literal('close-and-recover'), templateId: z.uuid(), evaluationId: z.uuid(),
+        review: z.string().regex(/^[0-9a-f]{64}$/), dueAt: z.iso.datetime({ offset: true }).optional(),
+        historicalUserIds: z.array(z.string().min(1).max(200)).optional(),
+      }),
       z.strictObject({
         action: z.literal('close-and-evaluate-many'),
         evaluations: z.array(evaluationPublication).min(2).max(20)
@@ -2520,9 +2541,40 @@ if (groupEvaluationsEnabled) {
         fail(409, 'El proyecto ya está cerrado o archivado.');
       if (action === 'reopen' && (current.archived !== 'true' || last?.kind !== 'closed' || !last.canReopen))
         fail(409, 'El proyecto ya no está dentro del plazo de reapertura.');
-      const events = await tx.execute(sql`insert into project_lifecycle_events (project_id,actor_id,kind)
-        values (${projectId}, ${r.locals.user.id}, ${action === 'reopen' ? 'reopened' : 'closed'})
+      const recovery = command.action === 'close-and-recover' ? command : null;
+      const plan = recovery && last?.kind === 'reopened'
+        ? await planEvaluationRecovery(tx as unknown as Database, projectId, recovery.templateId)
+        : null;
+      if (recovery && (!plan || plan.preview.id !== recovery.evaluationId || plan.preview.review !== recovery.review))
+        return fail(409, 'La evaluación o sus destinatarios han cambiado. Revisa la vista previa.');
+      if (plan && plan.preview.expired && (!recovery?.dueAt || Date.parse(recovery.dueAt) <= Date.now()))
+        return fail(400, 'Indica un nuevo plazo para recuperar la evaluación.');
+      if (plan && recovery) {
+        const chosen = new Set(recovery.historicalUserIds ?? []);
+        if (plan.preview.historicalRoster) {
+          const selected = plan.additions.filter(({ userId }) => chosen.has(userId));
+          if (selected.length !== chosen.size)
+            return fail(409, 'Los destinatarios han cambiado. Revisa la vista previa.');
+          plan.additions = selected;
+          if (plan.layout) {
+            const selectedSections = new Set(selected.flatMap(({ sectionIds }) => sectionIds));
+            plan.layout.instances = plan.layout.instances.filter(({ id }, index) =>
+              index < plan.originalInstanceCount || selectedSections.has(id),
+            );
+          }
+        } else if (recovery.historicalUserIds !== undefined) {
+          return fail(400, 'La vista previa ya incluye a los nuevos miembros.');
+        }
+      }
+      const events = await tx.execute(sql`insert into project_lifecycle_events (project_id,actor_id,kind,recovered_evaluation_id)
+        values (${projectId}, ${r.locals.user.id}, ${action === 'reopen' ? 'reopened' : 'closed'}, ${plan?.preview.id ?? null})
         returning event_no`);
+      if (plan) {
+        const applied = await applyEvaluationRecovery(tx as unknown as Database, projectId, Number(events.rows[0].event_no),
+          plan, plan.preview.expired ? recovery!.dueAt! : plan.preview.dueAt, r.locals.user.id);
+        if (!applied) return fail(409, 'El plazo ha cambiado. Revisa la vista previa.');
+        return { archived: true, evaluationId: plan.preview.id };
+      }
       const evaluationIds: string[] = [];
       for (const publication of publications) {
         const id = await createGroupEvaluation(tx as unknown as Database, publication, projectId, Number(events.rows[0].event_no));

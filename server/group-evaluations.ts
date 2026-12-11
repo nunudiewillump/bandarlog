@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { expandEvaluation, type EvaluationStructure } from '../shared/evaluations.js';
 import { evaluationAnswers, expandedEvaluationAnswerBytes } from '../shared/evaluation-answers.js';
-import { planEvaluation, projectAudience, readEvaluationProject } from './evaluation-layout.js';
+import { planEvaluation, projectAudience, projectPeopleIds, readEvaluationProject } from './evaluation-layout.js';
 import type { Database } from './db.js';
 import {
   groupEvaluations as evaluations,
@@ -106,11 +106,12 @@ export async function createGroupEvaluation(
   if (input.audience) {
     const project = await readEvaluationProject(tx, input.audience.projectId);
     const plan = project && planEvaluation(structure, project, input.audience, input.userIds);
-    if (!plan || (input.review && plan.preview.review !== input.review)) return null;
+    if (!project || !plan || (input.review && plan.preview.review !== input.review)) return null;
     const created = await tx.insert(evaluations).values({
       id, title: input.title, templateId: input.templateId, templateRevision: input.templateRevision,
       dueAt: input.dueAt, projectId: input.audience.projectId, closureEventNo,
       responseMode: input.responseMode, layout: plan.layout, requestHash,
+      recoveryMembers: closureEventNo ? projectPeopleIds(project) : undefined,
     }).onConflictDoNothing().returning();
     if (!created.length) {
       const [existing] = await tx.select({ requestHash: evaluations.requestHash })
@@ -208,6 +209,7 @@ export async function createGroupEvaluation(
       sectionsByUser.set(userId, visible);
     }
   }
+  const project = projectId && closureEventNo ? await readEvaluationProject(tx, projectId) : undefined;
   await tx.insert(evaluations).values({
     id,
     title: input.title,
@@ -217,6 +219,7 @@ export async function createGroupEvaluation(
     projectId,
     closureEventNo,
     responseMode: input.responseMode,
+    recoveryMembers: project ? projectPeopleIds(project) : undefined,
     commissionId: input.commissionId,
   });
   await tx

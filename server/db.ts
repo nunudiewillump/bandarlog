@@ -73,9 +73,9 @@ export async function connect() {
         const feedbackEnabled = process.env.PRODUCT_FEEDBACK_ENABLED === 'true';
         const campaignsEnabled = process.env.PRODUCT_CAMPAIGNS_ENABLED === 'true';
         const requiredVersion =
-          mode === 'http' ? (evaluationsEnabled ? 65 : 61) :
+          mode === 'http' ? (evaluationsEnabled ? 66 : 61) :
           mode === 'identity' ? (calendarOptions(false) ? 60 : 59) :
-          evaluationsEnabled ? 65 :
+          evaluationsEnabled ? 66 :
           campaignsEnabled ? 52 :
           feedbackEnabled ? 50 : 43;
         if (typeof version !== 'number' || version < requiredVersion)

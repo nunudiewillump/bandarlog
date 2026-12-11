@@ -1327,8 +1327,9 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
   assert.equal((await as(actors[1], "select title from tasks where id='p2-action-task'")).rows[0].title, 'Acción');
   await ownerPool.query(`
     update project_lifecycle_events set created_at=now() where project_id='p2-action-project';
-    insert into group_evaluations(group_id,id,template_id,template_revision,title,due_at,project_id)
-      values ('p2-qa','p2-linked','p2-template',1,'Vinculada',now()+interval '1 day','p2-action-project');
+    insert into group_evaluations(group_id,id,template_id,template_revision,title,due_at,project_id,closure_event_no)
+      select 'p2-qa','p2-linked','p2-template',1,'Vinculada',now()+interval '1 day','p2-action-project',event_no
+      from project_lifecycle_events where group_id='p2-qa' and project_id='p2-action-project' and kind='closed';
     insert into group_evaluation_assignments(group_id,evaluation_id,user_id) values ('p2-qa','p2-linked','p2-member');
   `);
   const availability = "select bandarlog_api.group_evaluation_project_closed('p2-linked') open";
@@ -1337,7 +1338,16 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
   await as(actors[1], lifecycle.replace("'closed'", "'reopened'"));
   assert.equal((await as(actors[0], availability)).rows[0].open, false);
   await assert.rejects(as(actors[0], "update group_evaluation_assignments set revision=1 where evaluation_id='p2-linked'"), /Evaluation is closed/);
-  await as(actors[1], lifecycle);
+  const roster = "select user_id from bandarlog_api.evaluation_recovery_roster('p2-action-project','p2-linked')";
+  assert.deepEqual((await as(actors[1], roster)).rows, [{ user_id: 'p2-member' }]);
+  assert.equal((await as(actors[0], roster)).rowCount, 0);
+  assert.equal((await as(actors[2], roster)).rowCount, 0);
+  await as(actors[1], "insert into project_lifecycle_events(project_id,actor_id,kind,recovered_evaluation_id) values('p2-action-project','p2-manager','closed','p2-linked')");
+  const apply = `select bandarlog_api.apply_evaluation_recovery(
+    'p2-action-project','p2-linked',h.event_no,e.due_at,e.due_at,null,'p2-manager'
+  ) as applied from project_lifecycle_events h join group_evaluations e
+    on (e.group_id,e.id)=(h.group_id,h.recovered_evaluation_id) where h.recovered_evaluation_id='p2-linked'`;
+  assert.equal((await as(actors[1], apply)).rows[0].applied, true);
   assert.equal((await as(actors[0], "update group_evaluation_assignments set revision=1 where evaluation_id='p2-linked'")).rowCount, 1);
 
 
