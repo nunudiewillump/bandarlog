@@ -504,6 +504,8 @@ test.describe('mobile touch scrolling', () => {
     page,
   }) => {
     await setup(page, { lastPersonal: true });
+    // After undo, Inicio shows a single task. Keep that state scrollable too.
+    await page.setViewportSize({ width: 390, height: 430 });
     await completeHome(page, 'Mi tarea 1');
     await expect(page.locator('.mobile-focus')).toHaveAttribute('data-holding', 'true');
     await expect(page.locator('.task-celebration')).toBeVisible();
@@ -511,15 +513,23 @@ test.describe('mobile touch scrolling', () => {
     await expect(page.locator('.undo-toast')).toBeVisible();
     const touch = await page.context().newCDPSession(page);
     const swipe = async () => {
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+          ),
+        )
+        .toBeGreaterThan(0);
       const before = await page.evaluate(() => scrollY);
+      // Start in the gutter, clear of the toast and task controls.
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
-        touchPoints: [{ x: 190, y: 720 }],
+        touchPoints: [{ x: 8, y: 315 }],
       });
-      for (const y of [650, 550, 450, 350, 250]) {
+      for (const y of [285, 250, 215, 180, 145]) {
         await touch.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
-          touchPoints: [{ x: 190, y }],
+          touchPoints: [{ x: 8, y }],
         });
         await page.waitForTimeout(20);
       }
