@@ -119,7 +119,7 @@ export async function seedEvaluationDimensions(directory: string) {
     })),
   );
   await db.insert(schema.sessions).values(
-    [0, 1, 2, 3].map((n) => ({
+    [0, 1, 2, 3, 33].map((n) => ({
       id: createHash('sha256').update(dimensionToken(n)).digest('hex'),
       userId: peopleId(n),
       csrf: dimensionToken(200 + n),
