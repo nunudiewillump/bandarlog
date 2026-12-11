@@ -177,9 +177,8 @@ test('project publication, membership expansion, snapshot and draft in the runni
       const openStart = performance.now();
       await survey.goto(base + '/');
       await survey.getByRole('button', { name: 'Evaluación pendiente' }).click();
-      await expect(
-        survey.getByRole('navigation', { name: 'Ámbitos de la evaluación' }).getByRole('button'),
-      ).toHaveCount(4);
+      await expect(survey.getByRole('region', { name: /^Material ·/ }).first()).toBeVisible();
+      await expect(survey.getByRole('region', { name: /^Logística ·/ }).first()).toBeVisible();
       if (output) {
         const cdp = await participant.newCDPSession(survey);
         await cdp.send('Performance.enable');
@@ -207,24 +206,16 @@ test('project publication, membership expansion, snapshot and draft in the runni
           .toBe(width);
         await capture(survey, '03-tres-comisiones-' + width);
       }
-      const blocks = survey.getByRole('navigation', { name: 'Ámbitos de la evaluación' });
-      await blocks.getByRole('button', { name: /Material/ }).click();
-      await survey
-        .getByRole('group', { name: /Organización 01/ })
-        .getByRole('radio', { name: '5' })
-        .check();
-      await blocks.getByRole('button', { name: /Logística/ }).click();
-      await survey
-        .getByRole('group', { name: /Organización 01/ })
-        .getByRole('radio', { name: '2' })
-        .check();
-      await survey.getByRole('combobox', { name: 'Opciones de respuesta' }).click();
-      await survey.getByRole('option', { name: 'Guardar borrador' }).click();
+      const organization = (scope: RegExp) =>
+        survey.getByRole('region', { name: scope }).getByRole('group', { name: /Organización 01/ });
+      const material = organization(/^Material ·/);
+      const logistics = organization(/^Logística ·/);
+      await material.getByRole('radio', { name: '5', exact: true }).check();
+      await logistics.getByRole('radio', { name: '2', exact: true }).check();
+      await survey.getByRole('button', { name: 'Guardar borrador' }).click();
       await expect(survey.getByText('Borrador guardado.')).toBeVisible();
-      await blocks.getByRole('button', { name: /Material/ }).click();
-      await expect(
-        survey.getByRole('group', { name: /Organización 01/ }).getByRole('radio', { name: '5' }),
-      ).toBeChecked();
+      await expect(material.getByRole('radio', { name: '5', exact: true })).toBeChecked();
+      await expect(logistics.getByRole('radio', { name: '2', exact: true })).toBeChecked();
       await survey.getByRole('button', { name: 'Enviar', exact: true }).click();
       await expect(survey.getByRole('alert')).toContainText('Bloques pendientes');
     }
@@ -250,7 +241,7 @@ test('project publication, membership expansion, snapshot and draft in the runni
   await page.goto(base + '/');
   await page.getByRole('button', { name: 'Evaluación pendiente' }).click();
   await expect(page.getByRole('heading', { name: publication.title })).toBeVisible();
-  expect(await page.locator('.evaluation-question').count()).toBe(40);
+  expect(await page.locator('.evaluation-question').count()).toBe(160);
   await capture(page, '04-cuestionario-amplio-1440');
   const lifecycle = base + '/api/projects/synthetic-project-2/lifecycle';
   const failed = await admin.request.post(lifecycle, {

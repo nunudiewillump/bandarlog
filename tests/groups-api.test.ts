@@ -770,7 +770,7 @@ function evaluationGroupFixtures() {
   ]);
 }
 
-test('assigned evaluations use a published snapshot and accept only one final response', async () => {
+test('assigned evaluations use a published snapshot and allow one current response', async () => {
   const [a, b] = await evaluationGroupFixtures();
   const templates = '/api/evaluation-templates';
   const root = '/api/group-evaluations';
@@ -836,6 +836,16 @@ test('assigned evaluations use a published snapshot and accept only one final re
   ]);
   assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 409]);
   assert.equal((await write('draft', 2, {})).status, 409);
+  const original = attempts.find(({ status }) => status === 200)!.body;
+  const updated = await write('submission', 2, { [questionId]: !original.answers[questionId] });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.submittedAt, original.submittedAt);
+  assert.equal(updated.body.revision, 3);
+  assert.equal((await write('submission', 2, { [questionId]: false })).status, 409);
+  assert.equal((await write('submission', 3, { [questionId]: false }, b)).status, 404);
+  assert.deepEqual((await call(path, 'GET', undefined, a)).body.answers, updated.body.answers);
+  assert.deepEqual((await call(root + '/pending', 'GET', undefined, a)).body, { id: null });
+
 });
 
 test('project lifecycle records a close, blocks legacy bypass and permits reopening', async () => {

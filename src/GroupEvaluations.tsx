@@ -3,7 +3,6 @@ import { ClipboardCheck } from 'lucide-react';
 import type { EvaluationResponseStructure, EvaluationStructure } from '../shared/evaluations';
 import { evaluationAnswers, expandedEvaluationAnswerBytes } from '../shared/evaluation-answers';
 import { api } from './api';
-import { Select } from './Select';
 import './evaluation-templates.css';
 import './group-evaluations.css';
 
@@ -36,6 +35,9 @@ const deadline = new Intl.DateTimeFormat('es-ES', {
   timeStyle: 'short',
   timeZone: 'Europe/Madrid',
 });
+const canEdit = (item: Omit<Entry, 'id'>) =>
+  item.open && (!item.submittedAt || item.responseMode !== 'anonymous');
+
 const statusOf = (item: Omit<Entry, 'id'>) =>
   item.submittedAt ? 'Enviada' : item.paused ? 'Pausada' : item.open ? 'Pendiente' : 'Cerrada';
 
@@ -276,7 +278,6 @@ export default function GroupEvaluations({
   const [next, setNext] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ id: string; detail: Detail } | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [sectionIndex, setSectionIndex] = useState(0);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -315,21 +316,24 @@ export default function GroupEvaluations({
   }, []);
 
   useEffect(() => {
-    if (invalidQuestion && !busy) document.getElementById('response-' + invalidQuestion)?.focus();
-  }, [invalidQuestion, busy, sectionIndex]);
+    if (invalidQuestion && !busy) {
+      const field = document.getElementById('response-' + invalidQuestion);
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+    }
+  }, [invalidQuestion, busy]);
 
   function open(id: string) {
     void run(async () => {
       const detail: Detail = await api(endpoint + '/' + id);
       setSelected({ id, detail });
       setAnswers(detail.answers);
-      setSectionIndex(0);
       setInvalidQuestion(null);
     });
   }
 
   function save(action: 'draft' | 'submission') {
-    if (!selected || busy || !selected.detail.open || selected.detail.submittedAt) return;
+    if (!selected || busy || !canEdit(selected.detail)) return;
     setInvalidQuestion(null);
     void run(async () => {
       const { id, detail } = selected;
@@ -348,36 +352,27 @@ export default function GroupEvaluations({
       ).safeParse(normalized);
       if (!parsed.success) {
         const first = parsed.error.issues[0].path[0];
-        const index = detail.structure.sections.findIndex((section) =>
-          section.questions.some((question) => question.id === first),
+        if (typeof first === 'string') setInvalidQuestion(first);
+        const pending = new Set(
+          detail.structure.sections
+            .filter((part) =>
+              part.questions.some(
+                (question) => question.required && !hasAnswer(answers[question.id]),
+              ),
+            )
+            .map((part) => part.scope?.name ?? part.title),
         );
-        if (index >= 0 && typeof first === 'string') {
-          setSectionIndex(index);
-          setInvalidQuestion(first);
-        }
         throw Error(
           action === 'submission'
             ? 'Revisa las respuestas obligatorias y su formato.' +
-                (detail.projectName
-                  ? ' Bloques pendientes: ' +
-                    [
-                      ...new Set(
-                        detail.structure.sections
-                          .filter((part) =>
-                            part.questions.some(
-                              (question) => question.required && !hasAnswer(answers[question.id]),
-                            ),
-                          )
-                          .map((part) => part.scope?.name ?? part.title),
-                      ),
-                    ].join(', ')
-                  : '')
+                (pending.size ? ' Bloques pendientes: ' + [...pending].join(', ') : '')
             : 'Revisa el formato de las respuestas.',
         );
       }
       if (
         action === 'submission' &&
-        !window.confirm('¿Enviar la evaluación? Después no podrás cambiar las respuestas.')
+        detail.responseMode === 'anonymous' &&
+        !window.confirm('¿Enviar la respuesta anónima? El envío es definitivo.')
       )
         return;
       const saved = await api(endpoint + '/' + id + '/response', 'PUT', {
@@ -393,49 +388,35 @@ export default function GroupEvaluations({
           entry.id === id ? { ...entry, submittedAt: saved.submittedAt } : entry,
         ),
       );
-      setMessage(action === 'draft' ? 'Borrador guardado.' : 'Evaluación enviada.');
+      setMessage(
+        action === 'draft'
+          ? 'Borrador guardado.'
+          : detail.submittedAt
+            ? 'Cambios guardados.'
+            : 'Evaluación enviada.',
+      );
     });
   }
 
   const detail = selected?.detail;
-  const section = detail?.structure.sections[sectionIndex];
-  const editable = detail?.open && !detail.submittedAt;
+  const editable = detail ? canEdit(detail) : false;
   const questions = detail?.structure.sections.flatMap((part) => part.questions) ?? [];
   const answered = questions.filter(({ id }) => hasAnswer(answers[id])).length;
-  const blocks = new Map<string | null, { name: string; first: number; questions: Question[] }>();
-  detail?.structure.sections.forEach((part, index) => {
-    if (!part.scope) return;
-    const block = blocks.get(part.scope.id) ?? {
-      name: part.scope.name,
-      first: index,
-      questions: [],
-    };
-    block.questions.push(...part.questions);
-    blocks.set(part.scope.id, block);
-  });
 
   return (
     <section
-      className={`evaluation-templates group-evaluations evaluation-flow ${detail && section ? 'panel' : 'evaluations-list'}`}
+      className={`evaluation-templates group-evaluations evaluation-flow ${detail ? 'panel' : 'evaluations-list'}`}
       aria-busy={busy}
     >
       <h1>{detail?.title ?? 'Mis evaluaciones'}</h1>
       {error && <p role="alert">{error}</p>}
-      <p role="status">{busy ? 'Cargando…' : message}</p>
-      {detail && section ? (
+      {!detail && <p role="status">{busy ? 'Cargando…' : message}</p>}
+      {detail ? (
         <>
           <div className="evaluation-context">
-            <p>
-              <strong>{statusOf(detail)}</strong>{' '}
-              <span>Plazo {deadline.format(new Date(detail.dueAt))}</span>
-            </p>
-            <p>
-              {detail.responseMode === 'anonymous'
-                ? 'Al enviar, el contenido se separa de tu cuenta. Evita identificarte en los textos.'
-                : detail.responseMode === 'collective'
-                  ? 'Envía la respuesta consensuada por el equipo. Tu cuenta figura como representante.'
-                  : 'Respuesta identificada. Solo tú puedes consultar tu borrador.'}
-            </p>
+            <time dateTime={detail.dueAt}>Hasta el {deadline.format(new Date(detail.dueAt))}</time>
+            {detail.responseMode === 'anonymous' && !detail.submittedAt && <p>Respuesta anónima</p>}
+            {detail.responseMode === 'collective' && <p>Respuesta de equipo</p>}
             {detail.structure.description && <p>{detail.structure.description}</p>}
           </div>
           <div className="evaluation-controls response-controls">
@@ -457,161 +438,141 @@ export default function GroupEvaluations({
             >
               Volver
             </button>
-            {editable && (
+          </div>
+          {detail.responseMode === 'anonymous' && detail.submittedAt ? (
+            <p>Respuesta anónima enviada.</p>
+          ) : (
+            <>
+              <progress
+                aria-label="Progreso de la evaluación"
+                value={answered}
+                max={questions.length}
+              />
+              <fieldset
+                disabled={busy || !editable}
+                className="evaluation-sections"
+                aria-label="Respuestas"
+              >
+                {detail.structure.sections.map((section, index, sections) => {
+                  const showScope =
+                    section.scope &&
+                    (index === 0 || sections[index - 1].scope?.id !== section.scope.id);
+                  const sectionTitle = 'evaluation-section-' + section.id;
+                  const SectionHeading = section.scope ? 'h3' : 'h2';
+                  return (
+                    <section
+                      key={section.id}
+                      className="evaluation-response-section"
+                      aria-labelledby={sectionTitle}
+                    >
+                      {showScope && <h2>{section.scope?.name}</h2>}
+                      <SectionHeading id={sectionTitle}>
+                        {section.scope ? (
+                          <span className="evaluation-scope-label">{section.scope.name} · </span>
+                        ) : null}
+                        {section.title}
+                      </SectionHeading>
+                      {section.description && <p>{section.description}</p>}
+                      <progress
+                        aria-label={'Progreso de ' + section.title}
+                        value={section.questions.filter(({ id }) => hasAnswer(answers[id])).length}
+                        max={section.questions.length}
+                      />
+                      {section.questions.map((question) => {
+                        const label = (
+                          <>
+                            {question.label}
+                            {question.required && (
+                              <small className="evaluation-required"> (obligatoria)</small>
+                            )}
+                          </>
+                        );
+                        const hint = [
+                          question.description,
+                          question.type === 'multipleChoice' ? 'Puedes marcar varias.' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ');
+                        const fieldId = 'response-' + question.id;
+                        const updateAnswer = (value: Answer | undefined) => {
+                          if (invalidQuestion === question.id) {
+                            setInvalidQuestion(null);
+                            setError('');
+                          }
+                          setAnswers((previous) => {
+                            const nextAnswers = { ...previous };
+                            if (value === undefined) delete nextAnswers[question.id];
+                            else nextAnswers[question.id] = value;
+                            return nextAnswers;
+                          });
+                        };
+                        const field = (
+                          <AnswerField
+                            id={fieldId}
+                            describedBy={hint ? fieldId + '-hint' : undefined}
+                            invalid={invalidQuestion === question.id}
+                            question={question}
+                            value={answers[question.id]}
+                            onChange={updateAnswer}
+                          />
+                        );
+                        return (
+                          <div key={question.id} className="evaluation-question">
+                            {usesAnswerGroup(question) ? (
+                              <strong id={fieldId + '-label'}>{label}</strong>
+                            ) : (
+                              <label htmlFor={fieldId}>{label}</label>
+                            )}
+                            {hint && (
+                              <p id={fieldId + '-hint'} className="evaluation-hint">
+                                {hint}
+                              </p>
+                            )}
+                            {field}
+                            {editable && !question.required && hasAnswer(answers[question.id]) && (
+                              <button
+                                type="button"
+                                className="secondary evaluation-clear-answer"
+                                onClick={() => {
+                                  updateAnswer(undefined);
+                                  document.getElementById(fieldId)?.focus();
+                                }}
+                              >
+                                Quitar respuesta
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </section>
+                  );
+                })}
+              </fieldset>
+            </>
+          )}
+          {editable && (
+            <div className="evaluation-controls evaluation-submit">
               <button
                 type="button"
                 className="primary"
                 disabled={busy}
                 onClick={() => save('submission')}
               >
-                Enviar
+                {detail.submittedAt ? 'Guardar cambios' : 'Enviar'}
               </button>
-            )}
-            {editable && (
-              <Select
-                aria-label="Opciones de respuesta"
-                value=""
-                disabled={busy}
-                onChange={() => save('draft')}
-              >
-                <option value="" disabled>
-                  Opciones
-                </option>
-                <option value="save">Guardar borrador</option>
-              </Select>
-            )}
-          </div>
-          <div className="evaluation-progress">
-            <p id="evaluation-progress-label">
-              {answered} de {questions.length} preguntas respondidas
-            </p>
-            <progress
-              aria-labelledby="evaluation-progress-label"
-              value={answered}
-              max={questions.length}
-            />
-          </div>
-          {blocks.size > 0 && (
-            <nav aria-label="Ámbitos de la evaluación" className="evaluation-blocks">
-              {[...blocks].map(([id, block]) => {
-                const complete = block.questions.every(
-                  (question) => !question.required || hasAnswer(answers[question.id]),
-                );
-                const done = block.questions.filter(({ id }) => hasAnswer(answers[id])).length;
-                return (
-                  <button
-                    type="button"
-                    className="secondary"
-                    key={id ?? 'general'}
-                    aria-current={section.scope?.id === id ? 'step' : undefined}
-                    onClick={() => setSectionIndex(block.first)}
-                  >
-                    <strong>{block.name}</strong>
-                    <small>
-                      {done} de {block.questions.length} · {complete ? 'Completo' : 'Pendiente'}
-                    </small>
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-          {section.scope && (
-            <div className="evaluation-progress">
-              <p id="evaluation-section-progress">
-                {section.scope.name} ·{' '}
-                {section.questions.filter(({ id }) => hasAnswer(answers[id])).length} de{' '}
-                {section.questions.length} en esta sección
-              </p>
-              <progress
-                aria-labelledby="evaluation-section-progress"
-                value={section.questions.filter(({ id }) => hasAnswer(answers[id])).length}
-                max={section.questions.length}
-              />
+              {!detail.submittedAt && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => save('draft')}
+                >
+                  Guardar borrador
+                </button>
+              )}
             </div>
           )}
-          <label>
-            Sección {sectionIndex + 1} de {detail.structure.sections.length}
-            <select
-              value={sectionIndex}
-              onChange={(event) => setSectionIndex(Number(event.target.value))}
-            >
-              {detail.structure.sections.map((part, index) => (
-                <option key={part.id} value={index}>
-                  {part.scope ? part.scope.name + ' · ' : ''}
-                  {part.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {section.description && <p>{section.description}</p>}
-          <fieldset disabled={busy || !editable} className="evaluation-section">
-            {section.questions.map((question) => {
-              const label = (
-                <>
-                  {question.label}
-                  {question.required && (
-                    <small className="evaluation-required"> (obligatoria)</small>
-                  )}
-                </>
-              );
-              const hint = [
-                question.description,
-                question.type === 'multipleChoice' ? 'Puedes marcar varias.' : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
-              const fieldId = 'response-' + question.id;
-              const updateAnswer = (value: Answer | undefined) => {
-                if (invalidQuestion === question.id) {
-                  setInvalidQuestion(null);
-                  setError('');
-                }
-                setAnswers((previous) => {
-                  const nextAnswers = { ...previous };
-                  if (value === undefined) delete nextAnswers[question.id];
-                  else nextAnswers[question.id] = value;
-                  return nextAnswers;
-                });
-              };
-              const field = (
-                <AnswerField
-                  id={fieldId}
-                  describedBy={hint ? fieldId + '-hint' : undefined}
-                  invalid={invalidQuestion === question.id}
-                  question={question}
-                  value={answers[question.id]}
-                  onChange={updateAnswer}
-                />
-              );
-              return (
-                <div key={question.id} className="evaluation-question">
-                  {usesAnswerGroup(question) ? (
-                    <strong id={fieldId + '-label'}>{label}</strong>
-                  ) : (
-                    <label htmlFor={fieldId}>{label}</label>
-                  )}
-                  {hint && (
-                    <p id={fieldId + '-hint'} className="evaluation-hint">
-                      {hint}
-                    </p>
-                  )}
-                  {field}
-                  {editable && !question.required && hasAnswer(answers[question.id]) && (
-                    <button
-                      type="button"
-                      className="secondary evaluation-clear-answer"
-                      onClick={() => {
-                        updateAnswer(undefined);
-                        document.getElementById(fieldId)?.focus();
-                      }}
-                    >
-                      Quitar respuesta
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </fieldset>
+          <p role="status">{busy ? 'Guardando…' : message}</p>
         </>
       ) : (
         <>
@@ -642,17 +603,17 @@ export default function GroupEvaluations({
                       {statusOf(item)} · {deadline.format(new Date(item.dueAt))}
                     </small>
                   </span>
-                  <Select
-                    aria-label={'Acciones de ' + item.title}
-                    value=""
+                  <button
+                    type="button"
+                    className="secondary"
+                    aria-label={
+                      (canEdit(item) && item.submittedAt ? 'Editar ' : 'Abrir ') + item.title
+                    }
                     disabled={busy}
-                    onChange={() => open(item.id)}
+                    onClick={() => open(item.id)}
                   >
-                    <option value="" disabled>
-                      Acciones
-                    </option>
-                    <option value="open">Abrir evaluación</option>
-                  </Select>
+                    {canEdit(item) && item.submittedAt ? 'Editar' : 'Abrir'}
+                  </button>
                 </li>
               ))}
             </ul>
