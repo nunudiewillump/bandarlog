@@ -35,7 +35,7 @@ export class IdleJobs<T> {
     job.timer = this.clock.set(
       () => {
         job.timer = undefined;
-        void this.wake(key, job.input).catch(this.onError);
+        void this.reconcile(key, job.input);
       },
       Math.min(2147483647, Math.max(0, at - this.clock.now())),
     );
@@ -75,6 +75,11 @@ export class IdleJobs<T> {
     });
     return job.running;
   }
+  // A failed key has already armed its own retry. Do not abort a sweep
+  // or replay successful keys because one tenant failed.
+  async reconcile(key: string, input: T) {
+    await this.wake(key, input).catch(this.onError);
+  }
   stop() {
     this.stopped = true;
     for (const job of this.jobs.values()) if (job.timer) this.clock.clear(job.timer);
@@ -100,4 +105,36 @@ export function nextMadridMidnight(at = Date.now()) {
     else high = mid;
   }
   return high;
+}
+
+// Share a UTC boundary across replicas and Madrid midnight. Never extend the
+// existing lost-signal safety net, including after a retry or a slow batch.
+export function nextRecovery(now = Date.now()) {
+  const hour = 60 * 60 * 1000;
+  return (Math.floor(now / hour) + 1) * hour;
+}
+
+// Wait for 30 s of quiet, capped at the original 15 min from the first
+// signal. The callback only schedules work; IdleJobs owns retries and leases.
+export function batchedRefresh<T>(dispatch: (key: string, value: T) => void) {
+  const limits = new Map<string, number>();
+  const timers = new IdleJobs<{ key: string; value: T; at: number }>(async ({ key, value, at }) => {
+    if (Date.now() < at) return at;
+    limits.delete(key);
+    dispatch(key, value);
+    return null;
+  });
+  return {
+    signal(key: string, value: T) {
+      const now = Date.now();
+      const limit = limits.get(key) ?? now + 15 * 60000;
+      limits.set(key, limit);
+      const at = Math.min(now + 30000, limit);
+      timers.schedule(key, { key, value, at }, at);
+    },
+    stop() {
+      limits.clear();
+      timers.stop();
+    },
+  };
 }

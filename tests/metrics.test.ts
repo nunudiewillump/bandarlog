@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.CONSUMPTION_METRICS = '1';
-const { measuredClient, measureJob, flushMetrics } = await import('../server/metrics');
+const { measuredClient, measureJob, flushMetrics, recordEmptyCheck, recordMailRetry } =
+  await import('../server/metrics');
 test('driver metrics count context, payload estimates and queries without leaking content', async () => {
   const logs: string[] = [];
   const original = console.log;
@@ -12,6 +13,8 @@ test('driver metrics count context, payload estimates and queries without leakin
     });
     await measureJob('fixture', async () => {
       await client.query('begin');
+      recordEmptyCheck();
+      recordMailRetry();
       await client.query("select set_config('bandarlog.group_id', 'secret', true)");
       await client.query('select email from users');
       await client.query('update users set name=$1');
@@ -21,6 +24,10 @@ test('driver metrics count context, payload estimates and queries without leakin
     const op = JSON.parse(logs[0]).operations[0];
     assert.equal(op.driverStatements, 5);
     assert.equal(op.contextStatements, 3);
+    assert.equal(op.transactions, 1);
+    assert.equal(op.emptyChecks, 1);
+    assert.equal(op.mailRetries, 1);
+    assert.ok(op.p99UpperMs >= op.p95UpperMs);
     assert.equal(op.reads, 1);
     assert.equal(op.writes, 1);
     assert.ok(op.dbValueBytesEstimate > 0);

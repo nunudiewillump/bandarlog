@@ -39,10 +39,10 @@ import { queuedContent, deliveryContent } from './dispatch-envelope.js';
 import { wakeDelivery } from './delivery-wake.js';
 import { pendingPushWork } from './push-work.js';
 import { googleReturnPage, GOOGLE_RETURN_LIFETIME } from './google-return.js';
-import { IdleJobs, nextMadridMidnight } from './idle-jobs.js';
+import { IdleJobs, nextMadridMidnight, nextRecovery, batchedRefresh } from './idle-jobs.js';
 import { publicUsers } from './public-users.js';
 import { pageRequest, CursorError } from './pagination.js';
-import { measureRequests, measureJob, flushMetrics } from './metrics.js';
+import { measureRequests, measureJob, flushMetrics, recordEmptyCheck, recordMailRetry } from './metrics.js';
 import express from 'express';
 import { readFile } from 'node:fs/promises';
 import { publicSite, renderPublicForm, renderPublicHome } from './public-site.js';
@@ -208,7 +208,7 @@ if (mode === 'delivery')
         const group = await platform.resolveGroup(q.body.group);
         if (!group) return r.sendStatus(404);
         deliveryJobs.schedule(group.id, group, Date.now() + 1e3);
-        reminderJobs.schedule(group.id, group, Date.now() + 15 * 60000);
+        reminderRefresh.signal(group.id, group);
       } else platformJobs.schedule('platform', void 0, Date.now() + 1e3);
       return r.sendStatus(202);
     }
@@ -480,6 +480,7 @@ async function deliverPlatformNow() {
           console.info({ event: 'mail.accepted', provider: 'resend', messageId: sent.messageId });
       } catch (error) {
         const failure = mailFailure(error, Number(m.attempts) + 1);
+        if (failure.status === 'pending') recordMailRetry();
         await platform.finishPlatformMail(m.id, failure, m.leaseId);
         if (mailTransport.kind === 'resend')
           console.error({
@@ -497,18 +498,12 @@ async function deliverPlatformNow() {
 }
 const sending = new Set();
 const pushing = new Set();
-async function deliverPush() {
+type PushBatch = Pick<typeof s.pushOutbox.$inferSelect, 'id' | 'userId' | 'payload'>[];
+async function deliverPush(pending: PushBatch) {
   const key = groupContext.getStore()!.id;
   if (pushing.has(key)) return;
   pushing.add(key);
   try {
-    const pending = await db
-      .select()
-      .from(s.pushOutbox)
-      .where(
-        sql`${s.pushOutbox.id} in (select id from (${pendingPushWork}) work where ready_at<=now() order by ready_at,id limit 100)`,
-      )
-      .orderBy(s.pushOutbox.id);
     for (const entry of pending) {
       if (await push.send(entry.userId, JSON.parse(entry.payload), entry.id))
         await db.update(s.pushOutbox).set({ sentAt: now() }).where(eq(s.pushOutbox.id, entry.id));
@@ -517,26 +512,15 @@ async function deliverPush() {
     pushing.delete(key);
   }
 }
-async function deliverNow() {
-  await deliverPush().catch(() =>
+async function deliverNow(pushBatch: PushBatch, mailIds: string[]) {
+  if (pushBatch.length) await deliverPush(pushBatch).catch(() =>
     console.error('No se pudieron enviar los avisos al dispositivo.'),
   );
   const key = groupContext.getStore()!.id;
   if (!mailTransport || sending.has(key)) return;
   sending.add(key);
   try {
-    const pending = await db
-      .select()
-      .from(s.notifications)
-      .where(
-        and(
-          sql`(${s.notifications.status} in ('pending','pending_v2') AND (${s.notifications.nextAttemptAt} is null or ${s.notifications.nextAttemptAt}<=now()) OR ${s.notifications.status}='sending' AND (${s.notifications.leaseUntil} is null or ${s.notifications.leaseUntil}<=now()))`,
-          sql`${s.notifications.attempts}::integer < 5`,
-        ),
-      )
-      .limit(100);
-    for (const m of pending) {
-      if (Number(m.attempts) >= 5) continue;
+    for (const candidate of mailIds) {
       const claimed = await db
         .update(s.notifications)
         .set({
@@ -546,13 +530,15 @@ async function deliverNow() {
         })
         .where(
           and(
-            eq(s.notifications.id, m.id),
+            eq(s.notifications.id, candidate),
+            sql`${s.notifications.attempts}::integer < 5`,
             sql`(${s.notifications.status} in ('pending','pending_v2') AND (${s.notifications.nextAttemptAt} is null or ${s.notifications.nextAttemptAt}<=now()) OR ${s.notifications.status}='sending' AND (${s.notifications.leaseUntil} is null or ${s.notifications.leaseUntil}<=now()))`,
           ),
         )
         .returning();
       if (!claimed.length) continue;
-      const lease = claimed[0].leaseId!;
+      const [m] = claimed;
+      const lease = m.leaseId!;
       try {
         if (m.body.startsWith('invitation-event-v1:')) {
           const invitation = JSON.parse(m.body.slice('invitation-event-v1:'.length));
@@ -635,6 +621,7 @@ El enlace caduca en 10 minutos. La invitación está disponible durante 7 días;
           console.info({ event: 'mail.accepted', provider: 'resend', messageId: sent.messageId });
       } catch (error) {
         const failure = mailFailure(error, Number(m.attempts) + 1);
+        if (failure.status === 'pending') recordMailRetry();
         await db
           .update(s.notifications)
           .set({ ...failure, leaseId: null, leaseUntil: null })
@@ -1711,8 +1698,9 @@ async function authorize(u: any, cid: string, manage = false, tx: any = db) {
   if (!m || (manage && m.role !== 'responsible'))
     fail(403, 'No tienes permiso para esta comisión.');
 }
-async function editableTask(u: any, taskId: string, tx: any = db, manage = false) {
-  const [task] = await tx.select().from(s.tasks).where(eq(s.tasks.id, taskId));
+async function editableTask(u: any, taskId: string, tx: any, manage = false, lock = false) {
+  const query = tx.select().from(s.tasks).where(eq(s.tasks.id, taskId));
+  const [task] = await (lock ? query.for('update') : query);
   if (!task || task.deletedAt) fail(404, 'Tarea no encontrada.');
   await authorize(u, task.commissionId, false, tx);
   if (!globalManage(u)) {
@@ -2803,6 +2791,16 @@ const taskInput = z.object({
   due: z.iso.datetime({ offset: true }),
   responsibleIds: z.array(text).min(1).max(100),
 });
+// Called under the commission lock. RLS and the per-row assignment guards
+// remain authoritative even when all assignees are checked in one statement.
+async function validateAssignees(tx: Database, cid: string, ids: string[], message: string) {
+  const unique = [...new Set(ids)];
+  const members = await tx.select({ userId: s.members.userId }).from(s.members)
+    .where(and(eq(s.members.commissionId, cid), inArray(s.members.userId, unique)));
+  const visible = new Set(members.map((member) => member.userId));
+  if (unique.some((uid) => !visible.has(uid))) fail(400, message);
+  return unique;
+}
 async function createTask(
   tx: Database,
   user: { id: string; role: string },
@@ -2817,16 +2815,16 @@ async function createTask(
     .innerJoin(s.commissions, eq(s.commissions.projectId, s.projects.id))
     .where(eq(s.commissions.id, input.commissionId));
   if (p?.archived === 'true') fail(409, 'El proyecto está archivado.');
-  for (const uid of input.responsibleIds)
-    if (!(await membership(uid, input.commissionId, tx)))
-      fail(400, 'Todos los responsables deben pertenecer a la comisión.');
   const { responsibleIds, ...data } = input;
+  const assignees = await validateAssignees(tx, input.commissionId, responsibleIds,
+    'Todos los responsables deben pertenecer a la comisión.');
   const [t] = await tx
     .insert(s.tasks)
     .values({ ...data, id: tid, status: 'pending', updatedAt: now() })
     .returning();
-  for (const userId of new Set(responsibleIds))
-    await tx.insert(s.assignments).values({ id: id(), taskId: tid, userId });
+  await tx.insert(s.assignments).values(
+    assignees.map((userId) => ({ id: id(), taskId: tid, userId })),
+  );
   await event(tx, tid, user.id, 'created', 'Ha creado la tarea.');
   await taskMail(tx, t, 'Nueva asignación', `assigned-${tid}`, { event: 'creation' });
   return { id: tid, task: t };
@@ -2889,7 +2887,6 @@ app.patch('/api/tasks/:id', async (q, r) => {
     q.body,
   );
   const changedTask = await withReceipt(q, r, async (tx) => {
-    await tx.execute(sql`select commission_id from tasks where id=${tid} for update`);
     const t = await editableTask(
       r.locals.user,
       tid,
@@ -2901,6 +2898,7 @@ app.patch('/api/tasks/:id', async (q, r) => {
         input.description !== void 0 ||
         (input.checklistChange && input.checklistChange.action !== 'toggle')
       ),
+      true,
     );
     if (input.expectedUpdatedAt && +new Date(input.expectedUpdatedAt) !== +new Date(t.updatedAt))
       fail(409, 'La tarea ha cambiado. Actualiza la vista antes de modificarla.');
@@ -2909,16 +2907,23 @@ app.patch('/api/tasks/:id', async (q, r) => {
     if (input.status === 'blocked' && !input.blockedReason)
       fail(400, 'Indica un motivo de bloqueo.');
     if (input.responsibleIds) {
-      for (const uid of input.responsibleIds)
-        if (!(await membership(uid, t.commissionId, tx)))
-          fail(400, 'Los responsables deben ser miembros de la comisión.');
-      const previous = await tx.select().from(s.assignments).where(eq(s.assignments.taskId, tid));
-      for (const assignment of previous)
-        if (!input.responsibleIds.includes(assignment.userId))
-          await tx.delete(s.assignments).where(eq(s.assignments.id, assignment.id));
-      for (const userId of new Set(input.responsibleIds))
-        if (!previous.some((a: typeof s.assignments.$inferSelect) => a.userId === userId))
-          await tx.insert(s.assignments).values({ id: id(), taskId: tid, userId });
+      const requested = await validateAssignees(tx, t.commissionId, input.responsibleIds,
+        'Los responsables deben ser miembros de la comisión.');
+      const previous: { id: string; userId: string }[] = await tx
+        .select({ id: s.assignments.id, userId: s.assignments.userId })
+        .from(s.assignments).where(eq(s.assignments.taskId, tid));
+      const existing = new Set(previous.map((row) => row.userId));
+      const wanted = new Set(requested);
+      const removed = previous.filter((row) => !wanted.has(row.userId)).map((row) => row.id);
+      const added = requested.filter((uid) => !existing.has(uid));
+      if (removed.length)
+        await tx.delete(s.assignments).where(and(
+          eq(s.assignments.taskId, tid), inArray(s.assignments.id, removed),
+        ));
+      if (added.length)
+        await tx.insert(s.assignments).values(
+          added.map((userId) => ({ id: id(), taskId: tid, userId })),
+        );
     }
     const update: Partial<typeof s.tasks.$inferInsert> = {
       updatedAt: new Date(Math.max(Date.now(), +new Date(t.updatedAt) + 1)).toISOString(),
@@ -3007,8 +3012,7 @@ app.patch('/api/tasks/:id', async (q, r) => {
 app.delete('/api/tasks/:id', async (q, r) => {
   const tid = String(q.params.id);
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select id from tasks where id=${tid} for update`);
-    await editableTask(r.locals.user, tid, tx, true);
+    await editableTask(r.locals.user, tid, tx, true, true);
     await tx
       .update(s.tasks)
       .set({ deletedAt: now(), deletedBy: r.locals.user.id, updatedAt: now() })
@@ -3385,50 +3389,54 @@ async function reminders() {
   if (existing) return existing;
   const work = (async () => {
     let nextCheck = nextMadridMidnight();
-    const ps = await db
-      .select({ id: s.projects.id, name: s.projects.name, archived: s.projects.archived })
-      .from(s.projects);
-    const cs = await db
-      .select({
-        id: s.commissions.id,
-        name: s.commissions.name,
-        projectId: s.commissions.projectId,
-        deletedAt: s.commissions.deletedAt,
-      })
-      .from(s.commissions);
-    const projectsById = new Map(ps.map((p) => [p.id, p]));
-    const commissionsById = new Map(cs.map((c) => [c.id, c]));
-    const activeCommissions = cs.filter(
-      (c) => !c.deletedAt && projectsById.get(c.projectId)?.archived === 'false',
-    );
-    const ts = activeCommissions.length
-      ? await db
-          .select()
-          .from(s.tasks)
-          .where(
-            and(
-              sql`${s.tasks.deletedAt} is null`,
-              inArray(
-                s.tasks.commissionId,
-                activeCommissions.map((c) => c.id),
+    // Keep only the related reads inside the signed transaction.
+    const { ps, cs, projectsById, commissionsById, ts, assigned, recipients } = await db.transaction(async (tx) => {
+      const ps = await tx
+        .select({ id: s.projects.id, name: s.projects.name, archived: s.projects.archived })
+        .from(s.projects);
+      const cs = await tx
+        .select({
+          id: s.commissions.id,
+          name: s.commissions.name,
+          projectId: s.commissions.projectId,
+          deletedAt: s.commissions.deletedAt,
+        })
+        .from(s.commissions);
+      const projectsById = new Map(ps.map((p) => [p.id, p]));
+      const commissionsById = new Map(cs.map((c) => [c.id, c]));
+      const activeCommissions = cs.filter(
+        (c) => !c.deletedAt && projectsById.get(c.projectId)?.archived === 'false',
+      );
+      const ts = activeCommissions.length
+        ? await tx
+            .select()
+            .from(s.tasks)
+            .where(
+              and(
+                sql`${s.tasks.deletedAt} is null`,
+                inArray(
+                  s.tasks.commissionId,
+                  activeCommissions.map((c) => c.id),
+                ),
               ),
-            ),
-          )
-      : [];
-    const openIds = ts.filter((t) => t.status !== 'done').map((t) => t.id);
-    const assigned = openIds.length
-      ? await db.select().from(s.assignments).where(inArray(s.assignments.taskId, openIds))
-      : [];
-    const recipients = await db
-      .select({
-        id: s.users.id,
-        name: s.users.name,
-        email: s.users.email,
-        disabledAt: s.users.disabledAt,
-        preferences: s.users.preferences,
-        role: s.users.role,
-      })
-      .from(s.users);
+            )
+        : [];
+      const openIds = ts.filter((t) => t.status !== 'done').map((t) => t.id);
+      const assigned = openIds.length
+        ? await tx.select().from(s.assignments).where(inArray(s.assignments.taskId, openIds))
+        : [];
+      const recipients = await tx
+        .select({
+          id: s.users.id,
+          name: s.users.name,
+          email: s.users.email,
+          disabledAt: s.users.disabledAt,
+          preferences: s.users.preferences,
+          role: s.users.role,
+        })
+        .from(s.users);
+      return { ps, cs, projectsById, commissionsById, ts, assigned, recipients };
+    });
     const usersById = new Map(recipients.map((u) => [u.id, u]));
     const assignedByTask = new Map<string, (typeof s.assignments.$inferSelect)[]>();
     for (const assignment of assigned) {
@@ -3523,17 +3531,49 @@ async function reminders() {
     scheduling.delete(key);
   }
 }
+// A single signed read plans both channels. Fetch bodies only after a successful
+// mail claim, and keep every external provider call outside the transaction.
+async function deliveryPlan(selectBatch: boolean) {
+  const result = await db.execute(sql`
+    with mail as (
+      select id, case status when 'sending' then coalesce(lease_until,now())
+        else coalesce(next_attempt_at,now()) end as ready_at
+      from notifications where ${Boolean(mailTransport)}
+        and status in ('pending','pending_v2','sending') and attempts::integer < 5
+    ), devices as (${pendingPushWork}), deadlines as (
+      select (select min(ready_at) from mail) as email_at,
+             (select min(ready_at) from devices) as push_at
+    )
+    select extract(epoch from (least(email_at,push_at) - now())) * 1000 as delay_ms,
+      coalesce((select jsonb_agg(jsonb_build_object(
+        'id', o.id, 'userId', o.user_id, 'payload', o.payload) order by o.id)
+        from push_outbox o where o.id in (
+          select id from devices where ${selectBatch} and ready_at <= now()
+          order by ready_at,id limit 100
+        )), '[]'::jsonb)::text as push_batch,
+      array(select id from mail where ${selectBatch} and ready_at <= now()
+            order by ready_at,id limit 100) as mail_ids
+    from deadlines`);
+  const row = result.rows[0];
+  return {
+    delay: row.delay_ms == null ? null : Number(row.delay_ms),
+    pushBatch: JSON.parse(String(row.push_batch)) as PushBatch,
+    mailIds: row.mail_ids as string[],
+  };
+}
 const deliveryJobs = new IdleJobs<Group>(
   async (group) =>
-    groupContext.run(group, async () => {
-      await measureJob('delivery', deliverNow);
-      const result = await db.execute(sql`select least(
-    (select min(case status when 'sending' then coalesce(lease_until,now()) else coalesce(next_attempt_at,now()) end) from notifications where ${Boolean(mailTransport)} and status in ('pending','pending_v2','sending') and attempts::integer<5),
-    (select min(ready_at) from (${pendingPushWork}) work)
-  ) as next_at`);
-      const at = result.rows[0]?.next_at;
-      return at ? Math.max(Date.now() + 1000, +new Date(String(at))) : null;
-    }),
+    groupContext.run(group, () =>
+      measureJob('delivery', async () => {
+        const plan = await deliveryPlan(true);
+        let delay = plan.delay;
+        if (plan.pushBatch.length || plan.mailIds.length) {
+          await deliverNow(plan.pushBatch, plan.mailIds);
+          delay = (await deliveryPlan(false)).delay;
+        } else recordEmptyCheck();
+        return delay === null ? null : Date.now() + Math.max(1000, delay);
+      }),
+    ),
   () => console.error('No se pudo completar la entrega pendiente.'),
 );
 const wakeJobs = new IdleJobs<string | undefined>(
@@ -3557,12 +3597,12 @@ async function deliver() {
   await deliveryJobs.wake(group.id, group);
 }
 const platformJobs = new IdleJobs<void>(
-  async () => {
-    await measureJob('platform-delivery', deliverPlatformNow);
+  async () => measureJob('platform-delivery', async () => {
+    await deliverPlatformNow();
     if (!mailTransport) return null;
     const at = await platform.platformNext();
     return at ? Math.max(Date.now() + 1000, +new Date(String(at))) : null;
-  },
+  }),
   () => console.error('No se pudo completar el correo pendiente.'),
 );
 async function deliverPlatform() {
@@ -3585,24 +3625,31 @@ const reminderJobs = new IdleJobs<Group>(
     ),
   () => console.error('No se pudieron revisar los recordatorios del grupo.'),
 );
+// Collapse bursts inside the existing compute window. This auxiliary timer
+// never replaces a real reminder deadline or delays an immediate delivery.
+const reminderRefresh = batchedRefresh<Group>((key, group) =>
+  reminderJobs.schedule(key, group, Date.now()),
+);
 const calendarJobs = new IdleJobs<void>(
-  async () => {
-    for (const group of await activeGroups()) await reminderJobs.wake(group.id, group);
+  async () => measureJob('calendar', async () => {
+    for (const group of await activeGroups()) await reminderJobs.reconcile(group.id, group);
     return nextMadridMidnight();
-  },
+  }),
   () => console.error('No se pudo revisar el calendario.'),
 );
 const recoveryJobs = new IdleJobs<void>(
   async () =>
     measureJob('outbox-recovery', async () => {
       if (productCampaignsEnabled && mailTransport && mode === 'delivery')
-        await platform.queueProductSurveyFollowups();
+        await measureJob('campaign-followups', platform.queueProductSurveyFollowups);
       // Metadata only: no idle per-group SELECTs, no message bodies or images.
-      for (const group of await platform.jobGroups(true, Boolean(mailTransport)))
-        await groupContext.run(group, deliver);
-      await deliverPlatform();
-      if (mode === 'delivery') await platform.adminPrune();
-      return Date.now() + 3600000;
+      const plan = await platform.recoveryPlan(Boolean(mailTransport));
+      if (!plan.groups.length && plan.platformDelay === null) recordEmptyCheck();
+      if (plan.platformDelay !== null)
+        platformJobs.schedule('platform', undefined, Date.now() + Math.max(0, plan.platformDelay));
+      for (const group of plan.groups) await deliveryJobs.reconcile(group.id, group);
+      if (mode === 'delivery') await measureJob('admin-prune', platform.adminPrune);
+      return nextRecovery();
     }),
   () => console.error('No se pudo recuperar el trabajo pendiente.'),
 );
@@ -3782,6 +3829,7 @@ process.on('SIGTERM', () => {
   flushMetrics();
   deliveryJobs.stop();
   platformJobs.stop();
+  reminderRefresh.stop();
   reminderJobs.stop();
   calendarJobs.stop();
   recoveryJobs.stop();

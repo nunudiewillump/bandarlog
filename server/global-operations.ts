@@ -57,6 +57,13 @@ export function globalOperations(connection: any, scoped: any) {
       one(sql`select bandarlog_api.entry_group(${hash},${privateId},${legacy}) as value`),
     jobGroups: (pending: boolean, mail: boolean): Promise<Group[]> =>
       many(sql`select bandarlog_api.job_groups(${pending},${mail}) as value`),
+    recoveryPlan: (mail: boolean): Promise<{ groups: Group[]; platformDelay: number | null }> =>
+      one(sql`select jsonb_build_object(
+        'groups', array(select bandarlog_api.job_groups(true,${mail})),
+        'platformDelay', extract(epoch from (${!mail ? sql`null::timestamptz` :
+          component() === 'delivery' ? sql`bandarlog_api.platform_next_v2()` :
+          sql`bandarlog_api.platform_next()`} - statement_timestamp())) * 1000
+      ) as value`),
     async updateGroup(
       actor: string,
       input: { name: string; colorPrimary: string; colorSecondary: string },

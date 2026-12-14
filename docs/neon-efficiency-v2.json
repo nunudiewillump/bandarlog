@@ -1,0 +1,3965 @@
+{
+  "base": "224196512e6a1e628d222b2ebac227fcb433a421",
+  "asOf": "2026-12-14",
+  "production": {
+    "neon": {
+      "periodUTC": "2026-12-01/2026-12-14 (exclusive)",
+      "daily": [
+        {
+          "date": "2026-12-01",
+          "public_network_transfer_bytes": 3536813,
+          "compute_unit_seconds": 5935
+        },
+        {
+          "date": "2026-12-02",
+          "public_network_transfer_bytes": 14302641,
+          "compute_unit_seconds": 8375
+        },
+        {
+          "date": "2026-12-03",
+          "compute_unit_seconds": 8632,
+          "public_network_transfer_bytes": 14822333
+        },
+        {
+          "date": "2026-12-04",
+          "public_network_transfer_bytes": 3027409,
+          "compute_unit_seconds": 5928
+        },
+        {
+          "date": "2026-12-05",
+          "public_network_transfer_bytes": 2294848,
+          "compute_unit_seconds": 3758
+        },
+        {
+          "date": "2026-12-06",
+          "compute_unit_seconds": 2543,
+          "public_network_transfer_bytes": 1702475
+        },
+        {
+          "date": "2026-12-07",
+          "public_network_transfer_bytes": 369557,
+          "compute_unit_seconds": 2455
+        },
+        {
+          "date": "2026-12-08",
+          "public_network_transfer_bytes": 292786,
+          "compute_unit_seconds": 2325
+        },
+        {
+          "date": "2026-12-09",
+          "public_network_transfer_bytes": 5558818,
+          "compute_unit_seconds": 4691
+        },
+        {
+          "date": "2026-12-10",
+          "public_network_transfer_bytes": 10047700,
+          "compute_unit_seconds": 4464
+        },
+        {
+          "date": "2026-12-11",
+          "compute_unit_seconds": 5666,
+          "public_network_transfer_bytes": 8377737
+        },
+        {
+          "date": "2026-12-12",
+          "public_network_transfer_bytes": 6124904,
+          "compute_unit_seconds": 3949
+        },
+        {
+          "date": "2026-12-13",
+          "compute_unit_seconds": 6258,
+          "public_network_transfer_bytes": 4026795
+        }
+      ],
+      "hourlySample": {
+        "periodUTC": "2026-12-08/2026-12-14 (exclusive)",
+        "hours": 144,
+        "computeUnitSeconds": 27353,
+        "band78to82Hours": 72,
+        "bandHoursWithRecovery": 72,
+        "bandHoursFiveStatementsInDeliveryBucket": 70,
+        "poolWaitRecoveryMsLowerMedian": 811,
+        "poolWaitRecoveryMsP95": 3114
+      },
+      "verifiedCausalCuSavings": null
+    },
+    "railway": {
+      "hoursBack": 24,
+      "sampleSeconds": 300,
+      "services": {
+        "bandarlog": [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0.00030299333333333337,
+            "average": 0.0008743366320645904,
+            "min": 0.00030299333333333337,
+            "max": 0.002618,
+            "sampleCount": 289
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0.19738624,
+            "average": 0.19696221870322397,
+            "min": 0.196139008,
+            "max": 0.198265344,
+            "sampleCount": 289
+          }
+        ],
+        "bandarlog-delivery": [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0.00037229333333333337,
+            "average": 0.000789879734717416,
+            "min": 0.00037151999999999997,
+            "max": 0.0018059,
+            "sampleCount": 289
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0.239756288,
+            "average": 0.2672559352758827,
+            "min": 0.23966208,
+            "max": 0.2771799608888889,
+            "sampleCount": 289
+          }
+        ],
+        "bandarlog-identity": [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0.0003014033333333333,
+            "average": 0.0007374018454440593,
+            "min": 0.0003014033333333333,
+            "max": 0.0016689666666666668,
+            "sampleCount": 289
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0.20915268266666664,
+            "average": 0.22657743768458294,
+            "min": 0.1996426808888889,
+            "max": 0.27154688,
+            "sampleCount": 289
+          }
+        ]
+      }
+    }
+  },
+  "local": {
+    "node": "24.19.0",
+    "postgres": "18.7",
+    "securityTestsPostgres": "17",
+    "cpuLimit": 2,
+    "parallelBrowserTests": true,
+    "clockSimulationHours": 24,
+    "scheduledRecoveriesExcludingStart": 24,
+    "neonResumeTest": null,
+    "initialBaseline": [
+      {
+        "target": "baseline",
+        "phase": "process-cache-cold",
+        "requests": 10,
+        "httpBytes": 2206579,
+        "p50": 20.31273500000043,
+        "p95": 40.452596999999514,
+        "driver": {
+          "type": "driver",
+          "total": 210,
+          "context": 80,
+          "scalarBytesEstimate": 2156180,
+          "functional": 130
+        }
+      },
+      {
+        "target": "baseline",
+        "phase": "warm",
+        "requests": 100,
+        "httpBytes": 22065790,
+        "p50": 10.916551000000254,
+        "p95": 14.892154999999548,
+        "driver": {
+          "type": "driver",
+          "total": 2100,
+          "context": 800,
+          "scalarBytesEstimate": 1124400,
+          "functional": 1300
+        }
+      },
+      {
+        "target": "baseline",
+        "phase": "concurrent",
+        "requests": 10,
+        "httpBytes": 2206579,
+        "p50": 89.79515400000037,
+        "p95": 106.57875499999955,
+        "driver": {
+          "type": "driver",
+          "total": 210,
+          "context": 80,
+          "scalarBytesEstimate": 112440,
+          "functional": 130
+        }
+      },
+      {
+        "target": "baseline",
+        "phase": "mutations",
+        "requests": 100,
+        "httpBytes": 41892,
+        "p50": 14.901996999999028,
+        "p95": 19.66156299999966,
+        "driver": {
+          "type": "driver",
+          "total": 6700,
+          "context": 4000,
+          "scalarBytesEstimate": 331634,
+          "functional": 2700
+        }
+      }
+    ],
+    "standard": [
+      {
+        "groups": 1,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.198,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.1,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.2508379999999306,
+                "poolWaitMs": 0.03946799999994255,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 1.5566600000001927,
+                "exclusiveMs": 1.5566600000001927,
+                "p50UpperMs": 2,
+                "p95UpperMs": 2,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 11.294938999999431,
+                "poolWaitMs": 7.1617379999997866,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 1.5587129999998979,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 21.232326999999714,
+                "exclusiveMs": 19.673613999999816,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 6.998080999999729,
+                "poolWaitMs": 10.709083000000192,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 17.942500999999993,
+                "exclusiveMs": 17.942500999999993,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 2.0038809999996374,
+                "poolWaitMs": 0.05353000000013708,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 2.2413320000000567,
+                "exclusiveMs": 2.2413320000000567,
+                "p50UpperMs": 4,
+                "p95UpperMs": 4,
+                "p99UpperMs": 4,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.8487920000002305,
+                "poolWaitMs": 0.04476599999998143,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 20.193465999999717,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 22.61814800000002,
+                "exclusiveMs": 2.4246820000003027,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 70,
+              "transactions": 13,
+              "driverMs": 103.70699300000024,
+              "poolWaitMs": 73.79827199999909,
+              "context": 52,
+              "scalarBytesEstimate": 5614,
+              "functional": 18
+            },
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 234.62678400000004,
+            "p95": 234.62678400000004,
+            "p99": 234.62678400000004,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 172.37453300000107,
+              "poolWaitMs": 0.1635309999992387,
+              "context": 8,
+              "scalarBytesEstimate": 233216,
+              "functional": 13
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 10,
+            "httpBytes": 2456350,
+            "p50": 30.807850999997754,
+            "p95": 95.82788199999777,
+            "p99": 95.82788199999777,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 219.20184100000188,
+              "poolWaitMs": 1.2841349999980594,
+              "context": 80,
+              "scalarBytesEstimate": 288420,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 103.46019199999864,
+            "p95": 103.46019199999864,
+            "p99": 103.46019199999864,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 86.51821699999982,
+              "poolWaitMs": 0.1100319999986823,
+              "context": 8,
+              "scalarBytesEstimate": 28842,
+              "functional": 13
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 10,
+            "httpBytes": 4190,
+            "p50": 78.29727599999751,
+            "p95": 193.48346899999888,
+            "p99": 193.48346899999888,
+            "driver": {
+              "type": "driver",
+              "total": 670,
+              "transactions": 100,
+              "driverMs": 1135.4424390000095,
+              "poolWaitMs": 10.976463000002695,
+              "context": 400,
+              "scalarBytesEstimate": 33227,
+              "functional": 270
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 36,
+              "transactions": 5,
+              "driverMs": 186.52161699999897,
+              "poolWaitMs": 46.61837800000012,
+              "context": 20,
+              "scalarBytesEstimate": 5106,
+              "functional": 16
+            },
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 229.00172499999826,
+            "p95": 229.00172499999826,
+            "p99": 229.00172499999826,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 71.30214899999828,
+              "poolWaitMs": 1.3552019999997356,
+              "context": 8,
+              "scalarBytesEstimate": 233216,
+              "functional": 13
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 10,
+            "httpBytes": 2456350,
+            "p50": 37.04661599999963,
+            "p95": 96.92586599999777,
+            "p99": 96.92586599999777,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 256.92944099999113,
+              "poolWaitMs": 1.2055730000020048,
+              "context": 80,
+              "scalarBytesEstimate": 288420,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 18.37824399999954,
+            "p95": 18.37824399999954,
+            "p99": 18.37824399999954,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 9.05954600000041,
+              "poolWaitMs": 0.10264199999983248,
+              "context": 8,
+              "scalarBytesEstimate": 28842,
+              "functional": 13
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 10,
+            "httpBytes": 4187,
+            "p50": 61.590118000000075,
+            "p95": 190.41091799999776,
+            "p99": 190.41091799999776,
+            "driver": {
+              "type": "driver",
+              "total": 620,
+              "transactions": 92,
+              "driverMs": 1166.0414260000143,
+              "poolWaitMs": 3.3461829999996553,
+              "context": 368,
+              "scalarBytesEstimate": 32993,
+              "functional": 252
+            }
+          }
+        ]
+      },
+      {
+        "groups": 5,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.153,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.172,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 4.1892500000003565,
+                "poolWaitMs": 0.03673499999968044,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 4.437676999999894,
+                "exclusiveMs": 4.437676999999894,
+                "p50UpperMs": 8,
+                "p95UpperMs": 8,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 37.616494999998395,
+                "poolWaitMs": 6.188762999999199,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 4.43970999999965,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 49.14820299999974,
+                "exclusiveMs": 44.70849300000009,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 15.015404000000217,
+                "poolWaitMs": 13.938642999999956,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 29.113463000000138,
+                "exclusiveMs": 29.113463000000138,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 37.36827799999992,
+                "poolWaitMs": 0.06545600000026752,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 39.57666100000006,
+                "exclusiveMs": 39.57666100000006,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 6.47247199999947,
+                "poolWaitMs": 0.05335899999954563,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 68.70263299999942,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 75.80216199999995,
+                "exclusiveMs": 7.09952900000053,
+                "p50UpperMs": 128,
+                "p95UpperMs": 128,
+                "p99UpperMs": 128,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 41,
+              "driverMs": 646.0723870000033,
+              "poolWaitMs": 180.82353799999737,
+              "context": 164,
+              "scalarBytesEstimate": 26390,
+              "functional": 46
+            },
+            "requests": 5,
+            "httpBytes": 1117163,
+            "p50": 75.36923899999965,
+            "p95": 149.62777500000084,
+            "p99": 149.62777500000084,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 198.73017500000424,
+              "poolWaitMs": 2.101043999999092,
+              "context": 40,
+              "scalarBytesEstimate": 1087861,
+              "functional": 65
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 50,
+            "httpBytes": 11171630,
+            "p50": 20.261145999997098,
+            "p95": 86.0124250000008,
+            "p99": 207.54956400000083,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 1099.6382209999838,
+              "poolWaitMs": 5.676176000004489,
+              "context": 400,
+              "scalarBytesEstimate": 659910,
+              "functional": 650
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 5,
+            "httpBytes": 1117163,
+            "p50": 165.3029349999997,
+            "p95": 189.54302000000098,
+            "p99": 189.54302000000098,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 636.8412909999934,
+              "poolWaitMs": 54.86560099999588,
+              "context": 40,
+              "scalarBytesEstimate": 65991,
+              "functional": 65
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 50,
+            "httpBytes": 20944,
+            "p50": 82.73969500000021,
+            "p95": 291.01406900000075,
+            "p99": 585.1357949999983,
+            "driver": {
+              "type": "driver",
+              "total": 3350,
+              "transactions": 500,
+              "driverMs": 8827.57616799995,
+              "poolWaitMs": 27.21999100000903,
+              "context": 2000,
+              "scalarBytesEstimate": 165803,
+              "functional": 1350
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 92,
+              "transactions": 13,
+              "driverMs": 742.7388329999981,
+              "poolWaitMs": 85.50830599999972,
+              "context": 52,
+              "scalarBytesEstimate": 24610,
+              "functional": 40
+            },
+            "requests": 5,
+            "httpBytes": 1117163,
+            "p50": 90.33387499999662,
+            "p95": 146.94521600000007,
+            "p99": 146.94521600000007,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 137.92076400000133,
+              "poolWaitMs": 5.76968400000078,
+              "context": 40,
+              "scalarBytesEstimate": 1087861,
+              "functional": 65
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 50,
+            "httpBytes": 11171630,
+            "p50": 41.53827099999762,
+            "p95": 114.09665300000052,
+            "p99": 190.06104799999594,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 1640.8267209999776,
+              "poolWaitMs": 5.612136999995528,
+              "context": 400,
+              "scalarBytesEstimate": 659910,
+              "functional": 650
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 5,
+            "httpBytes": 1117163,
+            "p50": 173.61912499999744,
+            "p95": 176.29920500000298,
+            "p99": 176.29920500000298,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 494.26936100000967,
+              "poolWaitMs": 84.39269599999534,
+              "context": 40,
+              "scalarBytesEstimate": 65991,
+              "functional": 65
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 50,
+            "httpBytes": 20942,
+            "p50": 49.63571300000331,
+            "p95": 100.10692399999971,
+            "p99": 293.77663900000334,
+            "driver": {
+              "type": "driver",
+              "total": 3300,
+              "transactions": 500,
+              "driverMs": 3921.023358000082,
+              "poolWaitMs": 20.69704699999238,
+              "context": 2000,
+              "scalarBytesEstimate": 167550,
+              "functional": 1300
+            }
+          }
+        ]
+      },
+      {
+        "groups": 10,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.248,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.133,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 0.9270599999999831,
+                "poolWaitMs": 0.0344809999996869,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 1.3104260000000068,
+                "exclusiveMs": 1.3104260000000068,
+                "p50UpperMs": 2,
+                "p95UpperMs": 2,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 58.89105500000005,
+                "poolWaitMs": 24.615297000001192,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 1.313119999999799,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 85.50625800000034,
+                "exclusiveMs": 84.19313800000054,
+                "p50UpperMs": 128,
+                "p95UpperMs": 128,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 7.349978000000192,
+                "poolWaitMs": 7.379962999999407,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 14.882806999999957,
+                "exclusiveMs": 14.882806999999957,
+                "p50UpperMs": 16,
+                "p95UpperMs": 16,
+                "p99UpperMs": 16,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 4.897214999999051,
+                "poolWaitMs": 0.03229800000008254,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 5.0099519999985205,
+                "exclusiveMs": 5.0099519999985205,
+                "p50UpperMs": 8,
+                "p95UpperMs": 8,
+                "p99UpperMs": 8,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.8910429999996268,
+                "poolWaitMs": 0.049654000000373344,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 19.900540999997247,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 22.273126000000047,
+                "exclusiveMs": 2.3725850000028004,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 385,
+              "transactions": 76,
+              "driverMs": 347.4825709999932,
+              "poolWaitMs": 43.84793800000034,
+              "context": 304,
+              "scalarBytesEstimate": 52360,
+              "functional": 81
+            },
+            "requests": 10,
+            "httpBytes": 2206606,
+            "p50": 95.61290999999983,
+            "p95": 161.4165699999976,
+            "p99": 161.4165699999976,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 466.5742750000054,
+              "poolWaitMs": 35.054211000003306,
+              "context": 80,
+              "scalarBytesEstimate": 2156205,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22066060,
+            "p50": 28.203775999994832,
+            "p95": 89.5676289999974,
+            "p99": 100.61744399999588,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 2334.615088000017,
+              "poolWaitMs": 10.008585999995375,
+              "context": 800,
+              "scalarBytesEstimate": 1124650,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206606,
+            "p50": 169.04273499999545,
+            "p95": 252.82268900000054,
+            "p99": 252.82268900000054,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 1379.5296519999993,
+              "poolWaitMs": 272.5577009999997,
+              "context": 80,
+              "scalarBytesEstimate": 112465,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41889,
+            "p50": 53.30543200000102,
+            "p95": 114.27556800000457,
+            "p99": 359.8756940000021,
+            "driver": {
+              "type": "driver",
+              "total": 6700,
+              "transactions": 1000,
+              "driverMs": 9879.703021999945,
+              "poolWaitMs": 36.29554100002679,
+              "context": 4000,
+              "scalarBytesEstimate": 331621,
+              "functional": 2700
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 162,
+              "transactions": 23,
+              "driverMs": 406.58415700000614,
+              "poolWaitMs": 408.23476900000014,
+              "context": 92,
+              "scalarBytesEstimate": 48990,
+              "functional": 70
+            },
+            "requests": 10,
+            "httpBytes": 2206606,
+            "p50": 64.4820139999938,
+            "p95": 187.76471899999888,
+            "p99": 187.76471899999888,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 402.54362999999375,
+              "poolWaitMs": 3.346763999998984,
+              "context": 80,
+              "scalarBytesEstimate": 2156205,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22066060,
+            "p50": 45.68484700000408,
+            "p95": 120.06239600000117,
+            "p99": 188.20294699999795,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 3849.0078720000374,
+              "poolWaitMs": 12.66201699998328,
+              "context": 800,
+              "scalarBytesEstimate": 1124650,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206606,
+            "p50": 198.54658200000267,
+            "p95": 236.7041709999976,
+            "p99": 236.7041709999976,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 1622.8170020000034,
+              "poolWaitMs": 71.9960249999931,
+              "context": 80,
+              "scalarBytesEstimate": 112465,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41884,
+            "p50": 53.678156999994826,
+            "p95": 159.87823699999717,
+            "p99": 260.07376099999965,
+            "driver": {
+              "type": "driver",
+              "total": 6600,
+              "transactions": 1000,
+              "driverMs": 10954.266964999999,
+              "poolWaitMs": 34.71525099997052,
+              "context": 4000,
+              "scalarBytesEstimate": 335108,
+              "functional": 2600
+            }
+          }
+        ]
+      },
+      {
+        "groups": 25,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.15,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.074,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 57.581843999999364,
+                "poolWaitMs": 2.7520150000000285,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 61.435897000000296,
+                "exclusiveMs": 61.435897000000296,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 125.74033200000031,
+                "poolWaitMs": 39.49119900000005,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 61.439973000000464,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 237.77044899999964,
+                "exclusiveMs": 176.33047599999918,
+                "p50UpperMs": 256,
+                "p95UpperMs": 256,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 8.375323000000208,
+                "poolWaitMs": 43.72401500000069,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 52.26857799999925,
+                "exclusiveMs": 52.26857799999925,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 4.436503999999331,
+                "poolWaitMs": 0.043853999999555526,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 4.57064199999968,
+                "exclusiveMs": 4.57064199999968,
+                "p50UpperMs": 8,
+                "p95UpperMs": 8,
+                "p99UpperMs": 8,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 4.878668000000289,
+                "poolWaitMs": 0.04926300000079209,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 56.84703100000024,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 62.24837099999968,
+                "exclusiveMs": 5.401339999999436,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 910,
+              "transactions": 181,
+              "driverMs": 1488.5216310000114,
+              "poolWaitMs": 116.04876999998942,
+              "context": 724,
+              "scalarBytesEstimate": 130234,
+              "functional": 186
+            },
+            "requests": 25,
+            "httpBytes": 5474822,
+            "p50": 80.83476999999766,
+            "p95": 116.0971239999999,
+            "p99": 144.03896400000303,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 819.2479199999943,
+              "poolWaitMs": 2.7283100000131526,
+              "context": 200,
+              "scalarBytesEstimate": 5361105,
+              "functional": 325
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 250,
+            "httpBytes": 54748220,
+            "p50": 52.955612999998266,
+            "p95": 142.74967599999945,
+            "p99": 214.99033500000223,
+            "driver": {
+              "type": "driver",
+              "total": 5250,
+              "transactions": 500,
+              "driverMs": 9806.806141000061,
+              "poolWaitMs": 65.08893799996622,
+              "context": 2000,
+              "scalarBytesEstimate": 53611050,
+              "functional": 3250
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 25,
+            "httpBytes": 5474822,
+            "p50": 1894.135123,
+            "p95": 2104.800621000002,
+            "p99": 2105.2827030000044,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 18230.71625900003,
+              "poolWaitMs": 17711.971418000023,
+              "context": 200,
+              "scalarBytesEstimate": 5361105,
+              "functional": 325
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 250,
+            "httpBytes": 104718,
+            "p50": 48.73863500000152,
+            "p95": 169.99020400000154,
+            "p99": 284.0332290000006,
+            "driver": {
+              "type": "driver",
+              "total": 16750,
+              "transactions": 2500,
+              "driverMs": 22763.184136999615,
+              "poolWaitMs": 76.80810900008146,
+              "context": 10000,
+              "scalarBytesEstimate": 829081,
+              "functional": 6750
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 372,
+              "transactions": 53,
+              "driverMs": 632.1981230000065,
+              "poolWaitMs": 40.60572199999979,
+              "context": 212,
+              "scalarBytesEstimate": 122094,
+              "functional": 160
+            },
+            "requests": 25,
+            "httpBytes": 5474822,
+            "p50": 60.786238000000594,
+            "p95": 196.25591700000223,
+            "p99": 380.06426199999987,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 1130.5046839999814,
+              "poolWaitMs": 6.9429080000036265,
+              "context": 200,
+              "scalarBytesEstimate": 5361105,
+              "functional": 325
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 250,
+            "httpBytes": 54748220,
+            "p50": 24.521020999993198,
+            "p95": 81.13117300000158,
+            "p99": 189.15314900000521,
+            "driver": {
+              "type": "driver",
+              "total": 5250,
+              "transactions": 500,
+              "driverMs": 5831.535876000047,
+              "poolWaitMs": 25.61088199999722,
+              "context": 2000,
+              "scalarBytesEstimate": 53611050,
+              "functional": 3250
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 25,
+            "httpBytes": 5474822,
+            "p50": 363.71285499999067,
+            "p95": 471.25554899999406,
+            "p99": 472.06811000000744,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 4048.500401999987,
+              "poolWaitMs": 3846.1407749999926,
+              "context": 200,
+              "scalarBytesEstimate": 4122839,
+              "functional": 325
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 250,
+            "httpBytes": 104720,
+            "p50": 43.903810999996495,
+            "p95": 103.86841700000514,
+            "p99": 182.14889199999743,
+            "driver": {
+              "type": "driver",
+              "total": 16487,
+              "transactions": 2498,
+              "driverMs": 20115.759161999737,
+              "poolWaitMs": 124.24995399988256,
+              "context": 9990,
+              "scalarBytesEstimate": 837643,
+              "functional": 6497
+            }
+          }
+        ]
+      },
+      {
+        "groups": 50,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.193,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.116,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 0.6281779999999344,
+                "poolWaitMs": 0.024897000000237313,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 0.89087599999948,
+                "exclusiveMs": 0.89087599999948,
+                "p50UpperMs": 1,
+                "p95UpperMs": 1,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 41.04636800000026,
+                "poolWaitMs": 13.482985999999073,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0.8925890000000436,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 56.041777000000366,
+                "exclusiveMs": 55.14918800000032,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 16.68323599999985,
+                "poolWaitMs": 32.03955399999995,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 48.861605000000054,
+                "exclusiveMs": 48.861605000000054,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 3.780434000000241,
+                "poolWaitMs": 0.06394399999953748,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 5.254641999999876,
+                "exclusiveMs": 5.254641999999876,
+                "p50UpperMs": 8,
+                "p95UpperMs": 8,
+                "p99UpperMs": 8,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 2.4052529999999024,
+                "poolWaitMs": 0.06631800000013754,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 54.127002999999604,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 59.04268600000023,
+                "exclusiveMs": 4.915683000000627,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 1785,
+              "transactions": 356,
+              "driverMs": 1448.703473000005,
+              "poolWaitMs": 54.410166000003755,
+              "context": 1424,
+              "scalarBytesEstimate": 260057,
+              "functional": 361
+            },
+            "requests": 50,
+            "httpBytes": 10921847,
+            "p50": 39.27019199999995,
+            "p95": 77.7619620000005,
+            "p99": 209.30638499999986,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 1149.2468009999948,
+              "poolWaitMs": 7.024535000007745,
+              "context": 400,
+              "scalarBytesEstimate": 10702593,
+              "functional": 650
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 500,
+            "httpBytes": 109218470,
+            "p50": 22.16685200000211,
+            "p95": 81.73068499999499,
+            "p99": 145.5360670000009,
+            "driver": {
+              "type": "driver",
+              "total": 10500,
+              "transactions": 1000,
+              "driverMs": 10233.74346900006,
+              "poolWaitMs": 34.065944000018135,
+              "context": 4000,
+              "scalarBytesEstimate": 107025930,
+              "functional": 6500
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 50,
+            "httpBytes": 10921847,
+            "p50": 613.590495000004,
+            "p95": 829.3280620000005,
+            "p99": 836.0616540000046,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 7259.1146449999615,
+              "poolWaitMs": 19896.171746000004,
+              "context": 400,
+              "scalarBytesEstimate": 10702593,
+              "functional": 650
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 500,
+            "httpBytes": 209442,
+            "p50": 40.598494999998366,
+            "p95": 118.19084499999735,
+            "p99": 193.28361500000028,
+            "driver": {
+              "type": "driver",
+              "total": 33500,
+              "transactions": 5000,
+              "driverMs": 40021.34332599909,
+              "poolWaitMs": 154.40227299985054,
+              "context": 20000,
+              "scalarBytesEstimate": 1658100,
+              "functional": 13500
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 722,
+              "transactions": 103,
+              "driverMs": 618.9091959999969,
+              "poolWaitMs": 34.352276000000074,
+              "context": 412,
+              "scalarBytesEstimate": 243967,
+              "functional": 310
+            },
+            "requests": 50,
+            "httpBytes": 10921847,
+            "p50": 35.802960000000894,
+            "p95": 90.36234399999375,
+            "p99": 443.9184280000045,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 924.1034630000086,
+              "poolWaitMs": 5.247243000006165,
+              "context": 400,
+              "scalarBytesEstimate": 10702593,
+              "functional": 650
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 500,
+            "httpBytes": 109218470,
+            "p50": 14.941638000003877,
+            "p95": 66.19643200001155,
+            "p99": 138.86945399999968,
+            "driver": {
+              "type": "driver",
+              "total": 10500,
+              "transactions": 1000,
+              "driverMs": 7415.925437000135,
+              "poolWaitMs": 33.909715000003416,
+              "context": 4000,
+              "scalarBytesEstimate": 107025930,
+              "functional": 6500
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 50,
+            "httpBytes": 10921847,
+            "p50": 437.1779300000053,
+            "p95": 657.2846410000056,
+            "p99": 673.7981549999968,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 5797.361152000012,
+              "poolWaitMs": 11105.354946000003,
+              "context": 400,
+              "scalarBytesEstimate": 10702593,
+              "functional": 650
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 500,
+            "httpBytes": 209454,
+            "p50": 19.979049000001396,
+            "p95": 79.34475299999758,
+            "p99": 180.99170400000003,
+            "driver": {
+              "type": "driver",
+              "total": 33000,
+              "transactions": 5000,
+              "driverMs": 22076.79863800016,
+              "poolWaitMs": 111.22535699997024,
+              "context": 20000,
+              "scalarBytesEstimate": 1675626,
+              "functional": 13000
+            }
+          }
+        ]
+      }
+    ],
+    "stress": [
+      {
+        "groups": 1,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.239,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.123,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 70,
+              "transactions": 13,
+              "driverMs": 103.44795000000249,
+              "poolWaitMs": 21.230275000000802,
+              "context": 52,
+              "scalarBytesEstimate": 5614,
+              "functional": 18
+            },
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 87.77649100000053,
+            "p95": 87.77649100000053,
+            "p99": 87.77649100000053,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 36.795271000001776,
+              "poolWaitMs": 0.13570999999956257,
+              "context": 8,
+              "scalarBytesEstimate": 233215,
+              "functional": 13
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "sessions",
+            "requests": 2,
+            "httpBytes": 25664,
+            "p50": 10.404117000000042,
+            "p95": 11.23081700000057,
+            "p99": 11.23081700000057,
+            "driver": {
+              "type": "driver",
+              "total": 12,
+              "transactions": 2,
+              "driverMs": 10.861751000003096,
+              "poolWaitMs": 0.1404080000002068,
+              "context": 8,
+              "scalarBytesEstimate": 25076,
+              "functional": 4
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "camps",
+            "requests": 1,
+            "httpBytes": 249,
+            "p50": 30.073630000000776,
+            "p95": 30.073630000000776,
+            "p99": 30.073630000000776,
+            "driver": {
+              "type": "driver",
+              "total": 11,
+              "transactions": 2,
+              "driverMs": 7.153256999998121,
+              "poolWaitMs": 0.13474999999925785,
+              "context": 8,
+              "scalarBytesEstimate": 700,
+              "functional": 3
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "conflicts",
+            "requests": 2,
+            "httpBytes": 481,
+            "p50": 52.31469300000026,
+            "p95": 61.68207900000016,
+            "p99": 61.68207900000016,
+            "driver": {
+              "type": "driver",
+              "total": 81,
+              "transactions": 12,
+              "driverMs": 98.90377099999932,
+              "poolWaitMs": 0.6871369999998933,
+              "context": 48,
+              "scalarBytesEstimate": 4201,
+              "functional": 33
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "batch-create",
+            "requests": 3,
+            "httpBytes": 1327,
+            "p50": 96.99140299999999,
+            "p95": 184.32857599999988,
+            "p99": 184.32857599999988,
+            "driver": {
+              "type": "driver",
+              "total": 504,
+              "transactions": 72,
+              "driverMs": 532.4374380000045,
+              "poolWaitMs": 2.0238470000067537,
+              "context": 288,
+              "scalarBytesEstimate": 25819,
+              "functional": 216
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "devices",
+            "requests": 2,
+            "httpBytes": 509152,
+            "p50": 27.933858000000328,
+            "p95": 220.11120999999912,
+            "p99": 220.11120999999912,
+            "driver": {
+              "type": "driver",
+              "total": 42,
+              "transactions": 4,
+              "driverMs": 83.77626699999928,
+              "poolWaitMs": 0.13791499999751977,
+              "context": 16,
+              "scalarBytesEstimate": 69576,
+              "functional": 26
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 36,
+              "transactions": 5,
+              "driverMs": 56.44640299999992,
+              "poolWaitMs": 23.041003999999703,
+              "context": 20,
+              "scalarBytesEstimate": 5106,
+              "functional": 16
+            },
+            "requests": 1,
+            "httpBytes": 245635,
+            "p50": 49.788016999998945,
+            "p95": 49.788016999998945,
+            "p99": 49.788016999998945,
+            "driver": {
+              "type": "driver",
+              "total": 21,
+              "transactions": 2,
+              "driverMs": 17.113306000000193,
+              "poolWaitMs": 0.14264000000002852,
+              "context": 8,
+              "scalarBytesEstimate": 233215,
+              "functional": 13
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "sessions",
+            "requests": 2,
+            "httpBytes": 25664,
+            "p50": 7.338175999997475,
+            "p95": 16.439626999999746,
+            "p99": 16.439626999999746,
+            "driver": {
+              "type": "driver",
+              "total": 12,
+              "transactions": 2,
+              "driverMs": 15.954179999999724,
+              "poolWaitMs": 0.11049399999956222,
+              "context": 8,
+              "scalarBytesEstimate": 25076,
+              "functional": 4
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "camps",
+            "requests": 1,
+            "httpBytes": 249,
+            "p50": 31.91702599999917,
+            "p95": 31.91702599999917,
+            "p99": 31.91702599999917,
+            "driver": {
+              "type": "driver",
+              "total": 11,
+              "transactions": 2,
+              "driverMs": 7.57471600000008,
+              "poolWaitMs": 0.13442899999972724,
+              "context": 8,
+              "scalarBytesEstimate": 700,
+              "functional": 3
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "conflicts",
+            "requests": 2,
+            "httpBytes": 481,
+            "p50": 63.16764500000136,
+            "p95": 63.32058099999995,
+            "p99": 63.32058099999995,
+            "driver": {
+              "type": "driver",
+              "total": 79,
+              "transactions": 12,
+              "driverMs": 109.43605300000036,
+              "poolWaitMs": 0.9693009999982678,
+              "context": 48,
+              "scalarBytesEstimate": 4198,
+              "functional": 31
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "batch-create",
+            "requests": 3,
+            "httpBytes": 1329,
+            "p50": 117.32032299999992,
+            "p95": 192.95129799999995,
+            "p99": 192.95129799999995,
+            "driver": {
+              "type": "driver",
+              "total": 450,
+              "transactions": 72,
+              "driverMs": 664.390681000009,
+              "poolWaitMs": 3.0493940000014845,
+              "context": 288,
+              "scalarBytesEstimate": 22829,
+              "functional": 162
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "devices",
+            "requests": 2,
+            "httpBytes": 509154,
+            "p50": 59.479952000001504,
+            "p95": 63.25876399999834,
+            "p99": 63.25876399999834,
+            "driver": {
+              "type": "driver",
+              "total": 42,
+              "transactions": 4,
+              "driverMs": 71.1133579999987,
+              "poolWaitMs": 0.13840600000003178,
+              "context": 16,
+              "scalarBytesEstimate": 69578,
+              "functional": 26
+            }
+          }
+        ]
+      },
+      {
+        "groups": 5,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.165,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.077,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 41,
+              "driverMs": 130.51188900000034,
+              "poolWaitMs": 19.379812999999558,
+              "context": 164,
+              "scalarBytesEstimate": 26381,
+              "functional": 46
+            },
+            "requests": 5,
+            "httpBytes": 1117119,
+            "p50": 58.29361599999993,
+            "p95": 78.24145500000031,
+            "p99": 78.24145500000031,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 101.14567700000134,
+              "poolWaitMs": 0.5094340000005104,
+              "context": 40,
+              "scalarBytesEstimate": 1087813,
+              "functional": 65
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "sessions",
+            "requests": 10,
+            "httpBytes": 128314,
+            "p50": 37.312896000000364,
+            "p95": 42.07256899999993,
+            "p99": 42.07256899999993,
+            "driver": {
+              "type": "driver",
+              "total": 60,
+              "transactions": 10,
+              "driverMs": 196.50018599999748,
+              "poolWaitMs": 53.326537000001736,
+              "context": 40,
+              "scalarBytesEstimate": 125376,
+              "functional": 20
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "camps",
+            "requests": 5,
+            "httpBytes": 1245,
+            "p50": 57.43641699999989,
+            "p95": 86.04001999999946,
+            "p99": 86.04001999999946,
+            "driver": {
+              "type": "driver",
+              "total": 55,
+              "transactions": 10,
+              "driverMs": 128.93607900000643,
+              "poolWaitMs": 0.4857460000002902,
+              "context": 40,
+              "scalarBytesEstimate": 3498,
+              "functional": 15
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "conflicts",
+            "requests": 10,
+            "httpBytes": 2405,
+            "p50": 108.47861799999919,
+            "p95": 144.37554199999977,
+            "p99": 144.37554199999977,
+            "driver": {
+              "type": "driver",
+              "total": 405,
+              "transactions": 60,
+              "driverMs": 1285.537193000011,
+              "poolWaitMs": 11.426030999999966,
+              "context": 240,
+              "scalarBytesEstimate": 21001,
+              "functional": 165
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "batch-create",
+            "requests": 15,
+            "httpBytes": 6645,
+            "p50": 218.9627330000003,
+            "p95": 250.69024100000024,
+            "p99": 250.69024100000024,
+            "driver": {
+              "type": "driver",
+              "total": 2520,
+              "transactions": 360,
+              "driverMs": 5559.117929000034,
+              "poolWaitMs": 7.483673000017916,
+              "context": 1440,
+              "scalarBytesEstimate": 129243,
+              "functional": 1080
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "devices",
+            "requests": 10,
+            "httpBytes": 2332436,
+            "p50": 194.88414199999897,
+            "p95": 211.27739499999916,
+            "p99": 211.27739499999916,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 1606.08933599999,
+              "poolWaitMs": 0.44045899999764515,
+              "context": 80,
+              "scalarBytesEstimate": 197528,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 92,
+              "transactions": 13,
+              "driverMs": 178.36840000000166,
+              "poolWaitMs": 57.54081099999985,
+              "context": 52,
+              "scalarBytesEstimate": 24601,
+              "functional": 40
+            },
+            "requests": 5,
+            "httpBytes": 1117119,
+            "p50": 88.24415399999998,
+            "p95": 211.74180700000215,
+            "p99": 211.74180700000215,
+            "driver": {
+              "type": "driver",
+              "total": 105,
+              "transactions": 10,
+              "driverMs": 257.10830200000055,
+              "poolWaitMs": 2.2654300000003786,
+              "context": 40,
+              "scalarBytesEstimate": 1087813,
+              "functional": 65
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "sessions",
+            "requests": 10,
+            "httpBytes": 128314,
+            "p50": 47.66003699999783,
+            "p95": 85.57408700000087,
+            "p99": 85.57408700000087,
+            "driver": {
+              "type": "driver",
+              "total": 60,
+              "transactions": 10,
+              "driverMs": 339.0974189999997,
+              "poolWaitMs": 67.68387099999745,
+              "context": 40,
+              "scalarBytesEstimate": 125376,
+              "functional": 20
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "camps",
+            "requests": 5,
+            "httpBytes": 1245,
+            "p50": 68.31172199999855,
+            "p95": 95.19941599999947,
+            "p99": 95.19941599999947,
+            "driver": {
+              "type": "driver",
+              "total": 55,
+              "transactions": 10,
+              "driverMs": 281.07486600000175,
+              "poolWaitMs": 0.648576999999932,
+              "context": 40,
+              "scalarBytesEstimate": 3498,
+              "functional": 15
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "conflicts",
+            "requests": 10,
+            "httpBytes": 2405,
+            "p50": 216.53394399999888,
+            "p95": 242.6630759999971,
+            "p99": 242.6630759999971,
+            "driver": {
+              "type": "driver",
+              "total": 395,
+              "transactions": 60,
+              "driverMs": 2332.8956980000003,
+              "poolWaitMs": 6.949497999999949,
+              "context": 240,
+              "scalarBytesEstimate": 20986,
+              "functional": 155
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "batch-create",
+            "requests": 15,
+            "httpBytes": 6643,
+            "p50": 231.7946660000016,
+            "p95": 307.52523900000233,
+            "p99": 307.52523900000233,
+            "driver": {
+              "type": "driver",
+              "total": 2250,
+              "transactions": 360,
+              "driverMs": 6473.763213000008,
+              "poolWaitMs": 16.608051000011073,
+              "context": 1440,
+              "scalarBytesEstimate": 114161,
+              "functional": 810
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "devices",
+            "requests": 10,
+            "httpBytes": 2332490,
+            "p50": 99.04269600000043,
+            "p95": 109.47240899999815,
+            "p99": 109.47240899999815,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 836.6315649999888,
+              "poolWaitMs": 0.48718900000312715,
+              "context": 80,
+              "scalarBytesEstimate": 197582,
+              "functional": 130
+            }
+          }
+        ]
+      },
+      {
+        "groups": 10,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.159,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.078,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 385,
+              "transactions": 76,
+              "driverMs": 214.21818800000256,
+              "poolWaitMs": 52.16317600000093,
+              "context": 304,
+              "scalarBytesEstimate": 52324,
+              "functional": 81
+            },
+            "requests": 10,
+            "httpBytes": 2206573,
+            "p50": 39.301070000001346,
+            "p95": 237.25113000000056,
+            "p99": 237.25113000000056,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 276.96521800000573,
+              "poolWaitMs": 1.317669999998543,
+              "context": 80,
+              "scalarBytesEstimate": 2156168,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "sessions",
+            "requests": 20,
+            "httpBytes": 256640,
+            "p50": 93.45196299999952,
+            "p95": 105.390073999999,
+            "p99": 110.31591799999842,
+            "driver": {
+              "type": "driver",
+              "total": 120,
+              "transactions": 20,
+              "driverMs": 531.3052869999992,
+              "poolWaitMs": 187.1967339999992,
+              "context": 80,
+              "scalarBytesEstimate": 250768,
+              "functional": 40
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "camps",
+            "requests": 10,
+            "httpBytes": 2490,
+            "p50": 143.2099479999997,
+            "p95": 150.70449999999983,
+            "p99": 150.70449999999983,
+            "driver": {
+              "type": "driver",
+              "total": 110,
+              "transactions": 20,
+              "driverMs": 990.5698150000007,
+              "poolWaitMs": 1.0008809999990262,
+              "context": 80,
+              "scalarBytesEstimate": 7004,
+              "functional": 30
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "conflicts",
+            "requests": 20,
+            "httpBytes": 4808,
+            "p50": 155.99349500000062,
+            "p95": 210.21049399999902,
+            "p99": 241.80498500000067,
+            "driver": {
+              "type": "driver",
+              "total": 810,
+              "transactions": 120,
+              "driverMs": 2725.537454000034,
+              "poolWaitMs": 1580.940840999997,
+              "context": 480,
+              "scalarBytesEstimate": 42014,
+              "functional": 330
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "batch-create",
+            "requests": 30,
+            "httpBytes": 13287,
+            "p50": 277.4005739999993,
+            "p95": 395.5700629999992,
+            "p99": 401.3252279999997,
+            "driver": {
+              "type": "driver",
+              "total": 4950,
+              "transactions": 702,
+              "driverMs": 14413.463892999966,
+              "poolWaitMs": 4611.666076000003,
+              "context": 2808,
+              "scalarBytesEstimate": 257386,
+              "functional": 2142
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "devices",
+            "requests": 20,
+            "httpBytes": 4611830,
+            "p50": 147.0237219999999,
+            "p95": 211.77258099999926,
+            "p99": 213.4863609999993,
+            "driver": {
+              "type": "driver",
+              "total": 420,
+              "transactions": 40,
+              "driverMs": 1840.8215039999832,
+              "poolWaitMs": 893.5521900000003,
+              "context": 160,
+              "scalarBytesEstimate": 357774,
+              "functional": 260
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 162,
+              "transactions": 23,
+              "driverMs": 245.9902199999974,
+              "poolWaitMs": 117.86143600000037,
+              "context": 92,
+              "scalarBytesEstimate": 48954,
+              "functional": 70
+            },
+            "requests": 10,
+            "httpBytes": 2206573,
+            "p50": 39.63933299999917,
+            "p95": 69.22973099999945,
+            "p99": 69.22973099999945,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 202.75890500000332,
+              "poolWaitMs": 1.1690299999991112,
+              "context": 80,
+              "scalarBytesEstimate": 2156168,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "sessions",
+            "requests": 20,
+            "httpBytes": 256640,
+            "p50": 76.00550600000133,
+            "p95": 84.35900799999945,
+            "p99": 86.00178500000038,
+            "driver": {
+              "type": "driver",
+              "total": 120,
+              "transactions": 20,
+              "driverMs": 588.600494000003,
+              "poolWaitMs": 166.74854000000323,
+              "context": 80,
+              "scalarBytesEstimate": 250768,
+              "functional": 40
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "camps",
+            "requests": 10,
+            "httpBytes": 2490,
+            "p50": 119.71395699999994,
+            "p95": 124.2181419999979,
+            "p99": 124.2181419999979,
+            "driver": {
+              "type": "driver",
+              "total": 110,
+              "transactions": 20,
+              "driverMs": 754.5891789999914,
+              "poolWaitMs": 1.0694109999967623,
+              "context": 80,
+              "scalarBytesEstimate": 7004,
+              "functional": 30
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "conflicts",
+            "requests": 20,
+            "httpBytes": 4810,
+            "p50": 190.44063200000164,
+            "p95": 293.3723429999991,
+            "p99": 298.329013999999,
+            "driver": {
+              "type": "driver",
+              "total": 790,
+              "transactions": 120,
+              "driverMs": 2980.6844110000147,
+              "poolWaitMs": 1847.888801,
+              "context": 480,
+              "scalarBytesEstimate": 41988,
+              "functional": 310
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "batch-create",
+            "requests": 30,
+            "httpBytes": 13286,
+            "p50": 241.7928400000019,
+            "p95": 370.4410519999983,
+            "p99": 377.7720249999984,
+            "driver": {
+              "type": "driver",
+              "total": 4440,
+              "transactions": 708,
+              "driverMs": 13074.75560599998,
+              "poolWaitMs": 4268.022518000002,
+              "context": 2832,
+              "scalarBytesEstimate": 227486,
+              "functional": 1608
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "devices",
+            "requests": 20,
+            "httpBytes": 4611840,
+            "p50": 391.60272899999836,
+            "p95": 416.60010599999805,
+            "p99": 418.29972599999746,
+            "driver": {
+              "type": "driver",
+              "total": 420,
+              "transactions": 40,
+              "driverMs": 3771.9427849999993,
+              "poolWaitMs": 3080.5089119999975,
+              "context": 160,
+              "scalarBytesEstimate": 357784,
+              "functional": 260
+            }
+          }
+        ]
+      },
+      {
+        "groups": 25,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.148,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.071,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 910,
+              "transactions": 181,
+              "driverMs": 432.57980000000134,
+              "poolWaitMs": 34.30349400000159,
+              "context": 724,
+              "scalarBytesEstimate": 130261,
+              "functional": 186
+            },
+            "requests": 25,
+            "httpBytes": 5474885,
+            "p50": 36.73845500000061,
+            "p95": 78.20334299999922,
+            "p99": 89.75748099999873,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 470.0388290000028,
+              "poolWaitMs": 2.596452000001591,
+              "context": 200,
+              "scalarBytesEstimate": 5361165,
+              "functional": 325
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "sessions",
+            "requests": 50,
+            "httpBytes": 641622,
+            "p50": 155.5642540000008,
+            "p95": 211.38778099999945,
+            "p99": 211.51554899999974,
+            "driver": {
+              "type": "driver",
+              "total": 300,
+              "transactions": 50,
+              "driverMs": 1644.8567200000007,
+              "poolWaitMs": 4618.866123999997,
+              "context": 200,
+              "scalarBytesEstimate": 626932,
+              "functional": 100
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "camps",
+            "requests": 25,
+            "httpBytes": 6225,
+            "p50": 133.53615499999978,
+            "p95": 163.1870029999991,
+            "p99": 163.18778400000156,
+            "driver": {
+              "type": "driver",
+              "total": 275,
+              "transactions": 50,
+              "driverMs": 1300.6256729999996,
+              "poolWaitMs": 1405.9994539999952,
+              "context": 200,
+              "scalarBytesEstimate": 17516,
+              "functional": 75
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "conflicts",
+            "requests": 50,
+            "httpBytes": 12015,
+            "p50": 530.1050909999994,
+            "p95": 740.4197560000011,
+            "p99": 789.9850179999994,
+            "driver": {
+              "type": "driver",
+              "total": 2025,
+              "transactions": 300,
+              "driverMs": 8910.938442000037,
+              "poolWaitMs": 25334.150172,
+              "context": 1200,
+              "scalarBytesEstimate": 105037,
+              "functional": 825
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "batch-create",
+            "requests": 75,
+            "httpBytes": 33215,
+            "p50": 583.0096459999986,
+            "p95": 904.2619360000008,
+            "p99": 1013.7854150000003,
+            "driver": {
+              "type": "driver",
+              "total": 12350,
+              "transactions": 1750,
+              "driverMs": 32698.077404000178,
+              "poolWaitMs": 79691.58934099993,
+              "context": 7000,
+              "scalarBytesEstimate": 643084,
+              "functional": 5350
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "devices",
+            "requests": 50,
+            "httpBytes": 11449888,
+            "p50": 313.9328769999993,
+            "p95": 476.5937670000021,
+            "p99": 483.05201800000214,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 4446.680555000006,
+              "poolWaitMs": 9953.110715999986,
+              "context": 400,
+              "scalarBytesEstimate": 6765198,
+              "functional": 650
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 372,
+              "transactions": 53,
+              "driverMs": 246.9823840000031,
+              "poolWaitMs": 84.25277399999959,
+              "context": 212,
+              "scalarBytesEstimate": 122121,
+              "functional": 160
+            },
+            "requests": 25,
+            "httpBytes": 5474885,
+            "p50": 24.896591000000626,
+            "p95": 104.99530700000105,
+            "p99": 179.33146000000124,
+            "driver": {
+              "type": "driver",
+              "total": 525,
+              "transactions": 50,
+              "driverMs": 415.2382839999982,
+              "poolWaitMs": 4.598041999998713,
+              "context": 200,
+              "scalarBytesEstimate": 5361165,
+              "functional": 325
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "sessions",
+            "requests": 50,
+            "httpBytes": 641622,
+            "p50": 203.34365400000024,
+            "p95": 225.71545500000138,
+            "p99": 226.54276799999934,
+            "driver": {
+              "type": "driver",
+              "total": 300,
+              "transactions": 50,
+              "driverMs": 1859.1940759999989,
+              "poolWaitMs": 1630.2476369999995,
+              "context": 200,
+              "scalarBytesEstimate": 626932,
+              "functional": 100
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "camps",
+            "requests": 25,
+            "httpBytes": 6225,
+            "p50": 142.16262700000152,
+            "p95": 147.67081400000097,
+            "p99": 149.24471999999878,
+            "driver": {
+              "type": "driver",
+              "total": 275,
+              "transactions": 50,
+              "driverMs": 1131.9309800000165,
+              "poolWaitMs": 1403.4601679999969,
+              "context": 200,
+              "scalarBytesEstimate": 17516,
+              "functional": 75
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "conflicts",
+            "requests": 50,
+            "httpBytes": 12021,
+            "p50": 394.3259950000029,
+            "p95": 492.3691549999967,
+            "p99": 508.26149499999883,
+            "driver": {
+              "type": "driver",
+              "total": 1975,
+              "transactions": 300,
+              "driverMs": 5706.912295000003,
+              "poolWaitMs": 16916.31910700003,
+              "context": 1200,
+              "scalarBytesEstimate": 104974,
+              "functional": 775
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "batch-create",
+            "requests": 75,
+            "httpBytes": 33219,
+            "p50": 498.02826300000015,
+            "p95": 769.5880209999996,
+            "p99": 802.450624000001,
+            "driver": {
+              "type": "driver",
+              "total": 11000,
+              "transactions": 1750,
+              "driverMs": 30911.65127700007,
+              "poolWaitMs": 69741.9971450002,
+              "context": 7000,
+              "scalarBytesEstimate": 567317,
+              "functional": 4000
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "devices",
+            "requests": 50,
+            "httpBytes": 11449834,
+            "p50": 563.0422149999977,
+            "p95": 741.1887610000013,
+            "p99": 759.315260000003,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 6370.239576999991,
+              "poolWaitMs": 16333.529207000005,
+              "context": 400,
+              "scalarBytesEstimate": 6765144,
+              "functional": 650
+            }
+          }
+        ]
+      },
+      {
+        "groups": 50,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.171,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.079,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 1785,
+              "transactions": 356,
+              "driverMs": 983.8988510000163,
+              "poolWaitMs": 42.93054399999937,
+              "context": 1424,
+              "scalarBytesEstimate": 260093,
+              "functional": 361
+            },
+            "requests": 50,
+            "httpBytes": 10922042,
+            "p50": 38.229669000000285,
+            "p95": 79.80585900000005,
+            "p99": 175.35507999999936,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 837.7813210000068,
+              "poolWaitMs": 5.424249999991844,
+              "context": 400,
+              "scalarBytesEstimate": 10702782,
+              "functional": 650
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "sessions",
+            "requests": 100,
+            "httpBytes": 1283272,
+            "p50": 302.88689499999964,
+            "p95": 456.83882900000026,
+            "p99": 457.91678200000024,
+            "driver": {
+              "type": "driver",
+              "total": 600,
+              "transactions": 100,
+              "driverMs": 3611.609645000014,
+              "poolWaitMs": 1079.5108980000068,
+              "context": 400,
+              "scalarBytesEstimate": 1253852,
+              "functional": 200
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "camps",
+            "requests": 50,
+            "httpBytes": 12450,
+            "p50": 221.81983800000125,
+            "p95": 267.56808699999965,
+            "p99": 268.5527720000009,
+            "driver": {
+              "type": "driver",
+              "total": 550,
+              "transactions": 100,
+              "driverMs": 2285.711698000012,
+              "poolWaitMs": 6680.239671000016,
+              "context": 400,
+              "scalarBytesEstimate": 35026,
+              "functional": 150
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "conflicts",
+            "requests": 100,
+            "httpBytes": 24047,
+            "p50": 822.0052610000002,
+            "p95": 1281.0271570000004,
+            "p99": 1301.1796759999997,
+            "driver": {
+              "type": "driver",
+              "total": 4050,
+              "transactions": 600,
+              "driverMs": 15571.502087000059,
+              "poolWaitMs": 104185.82444199994,
+              "context": 2400,
+              "scalarBytesEstimate": 210096,
+              "functional": 1650
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "batch-create",
+            "requests": 150,
+            "httpBytes": 66428,
+            "p50": 850.953048000003,
+            "p95": 1345.1734359999991,
+            "p99": 1518.504499999999,
+            "driver": {
+              "type": "driver",
+              "total": 24700,
+              "transactions": 3500,
+              "driverMs": 57647.71110399946,
+              "poolWaitMs": 318430.15773699916,
+              "context": 14000,
+              "scalarBytesEstimate": 1286148,
+              "functional": 10700
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "devices",
+            "requests": 100,
+            "httpBytes": 22846436,
+            "p50": 595.4573789999995,
+            "p95": 970.4595439999975,
+            "p99": 979.0750049999988,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 8988.201524999986,
+              "poolWaitMs": 47739.077692000006,
+              "context": 800,
+              "scalarBytesEstimate": 14719006,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 722,
+              "transactions": 103,
+              "driverMs": 365.035816000003,
+              "poolWaitMs": 21.843202999998084,
+              "context": 412,
+              "scalarBytesEstimate": 244003,
+              "functional": 310
+            },
+            "requests": 50,
+            "httpBytes": 10922042,
+            "p50": 31.394251999998232,
+            "p95": 74.8696259999997,
+            "p99": 82.87953299999936,
+            "driver": {
+              "type": "driver",
+              "total": 1050,
+              "transactions": 100,
+              "driverMs": 827.618355000006,
+              "poolWaitMs": 7.538564000009501,
+              "context": 400,
+              "scalarBytesEstimate": 10702782,
+              "functional": 650
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "sessions",
+            "requests": 100,
+            "httpBytes": 1283272,
+            "p50": 278.66930299999876,
+            "p95": 477.46886299999824,
+            "p99": 478.3027559999973,
+            "driver": {
+              "type": "driver",
+              "total": 600,
+              "transactions": 100,
+              "driverMs": 4016.390359000008,
+              "poolWaitMs": 10165.870884000002,
+              "context": 400,
+              "scalarBytesEstimate": 1253852,
+              "functional": 200
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "camps",
+            "requests": 50,
+            "httpBytes": 12450,
+            "p50": 243.86810799999876,
+            "p95": 294.6564240000007,
+            "p99": 295.10461700000087,
+            "driver": {
+              "type": "driver",
+              "total": 550,
+              "transactions": 100,
+              "driverMs": 2767.388316999987,
+              "poolWaitMs": 7690.593203000002,
+              "context": 400,
+              "scalarBytesEstimate": 35026,
+              "functional": 150
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "conflicts",
+            "requests": 100,
+            "httpBytes": 24040,
+            "p50": 711.0841179999989,
+            "p95": 1028.8659340000013,
+            "p99": 1039.0016929999983,
+            "driver": {
+              "type": "driver",
+              "total": 3950,
+              "transactions": 600,
+              "driverMs": 13311.163793000032,
+              "poolWaitMs": 81892.75604599998,
+              "context": 2400,
+              "scalarBytesEstimate": 209932,
+              "functional": 1550
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "batch-create",
+            "requests": 150,
+            "httpBytes": 66428,
+            "p50": 770.5777860000017,
+            "p95": 1284.9834469999987,
+            "p99": 1353.256438999997,
+            "driver": {
+              "type": "driver",
+              "total": 22000,
+              "transactions": 3500,
+              "driverMs": 60113.879455000395,
+              "poolWaitMs": 317088.8800090007,
+              "context": 14000,
+              "scalarBytesEstimate": 1134606,
+              "functional": 8000
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "devices",
+            "requests": 100,
+            "httpBytes": 22846500,
+            "p50": 580.1308789999966,
+            "p95": 978.8437570000024,
+            "p99": 986.8901560000013,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 8940.386022999897,
+              "poolWaitMs": 35144.754762,
+              "context": 800,
+              "scalarBytesEstimate": 13697200,
+              "functional": 1300
+            }
+          }
+        ]
+      }
+    ],
+    "evaluationPdf": [
+      {
+        "filename": "habitual",
+        "pages": 26,
+        "answers": 1564,
+        "apiBytes": 48396,
+        "annexBytes": 173445,
+        "apiMs": 226,
+        "pdfMs": 645,
+        "questions": 170
+      },
+      {
+        "filename": "estres",
+        "pages": 68,
+        "answers": 13700,
+        "apiBytes": 102300,
+        "annexBytes": 1275973,
+        "apiMs": 153,
+        "pdfMs": 2796,
+        "questions": 360
+      },
+      {
+        "filename": "respuestas-extensas",
+        "pages": 26,
+        "answers": 103,
+        "apiBytes": 4694,
+        "annexBytes": 128211,
+        "apiMs": 81,
+        "pdfMs": 1687,
+        "questions": 13
+      }
+    ],
+    "historicalPdfNonV2": [
+      {
+        "version": "anterior",
+        "pages": 351,
+        "bytes": 737330,
+        "ms": 10161,
+        "heapBytes": 60716168
+      },
+      {
+        "version": "compacto",
+        "pages": 29,
+        "bytes": 251695,
+        "ms": 5579,
+        "heapBytes": 49770600
+      }
+    ],
+    "isolated": [
+      {
+        "groups": 10,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.146,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.073,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.1875949999998738,
+                "poolWaitMs": 0.025137000000086118,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 1.475500000000011,
+                "exclusiveMs": 1.475500000000011,
+                "p50UpperMs": 2,
+                "p95UpperMs": 2,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 12.623800000000301,
+                "poolWaitMs": 20.904437000000144,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 1.477223000000322,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 35.978627999999844,
+                "exclusiveMs": 34.50140499999952,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 12.302947000000131,
+                "poolWaitMs": 5.582898000000114,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 18.13660600000003,
+                "exclusiveMs": 18.13660600000003,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 3.0793689999995877,
+                "poolWaitMs": 0.05457099999966886,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 3.2243840000001,
+                "exclusiveMs": 3.2243840000001,
+                "p50UpperMs": 4,
+                "p95UpperMs": 4,
+                "p99UpperMs": 4,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.2849390000001222,
+                "poolWaitMs": 0.05663400000003094,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 21.367087999999967,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 23.097165000000132,
+                "exclusiveMs": 1.7300770000001648,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 385,
+              "transactions": 76,
+              "driverMs": 124.13478300000247,
+              "poolWaitMs": 38.032856999996966,
+              "context": 304,
+              "scalarBytesEstimate": 52342,
+              "functional": 81
+            },
+            "requests": 10,
+            "httpBytes": 2206556,
+            "p50": 19.91196900000068,
+            "p95": 91.38361599999917,
+            "p99": 91.38361599999917,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 94.06920000000036,
+              "poolWaitMs": 1.283557999999175,
+              "context": 80,
+              "scalarBytesEstimate": 2156151,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22065560,
+            "p50": 11.91514399999869,
+            "p95": 20.86033099999986,
+            "p99": 37.63143999999738,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 669.3093150000132,
+              "poolWaitMs": 5.364228999998431,
+              "context": 800,
+              "scalarBytesEstimate": 1124110,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206556,
+            "p50": 91.36878799999977,
+            "p95": 103.00177500000063,
+            "p99": 103.00177500000063,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 756.1837249999944,
+              "poolWaitMs": 51.82892699999957,
+              "context": 80,
+              "scalarBytesEstimate": 112411,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41894,
+            "p50": 15.994140999999217,
+            "p95": 29.081217000002653,
+            "p99": 106.25248600000123,
+            "driver": {
+              "type": "driver",
+              "total": 6700,
+              "transactions": 1000,
+              "driverMs": 2743.692840999962,
+              "poolWaitMs": 26.65073600001233,
+              "context": 4000,
+              "scalarBytesEstimate": 331608,
+              "functional": 2700
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 162,
+              "transactions": 23,
+              "driverMs": 74.8968399999992,
+              "poolWaitMs": 19.163459000001012,
+              "context": 92,
+              "scalarBytesEstimate": 48972,
+              "functional": 70
+            },
+            "requests": 10,
+            "httpBytes": 2206556,
+            "p50": 17.616509999999835,
+            "p95": 63.71872999999687,
+            "p99": 63.71872999999687,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 82.56386999999268,
+              "poolWaitMs": 0.9673369999991337,
+              "context": 80,
+              "scalarBytesEstimate": 2156151,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22065560,
+            "p50": 11.248931999998604,
+            "p95": 22.17650699999649,
+            "p99": 44.36891800000012,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 687.5213590000067,
+              "poolWaitMs": 5.373410999993212,
+              "context": 800,
+              "scalarBytesEstimate": 1124110,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206556,
+            "p50": 100.47862900000109,
+            "p95": 122.37761700000192,
+            "p99": 122.37761700000192,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 797.5188030000045,
+              "poolWaitMs": 44.91045699999722,
+              "context": 80,
+              "scalarBytesEstimate": 112411,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41892,
+            "p50": 15.04962599999999,
+            "p95": 21.21448600000076,
+            "p99": 37.66613399999915,
+            "driver": {
+              "type": "driver",
+              "total": 6600,
+              "transactions": 1000,
+              "driverMs": 2268.8951629999947,
+              "poolWaitMs": 18.390226000010443,
+              "context": 4000,
+              "scalarBytesEstimate": 335105,
+              "functional": 2600
+            }
+          }
+        ]
+      },
+      {
+        "groups": 10,
+        "plans": [
+          {
+            "name": "activity",
+            "executionMs": 0.221,
+            "rows": 100,
+            "hits": 13,
+            "reads": 0,
+            "node": "Limit",
+            "child": "Result"
+          },
+          {
+            "name": "mail",
+            "executionMs": 0.097,
+            "rows": 1,
+            "hits": 4,
+            "reads": 0,
+            "node": "Aggregate",
+            "child": "Result"
+          }
+        ],
+        "recovery": [
+          {
+            "label": "before",
+            "sends": 0,
+            "statements": 5,
+            "jobs": [
+              {
+                "operation": "job:platform-delivery",
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.4639029999998456,
+                "poolWaitMs": 0.07621299999982512,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 1.908719999999903,
+                "exclusiveMs": 1.908719999999903,
+                "p50UpperMs": 2,
+                "p95UpperMs": 2,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "queries": 4,
+                "driverStatements": 4,
+                "contextStatements": 0,
+                "reads": 4,
+                "writes": 0,
+                "dbMs": 17.39150699999982,
+                "poolWaitMs": 19.648917999999867,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 1.910461999999825,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 40.18011400000023,
+                "exclusiveMs": 38.269652000000406,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          },
+          {
+            "label": "after",
+            "sends": 0,
+            "statements": 3,
+            "jobs": [
+              {
+                "operation": "job:campaign-followups",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 9.300400999999965,
+                "poolWaitMs": 21.564522000000125,
+                "dbValueBytesEstimate": 8,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 31.477696999999807,
+                "exclusiveMs": 31.477696999999807,
+                "p50UpperMs": 32,
+                "p95UpperMs": 32,
+                "p99UpperMs": 32,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:admin-prune",
+                "transactions": 0,
+                "emptyChecks": 0,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 6.350843000000168,
+                "poolWaitMs": 0.05789499999991676,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 0,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 6.5972170000000006,
+                "exclusiveMs": 6.5972170000000006,
+                "p50UpperMs": 8,
+                "p95UpperMs": 8,
+                "p99UpperMs": 8,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              },
+              {
+                "operation": "job:outbox-recovery",
+                "transactions": 0,
+                "emptyChecks": 1,
+                "mailRetries": 0,
+                "queries": 1,
+                "driverStatements": 1,
+                "contextStatements": 0,
+                "reads": 1,
+                "writes": 0,
+                "dbMs": 1.8040860000000976,
+                "poolWaitMs": 0.034319999999752326,
+                "dbValueBytesEstimate": 0,
+                "nestedMs": 38.080922999999984,
+                "calls": 1,
+                "errors": 0,
+                "httpBytes": 0,
+                "ms": 41.432856000000356,
+                "exclusiveMs": 3.351933000000372,
+                "p50UpperMs": 64,
+                "p95UpperMs": 64,
+                "p99UpperMs": 64,
+                "latencyObservationCount": 1,
+                "latencyOverflowCount": 0
+              }
+            ]
+          }
+        ],
+        "environment": "PostgreSQL local (version recorded in companion report), 17 users/group with 12kB synthetic photos, 3 tasks/group, 3 assignees/task, 125 activity entries in first group. Preview providers only. No scale-to-zero simulation.",
+        "results": [
+          {
+            "target": "candidate",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 162,
+              "transactions": 23,
+              "driverMs": 78.6330339999979,
+              "poolWaitMs": 21.06159999999909,
+              "context": 92,
+              "scalarBytesEstimate": 48990,
+              "functional": 70
+            },
+            "requests": 10,
+            "httpBytes": 2206591,
+            "p50": 20.401284999999916,
+            "p95": 47.51871799999935,
+            "p99": 47.51871799999935,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 85.54717599999685,
+              "poolWaitMs": 0.8813650000001871,
+              "context": 80,
+              "scalarBytesEstimate": 2156189,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22065910,
+            "p50": 13.405236999999033,
+            "p95": 21.246140999999625,
+            "p99": 26.868542999996862,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 694.1886599999889,
+              "poolWaitMs": 5.68213999999989,
+              "context": 800,
+              "scalarBytesEstimate": 1124490,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206591,
+            "p50": 114.49116499999946,
+            "p95": 127.45906500000274,
+            "p99": 127.45906500000274,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 952.1362889999937,
+              "poolWaitMs": 47.77650800000083,
+              "context": 80,
+              "scalarBytesEstimate": 112449,
+              "functional": 130
+            }
+          },
+          {
+            "target": "candidate",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41895,
+            "p50": 15.110625999997865,
+            "p95": 22.887555999997858,
+            "p99": 38.71195699999953,
+            "driver": {
+              "type": "driver",
+              "total": 6600,
+              "transactions": 1000,
+              "driverMs": 2307.142672999974,
+              "poolWaitMs": 19.014103000007708,
+              "context": 4000,
+              "scalarBytesEstimate": 335141,
+              "functional": 2600
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "process-cache-cold",
+            "startup": {
+              "type": "driver",
+              "total": 385,
+              "transactions": 76,
+              "driverMs": 122.363128000002,
+              "poolWaitMs": 35.02742299999818,
+              "context": 304,
+              "scalarBytesEstimate": 52360,
+              "functional": 81
+            },
+            "requests": 10,
+            "httpBytes": 2206591,
+            "p50": 20.972728000000643,
+            "p95": 45.41875000000073,
+            "p99": 45.41875000000073,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 101.16306500000064,
+              "poolWaitMs": 0.8156519999997727,
+              "context": 80,
+              "scalarBytesEstimate": 2156189,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "warm",
+            "requests": 100,
+            "httpBytes": 22065910,
+            "p50": 11.430108000000473,
+            "p95": 20.928361999998742,
+            "p99": 30.09326300000248,
+            "driver": {
+              "type": "driver",
+              "total": 2100,
+              "transactions": 200,
+              "driverMs": 715.1978729999973,
+              "poolWaitMs": 5.761536999990312,
+              "context": 800,
+              "scalarBytesEstimate": 1124490,
+              "functional": 1300
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "concurrent",
+            "requests": 10,
+            "httpBytes": 2206591,
+            "p50": 106.14242100000047,
+            "p95": 125.54297600000064,
+            "p99": 125.54297600000064,
+            "driver": {
+              "type": "driver",
+              "total": 210,
+              "transactions": 20,
+              "driverMs": 833.7108050000033,
+              "poolWaitMs": 60.3091149999982,
+              "context": 80,
+              "scalarBytesEstimate": 112449,
+              "functional": 130
+            }
+          },
+          {
+            "target": "baseline",
+            "phase": "mutations",
+            "requests": 100,
+            "httpBytes": 41888,
+            "p50": 15.145198000001983,
+            "p95": 24.08708900000056,
+            "p99": 27.309345000001485,
+            "driver": {
+              "type": "driver",
+              "total": 6700,
+              "transactions": 1000,
+              "driverMs": 2186.6903369999973,
+              "poolWaitMs": 19.60709699996187,
+              "context": 4000,
+              "scalarBytesEstimate": 331628,
+              "functional": 2700
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

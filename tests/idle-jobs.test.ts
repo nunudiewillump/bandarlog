@@ -100,3 +100,63 @@ test('Madrid calendar wakeups preserve midnight through winter and DST transitio
       new Date(end).toISOString(),
     );
 });
+
+test('24h of recovery align replicas without extending lost-wake detection', async (t) => {
+  const { nextRecovery } = await import('../server/idle-jobs');
+  const hour = 3600000;
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 123 });
+  const calls: number[] = [];
+  const jobs = new IdleJobs<void>(async () => {
+    calls.push(Date.now());
+    return nextRecovery();
+  });
+  await jobs.wake('recovery', undefined);
+  for (let n = 1; n <= 24; n++) {
+    assert.equal(nextRecovery(n * hour - 1), n * hour);
+    t.mock.timers.tick(n * hour - Date.now());
+    await settle();
+    assert.equal(calls[n], n * hour);
+  }
+  assert.equal(calls.length, 25);
+  jobs.stop();
+});
+
+test('group bursts share the warm window and sustained edits cannot starve reminders', async (t) => {
+  const { batchedRefresh } = await import('../server/idle-jobs');
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const calls: string[] = [];
+  const refresh = batchedRefresh<number>((key, n) => calls.push(key + n));
+  refresh.signal('a', 1);
+  refresh.signal('b', 1);
+  for (let i = 1; i < 45; i++) {
+    t.mock.timers.tick(20000);
+    await settle();
+    refresh.signal('a', i);
+  }
+  assert.deepEqual(calls, ['b1']);
+  t.mock.timers.tick(20000);
+  await settle();
+  assert.deepEqual(calls, ['b1', 'a44']);
+  refresh.stop();
+});
+
+test('a failed tenant retries independently and cannot block the rest of a sweep', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const calls: string[] = [];
+  let errors = 0;
+  const jobs = new IdleJobs<string>(
+    async (key) => {
+      calls.push(key);
+      if (calls.length === 1) throw Error('offline');
+      return null;
+    },
+    () => errors++,
+  );
+  for (const key of ['a', 'b']) await jobs.reconcile(key, key);
+  assert.deepEqual(calls, ['a', 'b']);
+  assert.equal(errors, 1);
+  t.mock.timers.tick(60000);
+  await settle();
+  assert.deepEqual(calls, ['a', 'b', 'a']);
+  jobs.stop();
+});
