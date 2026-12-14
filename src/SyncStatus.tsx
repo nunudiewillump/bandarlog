@@ -15,22 +15,21 @@ export function SyncStatus({
   useEffect(() => {
     let active = true,
       flushing = false;
-    const status = () => {
-      if (active)
-        void offline.status().then((s) => {
-          if (active) {
-            setState(s);
-            onPendingTasks?.(s.tasks || [], s.pending);
-          }
-        });
+    const status = async () => {
+      const current = await offline.status();
+      if (active) {
+        setState(current);
+        onPendingTasks?.(current.tasks || [], current.pending);
+      }
+      return current;
     };
     const refresh = async () => {
       setOnline(navigator.onLine);
-      status();
+      const snapshot = status();
       if (flushing || !navigator.onLine) return;
       flushing = true;
       try {
-        const before = await offline.status();
+        const before = await snapshot;
         const confirmed = await offline.flush();
         status();
         if (before.pending) {

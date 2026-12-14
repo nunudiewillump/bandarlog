@@ -6,6 +6,9 @@ const enabled =
   process.env.CONSUMPTION_METRICS === '1' ||
   (process.env.NODE_ENV === 'production' && process.env.CONSUMPTION_METRICS !== '0');
 type Scope = {
+  transactions: number;
+  emptyChecks: number;
+  mailRetries: number;
   queries: number;
   driverStatements: number;
   contextStatements: number;
@@ -17,6 +20,9 @@ type Scope = {
   nestedMs: number;
 };
 const scope = (): Scope => ({
+  transactions: 0,
+  emptyChecks: 0,
+  mailRetries: 0,
   queries: 0,
   driverStatements: 0,
   contextStatements: 0,
@@ -42,6 +48,14 @@ const totals = new Map<
     histogram: number[];
   }
 >();
+export function recordMailRetry() {
+  const current = context.getStore();
+  if (current) current.mailRetries++;
+}
+export function recordEmptyCheck() {
+  const current = context.getStore();
+  if (current) current.emptyChecks++;
+}
 export const queryLogger = {
   logQuery() {
     const s = context.getStore();
@@ -161,6 +175,7 @@ export function measuredClient<T extends object>(client: T): T {
           const text = typeof args[0] === 'string' ? args[0] : args[0]?.text || '';
           if (s) {
             s.driverStatements++;
+            if (/^\s*begin\b/i.test(text)) s.transactions++;
             if (
               /^\s*(begin|commit|rollback|savepoint|release|set)\b/i.test(text) ||
               /select set_config\(/i.test(text)
@@ -241,6 +256,7 @@ export function flushMetrics() {
       ...values,
       p50UpperMs: quantile(0.5),
       p95UpperMs: quantile(0.95),
+      p99UpperMs: quantile(0.99),
       latencyObservationCount: values.calls,
       latencyOverflowCount: histogram.at(-1),
     };

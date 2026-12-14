@@ -169,6 +169,18 @@ test('task responsibility, blocking, completion, audit and membership removal st
   assert.equal(created.status, 201);
   const tid = created.body.id;
   assert.equal(
+    (await request(`/tasks/${tid}`, 'PATCH', { responsibleIds: ['alex', 'alex', 'miguel'] })).status,
+    400,
+  );
+  const assignees = async () => (await request('/data')).body.assignments
+    .filter((a: any) => a.taskId === tid).map((a: any) => a.userId).sort();
+  assert.deepEqual(await assignees(), ['alex', 'carlos']);
+  assert.equal(
+    (await request(`/tasks/${tid}`, 'PATCH', { responsibleIds: ['alex', 'alex', 'carlos'] })).status,
+    200,
+  );
+  assert.deepEqual(await assignees(), ['alex', 'carlos']);
+  assert.equal(
     (await request(`/tasks/${tid}`, 'PATCH', { status: 'done' }, await login('ana@example.test')))
       .status,
     403,
