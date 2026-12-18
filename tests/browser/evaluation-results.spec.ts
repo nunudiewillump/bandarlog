@@ -231,10 +231,11 @@ test('returning home clears the evaluation deep link across reloads', async ({ p
     return route.fulfill({ json: [] });
   });
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/?evaluation=closed');
+  // The bare / serves the public landing page once navigation clears the query.
+  await page.goto('/acceso?evaluation=closed');
   const back = page.locator('.evaluations-list-actions').getByRole('button', { name: 'Volver a Inicio' });
   await back.click();
-  await expect(page).toHaveURL((url) => !url.searchParams.has('evaluation'));
+  await expect(page).toHaveURL('/acceso');
   await page.reload();
   await expect(page.locator('.app-shell')).toBeVisible();
   await expect(back).toHaveCount(0);
