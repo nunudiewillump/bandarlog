@@ -1989,7 +1989,7 @@ function App() {
                 <GroupEvaluations
                   key={me.id}
                   initialId={initialEvaluationId}
-                  onBack={() => setGroupEvaluationsOpen(false)}
+                  onBack={() => navigate('home')}
                   onTemplates={manage && evaluationTemplatesEnabled ? () => {
                     setInitialEvaluationId(undefined);
                     setEvaluationTemplatesOpen(true);

@@ -204,3 +204,38 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
   await expect(task).toHaveCount(0);
   await expect(panel.getByRole('heading', { name: item.title })).toBeVisible();
 });
+
+test('returning home clears the evaluation deep link across reloads', async ({ page }) => {
+  const fixture = mobileFixture(1);
+  fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
+  const item = {
+    id: 'closed',
+    title: 'Balance final',
+    dueAt: '2026-11-20T18:00:00Z',
+    open: false,
+    submittedAt: null,
+  };
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/me')
+      return route.fulfill({
+        json: { user: fixture.user, csrf: 'fixture', groupEvaluationsEnabled: true },
+      });
+    if (path === '/api/health') return route.fulfill({ json: { ok: true } });
+    if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
+    if (path === '/api/tutorial')
+      return route.fulfill({ json: { events: { tutorial_skipped: '2026-01-01T00:00:00Z' } } });
+    if (path === '/api/group-evaluations')
+      return route.fulfill({ json: { items: [item], next: null } });
+    if (path === '/api/group-evaluations/closed') return route.fulfill({ json: item });
+    return route.fulfill({ json: [] });
+  });
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('/?evaluation=closed');
+  const back = page.locator('.evaluations-list-actions').getByRole('button', { name: 'Volver a Inicio' });
+  await back.click();
+  await expect(page).toHaveURL((url) => !url.searchParams.has('evaluation'));
+  await page.reload();
+  await expect(page.locator('.app-shell')).toBeVisible();
+  await expect(back).toHaveCount(0);
+});
