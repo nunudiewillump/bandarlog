@@ -43,7 +43,7 @@ export default defineConfig({
     },
     {
       command: 'npm run dev:web -- --port 5174 --strictPort',
-      url: 'http://127.0.0.1:5174/acceso',
+      url: 'http://127.0.0.1:5174/index.html',
       timeout: 30000,
       env: { API_PORT: '3100' },
     },

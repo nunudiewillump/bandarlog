@@ -1,3 +1,4 @@
+import { sessionHome } from '../fixtures/session-route';
 import { test, expect } from '@playwright/test';
 test('single-replica SSE avoids idle polling and preserves event refresh, error fallback and hidden pause', async ({
   page,
@@ -39,7 +40,7 @@ test('single-replica SSE avoids idle polling and preserves event refresh, error 
     if (new URL(r.url()).pathname.endsWith('/api/data')) initialReads++;
   });
   await page.clock.install();
-  await page.goto('/acceso');
+  await page.goto(await sessionHome(page));
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).costEvents?.readyState)).toBe(1);
   await page.clock.runFor(500);
@@ -106,7 +107,7 @@ test('a mutation between the initial snapshot and SSE subscription is visible wi
     await route.fulfill({ response });
   });
   try {
-    await page.goto('/acceso');
+    await page.goto(await sessionHome(page));
     await expect(
       page.locator('.sidebar').getByText('Álex durante arranque', { exact: true }),
     ).toBeVisible();

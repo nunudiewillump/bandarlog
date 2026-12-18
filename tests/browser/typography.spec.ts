@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -25,7 +26,7 @@ for (const width of [320, 1024, 1440]) {
     let authenticated = false;
     await page.setViewportSize({ width, height: 900 });
     await page.route('**/api/**', async (route) => {
-      const path = new URL(route.request().url()).pathname;
+      const path = apiPath(route.request().url());
       if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });
       if (path === '/api/auth/config') return route.fulfill({ json: { googleEnabled: false } });
       if (path === '/api/me')
@@ -42,7 +43,7 @@ for (const width of [320, 1024, 1440]) {
       return route.fulfill({ status: 404, json: { error: 'Fuera de este escenario.' } });
     });
     await mkdir('artifacts/typography', { recursive: true });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await expect(page.getByLabel('Tu correo electrónico')).toBeVisible();
     await fonts(page);
     await expect(page.locator('.forest-brand')).toHaveCSS('font-family', /Bungee/);
@@ -86,7 +87,7 @@ for (const width of [320, 1024, 1440]) {
       true,
     );
     await page.screenshot({ path: `artifacts/typography/home-${width}.png`, fullPage: true });
-    await page.goto('/acceso?view=tasks');
+    await page.goto(groupHome + '?view=tasks');
     await expect(
       page.locator(width < 768 ? '.mobile-task-rows' : '.desktop-table').first(),
     ).toBeVisible();
@@ -134,7 +135,7 @@ test('a new installed PWA has both font families offline before using every weig
   context,
 }) => {
   const origin = 'http://127.0.0.1:4174';
-  await page.goto(origin + '/acceso');
+  await page.goto(origin + '/index.html');
   await expect(page.getByLabel('Tu correo electrónico')).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();

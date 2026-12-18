@@ -1290,7 +1290,7 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
     assert.equal((await as(actor, results)).rows[0].summary, null);
   assert.equal((await as(actors[1], "select bandarlog_api.group_evaluation_results('p2-open') summary")).rows[0].summary, null);
   assert.deepEqual((await as(actors[1], results)).rows[0].summary, {
-    assigned: 2, submitted: 1, questions: {
+    openAnswers:{note:['Texto privado']}, assigned: 2, submitted: 1, questions: {
       yes: { answered: 1, distribution: [{ value: false, count: 1 }] },
       note: { answered: 1, distribution: [] },
     },
@@ -1356,7 +1356,8 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
 
   await ownerPool.query(`
     insert into group_evaluations(group_id,id,template_id,template_revision,title,due_at,response_mode)
-      values ('p2-qa','p2-anonymous','p2-template',1,'Anónima',now()+interval '1 day','anonymous');
+      values ('p2-qa','p2-anonymous','p2-template',1,'Anónima',now()+interval '1 day','identified');
+    update group_evaluations set response_mode='anonymous' where id='p2-anonymous';
     insert into group_evaluation_assignments(group_id,evaluation_id,user_id)
       values ('p2-qa','p2-anonymous','p2-member');
     insert into users(group_id,id,name,email,role)
@@ -1379,7 +1380,7 @@ test('PostgreSQL scopes assigned evaluations and protects draft and submission s
     "insert into sessions(group_id,id,user_id,csrf,expires,assurance,primary_verified_at) values ($1,$2,$3,'synthetic',now()+interval '1 day','primary',now())",
     [administrator.group, hashForTest('sha256').update(administrator.token).digest('hex'), administrator.user],
   );
-  await assert.rejects(as(actors[1], "select bandarlog_api.group_evaluation_annex('p2-expired','p2-manager')"), /requires group administration/);
+  assert.equal((await as(actors[1], "select bandarlog_api.group_evaluation_annex('p2-expired','p2-manager') annex")).rows[0].annex.length,1);
   assert.equal((await as(administrator, "select bandarlog_api.group_evaluation_annex('p2-anonymous','p2-local-admin') annex")).rows[0].annex, null);
   assert.deepEqual((await as(administrator, "select bandarlog_api.group_evaluation_annex('p2-expired','p2-local-admin') annex")).rows[0].annex,
     [{ name: 'Manager', answers: { yes: false, note: 'Texto privado' } }]);

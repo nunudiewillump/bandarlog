@@ -78,6 +78,7 @@ export function ProfileForm({
           }
           changes = {
             notifications: form.get('notifications') === 'on',
+            evaluations: form.get('evaluations') === 'on',
             creation: form.get('creation') === 'on',
             updates: form.get('updates') === 'on',
             reminderDays: [...new Set(days)].sort((a, b) => b - a),
@@ -181,7 +182,7 @@ export function ProfileForm({
         </>
       ) : (
         <fieldset disabled={busy}>
-          <legend>Avisos de tareas</legend>
+          <legend>Avisos por correo y dispositivo</legend>
           <label className="checkbox-line">
             <input
               type="checkbox"
@@ -189,8 +190,18 @@ export function ProfileForm({
               defaultChecked={current.notifications !== false}
               autoFocus
             />
-            Recibir avisos por correo
+            Recibir avisos
           </label>
+          <label className="checkbox-line">
+            <input
+              type="checkbox"
+              name="evaluations"
+              defaultChecked={current.evaluations !== false}
+            />
+            Evaluaciones · publicación, cambios de plazo y recordatorio el día anterior a las 18:00
+            (Madrid)
+          </label>
+          <h3>Tareas</h3>
           <label className="checkbox-line">
             <input type="checkbox" name="creation" defaultChecked={current.creation !== false} />
             Al crear y asignarme una tarea

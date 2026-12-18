@@ -34,6 +34,7 @@ export async function planEvaluationRecovery(tx: Database, projectId: string, te
       and(
         eq(evaluations.projectId, projectId),
         eq(evaluations.templateId, templateId),
+        sql`${evaluations.cancelledAt} IS NULL AND (${evaluations.responseMode} <> 'anonymous' OR ${evaluations.dueAt}>clock_timestamp())`,
         isNotNull(evaluations.closureEventNo),
       ),
     )

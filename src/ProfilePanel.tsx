@@ -185,6 +185,7 @@ export function ProfilePanel({
                 {current.notifications !== false && (
                   <p>
                     {[
+                      current.evaluations !== false && "Evaluaciones",
                       current.creation !== false && 'Creación',
                       current.updates !== false && 'actualizaciones',
                       current.onDue !== false && 'vencimiento',

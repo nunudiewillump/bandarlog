@@ -19,7 +19,15 @@ import {
 import './evaluation-templates.css';
 
 type Question = EvaluationStructure['sections'][number]['questions'][number];
-type Entry = { id: string; title: string; revision: number; archived: boolean };
+type Entry = {
+  description?: string;
+  questions?: number;
+  blocks?: number;
+  id: string;
+  title: string;
+  revision: number;
+  archived: boolean;
+};
 type Template = Omit<Entry, 'title'> & { structure: EvaluationStructure };
 type Version = {
   revision: number;
@@ -143,15 +151,16 @@ function Actions({
 
 export default function EvaluationTemplates({
   onBack,
-  backLabel = 'Volver a proyectos',
+  backLabel,
   initialResultId,
+  onNavigate,
   closingProjectId,
   commissions,
   memberships,
   projectMemberships,
   onClosed,
   canPublish,
-  canExportAnnex,
+  canViewIndividuals,
   people,
   group,
   projects,
@@ -161,13 +170,14 @@ export default function EvaluationTemplates({
   onBack: () => void;
   backLabel?: string;
   initialResultId: string | null;
+  onNavigate: (id: string) => void;
   closingProjectId: string | null;
   commissions: Commission[];
   memberships: Data['members'];
   projectMemberships: Data['projectMembers'];
   onClosed: () => void;
   canPublish: boolean;
-  canExportAnnex: boolean;
+  canViewIndividuals: boolean;
   people: User[];
   group?: ScoutGroup;
   projects: Project[];
@@ -180,7 +190,22 @@ export default function EvaluationTemplates({
   onOpenTask: (id: string) => void;
 }) {
   const [blankDocument, setBlankDocument] = useState<EvaluationStructure | null>(null);
-  const [showResults, setShowResults] = useState(Boolean(initialResultId));
+  const choosing = initialResultId === 'new';
+  const showResults =
+    canPublish && !backLabel && !closingProjectId && !choosing && initialResultId !== 'templates';
+  const tabs = (
+    <div className="evaluation-controls">
+      <button className={showResults ? 'primary' : 'secondary'} onClick={() => onNavigate('')}>
+        Evaluaciones
+      </button>
+      <button
+        className={!showResults ? 'primary' : 'secondary'}
+        onClick={() => onNavigate('templates')}
+      >
+        Plantillas
+      </button>
+    </div>
+  );
   const [publication, setPublication] = useState<Entry | null>(null);
   const [recovery, setRecovery] = useState<RecoveryPreview | null>(null);
   const [items, setItems] = useState<Entry[]>([]);
@@ -194,7 +219,6 @@ export default function EvaluationTemplates({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
-  const fileInput = useRef<HTMLInputElement>(null);
 
   async function list(after?: string) {
     const result = await api(root + (after ? '?after=' + after : ''));
@@ -216,7 +240,7 @@ export default function EvaluationTemplates({
   }
 
   useEffect(() => {
-    void run(() => list());
+    if (!showResults) void run(() => list());
   }, []);
 
   async function loadVersions(id: string, before?: number) {
@@ -337,11 +361,13 @@ export default function EvaluationTemplates({
       <section className="panel evaluation-templates">
         <EvaluationResults
           group={group}
-          canExportAnnex={canExportAnnex}
+          canViewIndividuals={canViewIndividuals}
           commissions={commissions}
           projects={projects}
           initialResultId={initialResultId}
-          onBack={() => setShowResults(false)}
+          onBack={() => onNavigate('new')}
+          onNavigate={onNavigate}
+          tabs={tabs}
           onCreateAction={onCreateAction}
           onOpenTask={onOpenTask}
         />
@@ -350,9 +376,22 @@ export default function EvaluationTemplates({
 
   return (
     <section className="panel evaluation-templates" aria-busy={busy}>
-      {!draft && !publication && (
-        <h1>{closingProjectId ? 'Elegir plantilla para el cierre' : 'Plantillas de evaluación'}</h1>
-      )}
+      {!draft &&
+        !publication &&
+        (closingProjectId ? (
+          <h1>Elegir plantilla para el cierre</h1>
+        ) : (
+          <>
+            <h1>
+              {choosing
+                ? 'Elegir plantilla'
+                : backLabel
+                  ? 'Plantillas de evaluación'
+                  : 'Evaluaciones'}
+            </h1>
+            {!backLabel && tabs}
+          </>
+        ))}
       {error && <p role="alert">{error}</p>}
       <p role="status">{busy ? 'Cargando…' : status}</p>
       {publication && recovery && closingProjectId ? (
@@ -397,7 +436,7 @@ export default function EvaluationTemplates({
               className="secondary"
               aria-label={backLabel}
               disabled={busy}
-              onClick={onBack}
+              onClick={closingProjectId || backLabel ? onBack : () => onNavigate('')}
             >
               <ArrowLeft size={16} /> Volver
             </button>
@@ -426,38 +465,13 @@ export default function EvaluationTemplates({
                   label="Opciones de plantillas"
                   disabled={busy}
                   onAction={(action) => {
-                    if (action === 'results') setShowResults(true);
-                    if (action === 'import') fileInput.current?.click();
                     if (action === 'more' && next) void run(() => list(next));
                     if (action === 'reload') void run(() => list());
                   }}
                 >
-                  {canPublish && <option value="results">Histórico y resultados</option>}
-                  <option value="import">Importar estructura JSON</option>
                   {next && <option value="more">Más plantillas</option>}
                   {error && <option value="reload">Volver a cargar</option>}
                 </Actions>
-                <input
-                  ref={fileInput}
-                  hidden
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = '';
-                    if (file)
-                      void run(async () => {
-                        if (file.size > 256_000)
-                          throw Error('El archivo supera el tamaño permitido.');
-                        const structure = evaluationStructure.safeParse(
-                          JSON.parse(await file.text()),
-                        );
-                        if (!structure.success)
-                          throw Error('El archivo no contiene una estructura de plantilla válida.');
-                        start(structure.data);
-                      });
-                  }}
-                />
               </>
             )}
           </div>
@@ -479,14 +493,19 @@ export default function EvaluationTemplates({
               </li>
             )}
             {items
-              .filter((item) => !closingProjectId || !item.archived)
+              .filter((item) => (!closingProjectId && !choosing) || !item.archived)
               .map((item) => (
                 <li key={item.id}>
                   <strong>
                     {item.title}
+                    {item.questions != null && (
+                      <small>
+                        {item.description} · {item.blocks} bloques · {item.questions} preguntas
+                      </small>
+                    )}
                     {item.archived ? ' · Archivada' : ''}
                   </strong>
-                  {closingProjectId ? (
+                  {closingProjectId || choosing ? (
                     <div className="evaluation-controls">
                       <button
                         type="button"

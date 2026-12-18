@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -16,13 +17,14 @@ test('coordination opens the lazy editor, saves and publishes a template on mobi
   let revision = 1;
   let requests = 0;
   await page.route('**/api/**', (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/me')
-      return route.fulfill({ json: { user, csrf: 'fixture', evaluationTemplatesEnabled: true } });
+      return route.fulfill({ json: { user, csrf: 'fixture', groupEvaluationsEnabled:true,evaluationTemplatesEnabled: true } });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
     if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
     if (path === '/api/tutorial')
       return route.fulfill({ json: { events: { tutorial_skipped: '2026-01-01T00:00:00Z' } } });
+    if(path.endsWith("/manage"))return route.fulfill({json:{items:[],next:null}});
     const root = '/api/evaluation-templates';
     const method = route.request().method();
     if (!path.startsWith(root)) return route.fulfill({ json: [] });
@@ -63,29 +65,11 @@ test('coordination opens the lazy editor, saves and publishes a template on mobi
   });
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/?view=projects');
-  const opener = page.getByRole('button', { name: 'Plantillas de evaluación' });
-  await expect(opener).toBeVisible();
-  const label = opener.getByText('Plantillas de evaluación', { exact: true });
-  const createProject = page.getByRole('button', { name: 'Nuevo proyecto', exact: true });
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 850 });
-    await expect(label).toBeVisible();
-    const shortcutBox = (await opener.boundingBox())!;
-    const newProjectBox = (await createProject.boundingBox())!;
-    expect(shortcutBox.height).toBeGreaterThanOrEqual(44);
-    expect(shortcutBox.height).toBe(newProjectBox.height);
-    expect(shortcutBox.y).toBe(newProjectBox.y);
-    expect(shortcutBox.x).toBeGreaterThanOrEqual(newProjectBox.x + newProjectBox.width);
-    expect(shortcutBox.x + shortcutBox.width).toBeLessThanOrEqual(width);
-  }
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(opener).toBeVisible();
-  await expect(label).toBeHidden();
-  await page.setViewportSize({ width: 390, height: 850 });
-  expect(requests).toBe(0);
-  expect(modules).toHaveLength(0);
-  await opener.focus();
-  await opener.press('Enter');
+  await expect(page.getByRole("button",{name:"Plantillas de evaluación"})).toHaveCount(0);
+  expect(requests).toBe(0);expect(modules).toHaveLength(0);
+  const opener=page.locator(".bottom-nav").getByRole("button",{name:"Evaluaciones"});
+  await opener.focus(); await opener.press("Enter");
+  await page.getByRole("button",{name:"Plantillas",exact:true}).click();
   const useBase = page.getByRole('button', { name: 'Usar plantilla base', exact: true });
   await expect(useBase).toBeVisible();
   await useBase.click();
@@ -249,7 +233,7 @@ for (const role of ['coordination', 'member'] as const) {
     fixture.user.role = role;
     fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
     await page.route('**/api/**', (route) => {
-      const path = new URL(route.request().url()).pathname;
+      const path = apiPath(route.request().url());
       if (path === '/api/me')
         return route.fulfill({ json: {
           user: fixture.user, csrf: 'fixture', groupEvaluationsEnabled: true,
@@ -262,7 +246,7 @@ for (const role of ['coordination', 'member'] as const) {
       return route.fulfill({ json: { items: [], next: null } });
     });
     await page.setViewportSize({ width: 390, height: 850 });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await page.getByRole('button', { name: 'Mis evaluaciones', exact: true }).click();
     const shortcut = page.getByRole('button', { name: 'Plantillas de evaluación', exact: true });
     if (role === 'member') {

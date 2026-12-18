@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { expect, test, type Page } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 import type { User } from '../../src/types';
@@ -16,7 +17,7 @@ async function openPeople(page: Page, count: number, role: User['role'] = 'admin
     })),
   ];
   await page.route('**/api/**', (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/me')
       return route.fulfill({ json: { user: fixture.user, csrf: 'synthetic-csrf' } });
     if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
@@ -25,7 +26,7 @@ async function openPeople(page: Page, count: number, role: User['role'] = 'admin
       return route.fulfill({ json: { events: { tutorial_skipped: '2026-11-01T00:00:00Z' } } });
     return route.fulfill({ json: [] });
   });
-  await page.goto('/acceso?view=people');
+  await page.goto(groupHome + '?view=people');
   const grid = page.locator('.people-grid');
   await expect(grid.locator('.people-card')).toHaveCount(count);
   const dismiss = page.getByRole('button', { name: 'Ahora no', exact: true });

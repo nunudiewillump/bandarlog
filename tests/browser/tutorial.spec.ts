@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -29,7 +30,7 @@ async function fixture(page: Page, { role = 'member', onboarded = true } = {}) {
   const calls: { path: string; body: any }[] = [];
   await page.route('**/api/**', async (route) => {
     const request = route.request(),
-      path = new URL(request.url()).pathname;
+      path = apiPath(request.url());
     if (request.method() === 'POST') calls.push({ path, body: request.postDataJSON() });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
     if (path === '/api/me')
@@ -101,15 +102,15 @@ test('existing user discovers the real persisted tutorial at 320px, with no real
   await login(page);
   const mutations: { path: string; body: any }[] = [];
   page.on('request', (r) => {
-    if (!['GET', 'HEAD'].includes(r.method()) && new URL(r.url()).pathname.startsWith('/api/'))
-      mutations.push({ path: new URL(r.url()).pathname, body: r.postDataJSON() });
+    if (!['GET', 'HEAD'].includes(r.method()) && apiPath(r.url()).startsWith('/api/'))
+      mutations.push({ path: apiPath(r.url()), body: r.postDataJSON() });
   });
   const session = await page.request.get('/api/me').then((r) => r.json());
   await page.request.post('/api/tutorial', {
     headers: { 'X-CSRF-Token': session.csrf }, data: { action: 'shown' },
   });
   const before = await page.request.get('/api/data').then((r) => r.json());
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   const invitation = page.getByRole('region', { name: 'Tu primera misión', exact: true });
   await expect(invitation).toBeVisible();
   await invitation.scrollIntoViewIfNeeded();
@@ -175,7 +176,7 @@ test('practice checkbox responds immediately, rolls back failed saves and confir
   page,
 }) => {
   const mock = await fixture(page);
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await page
     .locator('.tutorial-invite')
     .getByRole('button', { name: 'Empezar', exact: true })
@@ -225,7 +226,7 @@ test('onboarding precedes discovery, omission persists and replay is in Profile 
 }) => {
   const mock = await fixture(page, { onboarded: false });
   await page.setViewportSize({ width: 390, height: 950 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(
     page.getByRole('heading', { name: '¿Cómo te llamamos?', exact: true }),
   ).toBeVisible();
@@ -273,7 +274,7 @@ test('first shown is gated by visibility and is not duplicated by reloads', asyn
       }
     };
   });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.tutorial-invite')).toBeVisible();
   expect(mock.calls.filter((r) => r.body.action === 'shown')).toHaveLength(0);
   await page.evaluate(() => (window as any).revealTutorial());

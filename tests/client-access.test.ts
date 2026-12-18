@@ -1,9 +1,10 @@
+import { groupHome } from './fixtures/group-route';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const stored = new Map<string, string>();
 const remembered: unknown[] = [];
 Object.assign(globalThis, {
-  location: { pathname: '/acceso' },
+  location: { pathname: groupHome },
   sessionStorage: {
     getItem: (key: string) => stored.get(key) || null,
     setItem: (key: string, value: string) => stored.set(key, value),
@@ -34,7 +35,7 @@ test('pending access survives reload with expiry and group isolation, without st
   ]);
   location.pathname = '/g/' + 'b'.repeat(32) + '/';
   assert.equal(pendingAccess(), null);
-  location.pathname = '/acceso';
+  location.pathname = groupHome;
   rememberAccess('one@example.test', 'a'.repeat(64), -1, 60);
   assert.equal(pendingAccess(), null);
   forgetAccess();
@@ -51,7 +52,7 @@ test('only the verified initial-group bootstrap recovers an existing pending cod
     forgetAccess();
   } finally {
     Object.assign(globalThis, { BANDARLOG_LEGACY_STORAGE: false });
-    location.pathname = '/acceso';
+    location.pathname = groupHome;
   }
 });
 
@@ -111,7 +112,7 @@ test('writes and different groups never reuse an earlier in-flight read', async 
     ]);
   } finally {
     globalThis.fetch = original;
-    location.pathname = '/acceso';
+    location.pathname = groupHome;
   }
 });
 

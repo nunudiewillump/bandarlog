@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -8,7 +9,7 @@ async function forest(page: Page, options: { pending?: boolean; unavailable?: bo
     unavailable = options.unavailable || false;
   const saved: any[] = [];
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });
     if (path === '/api/auth/config')
       return route.fulfill({ json: { googleEnabled: false, codeEnabled: true } });
@@ -48,7 +49,7 @@ test('new profile requires a name, preserves it when cancelling crop and can omi
 }) => {
   const state = await forest(page, { pending: true });
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.getByRole('heading', { name: '¿Cómo te llamamos?' })).toBeVisible();
   await page.getByLabel('Nombre', { exact: true }).fill('   ');
   await page.getByRole('button', { name: 'Ahora no, sin foto' }).click();
@@ -84,7 +85,7 @@ test('a failed boot offers retry instead of claiming the session expired, and re
 }) => {
   const state = await forest(page, { unavailable: true });
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.getByRole('heading', { name: 'No se pudo cargar Bandarlog' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Recibir código', exact: true })).toHaveCount(0);
   state.restore();
@@ -107,7 +108,7 @@ test('a fast anonymous response cannot hide a slower health failure', async ({ p
   await page.route('**/api/me', (route) =>
     route.fulfill({ status: 401, json: { error: 'Inicia sesión.' } }),
   );
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.getByRole('heading', { name: 'No se pudo cargar Bandarlog' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reintentar', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Recibir código', exact: true })).toHaveCount(0);
@@ -117,7 +118,7 @@ test('phone landscape retains the canopy and four destinations while scrolling c
 }) => {
   await forest(page);
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.mobile-focus')).toBeVisible();
   await expect(page.locator('.forest-canopy:visible')).toHaveCount(1);
   const nav = page.getByRole('navigation', { name: 'Navegación principal' });

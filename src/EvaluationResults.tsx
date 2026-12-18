@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { deadlineDay, deadlineISO } from './deadline';
 import { Select } from './Select';
 import {
@@ -20,6 +20,13 @@ import {
 } from '../shared/evaluations';
 
 type Evaluation = {
+  participation?: { assigned: number; submitted: number; latest?: string };
+  projectId?: string;
+  revision: number;
+  frozenAt?: string;
+  cancelledAt?: string;
+  cutoff?: string;
+  conclusionDate?: string;
   id: string;
   title: string;
   dueAt: string;
@@ -63,10 +70,32 @@ const date = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid',
 });
 
+function stateLabel(item: Omit<Evaluation, 'id'>) {
+  return item.cancelledAt
+    ? 'Cancelada'
+    : item.paused
+      ? 'Pausada por reapertura del proyecto'
+      : item.open
+        ? item.frozenAt
+          ? 'Reabierta'
+          : 'Abierta'
+        : 'Finalizada';
+}
+function participation({ participation: p }: Omit<Evaluation, 'id'>) {
+  return (
+    p && (
+      <span>
+        {p.submitted}/{p.assigned} · {Math.round((100 * p.submitted) / Math.max(1, p.assigned))} %
+      </span>
+    )
+  );
+}
 export default function EvaluationResults({
   onBack,
+  onNavigate,
+  tabs,
   group,
-  canExportAnnex,
+  canViewIndividuals,
   projects,
   commissions,
   initialResultId,
@@ -74,8 +103,10 @@ export default function EvaluationResults({
   onOpenTask,
 }: {
   onBack: () => void;
+  onNavigate: (id: string) => void;
+  tabs: React.ReactNode;
   group?: ScoutGroup;
-  canExportAnnex: boolean;
+  canViewIndividuals: boolean;
   projects: Project[];
   commissions?: Commission[];
   initialResultId: string | null;
@@ -94,11 +125,9 @@ export default function EvaluationResults({
   const [revisions, setRevisions] = useState<{ revision: number; created_at: string }[] | null>(
     null,
   );
-  const [deadline, setDeadline] = useState<{
-    day: string;
-    reason: string;
-    history: DeadlineRevision[];
-  } | null>(null);
+  const [deadline, setDeadline] = useState<string | null>(null);
+  const [people, setPeople] = useState<{ name: string; sent: boolean }[]>();
+  const [changes, setChanges] = useState<DeadlineRevision[]>();
   const [memoSelection, setMemoSelection] = useState<string[]>([]);
   const [annex, setAnnex] = useState<EvaluationAnnex>();
   const [preview, setPreview] = useState(false);
@@ -121,6 +150,16 @@ export default function EvaluationResults({
     try {
       await work();
     } catch (cause) {
+      if (cause instanceof ApiError && [401, 403, 428].includes(cause.status)) {
+        setSelected(null);
+        setPeople(undefined);
+        setAnnex(undefined);
+        setItems([]);
+        setBody('');
+        setMemo([]);
+        setComparison([]);
+        setChanges(undefined);
+      }
       setError(cause instanceof Error ? cause.message : 'Inténtalo de nuevo.');
     } finally {
       setBusy(false);
@@ -168,7 +207,7 @@ export default function EvaluationResults({
   const shownScope = scopes.find(({ key }) => key === scopeKey);
   const scopeActions =
     result?.actions?.filter((task) => (task.scopeId ?? undefined) === scopeId) ?? [];
-  const allowAnnex = canExportAnnex && result?.responseMode !== 'anonymous';
+  const allowAnnex = canViewIndividuals && result?.responseMode !== 'anonymous';
   if (comparison.length) {
     const comparable = comparison.every(
       (report) =>
@@ -278,9 +317,9 @@ export default function EvaluationResults({
   if (preview && result && summary)
     return (
       <EvaluationDocument
-        report={result}
+        report={{ ...result, dueAt: result.cutoff ?? result.dueAt }}
         commissions={commissions}
-        annex={annex}
+
         summary={summary}
         group={group}
         onBack={() => {
@@ -290,14 +329,17 @@ export default function EvaluationResults({
     );
   if (!selected || !result)
     return (
-      <section className="evaluation-flow" aria-busy={busy}>
-        <h1>Histórico de evaluaciones</h1>
+      <section className="evaluation-flow evaluation-index" aria-busy={busy}>
+        <div className="evaluation-heading">
+          <h1>Evaluaciones</h1>
+          <button className="primary" onClick={onBack}>
+            + Nueva evaluación
+          </button>
+        </div>
+        {tabs}
         {error && <p role="alert">{error}</p>}
         {busy && <p role="status">Cargando evaluaciones…</p>}
         <div className="evaluation-controls">
-          <button className="secondary" disabled={busy} onClick={onBack}>
-            Volver
-          </button>
           {(next || error || memoSelection.length >= 2) && (
             <Select
               aria-label="Opciones del histórico"
@@ -375,7 +417,7 @@ export default function EvaluationResults({
             </Select>
           </label>
         )}
-        <div className="evaluation-controls">
+        <div className="evaluation-filters">
           <label>
             <span id="history-project-label">Proyecto</span>
             <select
@@ -384,7 +426,7 @@ export default function EvaluationResults({
               value={filters.projectId}
               onChange={(event) => filter('projectId', event.target.value)}
             >
-              <option value="">Todos los proyectos</option>
+              <option value="">Todos</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -400,10 +442,11 @@ export default function EvaluationResults({
               value={filters.status}
               onChange={(event) => filter('status', event.target.value)}
             >
-              <option value="">Todos los estados</option>
+              <option value="">Todos</option>
               <option value="open">Abiertas</option>
               <option value="paused">Pausadas</option>
-              <option value="closed">Cerradas</option>
+              <option value="closed">Finalizadas</option>
+              <option value="cancelled">Canceladas</option>
             </select>
           </label>
         </div>
@@ -418,10 +461,22 @@ export default function EvaluationResults({
           {items.map((item) => (
             <li key={item.id}>
               <span>
-                {!item.open && !item.paused && (
+                <strong>{item.title}</strong>
+                <small>{projects.find((p) => p.id === item.projectId)?.name}</small>
+                <span>
+                  {stateLabel(item)} · {participation(item)}
+                </span>
+                <small>{date.format(new Date(item.dueAt))}</small>
+              </span>
+              <div className="evaluation-row-actions">
+                <button className="secondary" disabled={busy} onClick={() => onNavigate(item.id)}>
+                  Ver evaluación
+                </button>
+                {!item.open && !item.paused && !item.cancelledAt && (
                   <label className="evaluation-checkbox">
                     <input
                       type="checkbox"
+                      aria-label={'Incluir en memoria: ' + item.title}
                       checked={memoSelection.includes(item.id)}
                       disabled={
                         busy || (memoSelection.length >= 8 && !memoSelection.includes(item.id))
@@ -436,31 +491,52 @@ export default function EvaluationResults({
                         );
                       }}
                     />
-                    Incluir en memoria: {item.title}
+                    Memoria
                   </label>
                 )}
-                <strong>{item.title}</strong>
-                <br />
-                {item.paused ? 'Pausada' : item.open ? 'Abierta' : 'Cerrada'} ·{' '}
-                {date.format(new Date(item.dueAt))}
-              </span>
-              <Select
-                aria-label={'Opciones de ' + item.title}
-                value=""
-                disabled={busy}
-                onChange={() => void run(() => openResult(item.id))}
-              >
-                <option value="" disabled>
-                  Opciones
-                </option>
-                <option value="results">Ver resultados</option>
-              </Select>
+              </div>
             </li>
           ))}
         </ul>
       </section>
     );
 
+  const path = endpoint + '/' + selected.id;
+  const pending = (result.participation?.assigned ?? 0) - (result.participation?.submitted ?? 0);
+  const extra = (result.participation?.submitted ?? 0) - (summary?.submitted ?? 0);
+  function transition(action: 'close' | 'cancel' | 'deadline' | 'reopen') {
+    if (body !== savedBody && !confirm('Hay conclusiones sin guardar. ¿Descartar los cambios?'))
+      return;
+    if (
+      action === 'close' &&
+      !confirm(
+        'Hay ' +
+          result!.participation?.submitted +
+          ' respuestas y ' +
+          pending +
+          ' pendientes. Se consolidarán los resultados y se bloquearán los envíos. ¿Cerrar evaluación?',
+      )
+    )
+      return;
+    if (
+      action === 'cancel' &&
+      !confirm(
+        'Se interrumpirán los envíos y avisos. Se conservarán las respuestas y el último cierre. ¿Cancelar evaluación?',
+      )
+    )
+      return;
+    void run(async () => {
+      await api(path + '/deadline', 'PUT', {
+        action,
+        previous: result!.dueAt,
+        revision: result!.revision,
+        dueAt: deadline ? deadlineISO(deadline) : undefined,
+      });
+      setChanges(undefined);
+      setPeople(undefined);
+      await openResult(selected!.id);
+    });
+  }
   return (
     <form
       className="evaluation-flow"
@@ -481,6 +557,7 @@ export default function EvaluationResults({
               body: scopeId ? result.body : saved.body,
               scopeBodies: saved.scopeBodies,
               conclusionRevision: saved.revision,
+              conclusionDate: new Date().toISOString(),
             },
           });
           setBody(saved.body);
@@ -502,8 +579,7 @@ export default function EvaluationResults({
           disabled={busy}
           onClick={() => {
             if (body !== savedBody && !window.confirm('¿Volver sin guardar los cambios?')) return;
-            setSelected(null);
-            void run(() => list());
+            onNavigate('');
           }}
         >
           Volver
@@ -518,127 +594,149 @@ export default function EvaluationResults({
           </button>
         )}
       </div>
-      {(result.open || result.paused) && (
-        <Select
-          aria-label="Opciones de seguimiento"
-          value=""
-          disabled={busy}
-          onChange={(event) => {
-            if (event.target.value === 'deadline') {
-              void run(async () =>
-                setDeadline({
-                  day: deadlineDay(result.dueAt),
-                  reason: '',
-                  history: await api(endpoint + '/' + selected.id + '/deadline'),
-                }),
-              );
-              return;
-            }
-            if (
-              !window.confirm(
-                '¿Enviar un recordatorio a quienes aún no han respondido y tienen los avisos activados?',
-              )
-            )
-              return;
-            void run(async () => {
-              const { queued } = await api(endpoint + '/' + selected.id + '/reminder', 'POST', {});
-              setStatus(
-                queued
-                  ? `Recordatorios en cola: ${queued}.`
-                  : 'No hay recordatorios nuevos para enviar.',
-              );
-            });
-          }}
-        >
-          <option value="" disabled>
-            Opciones de seguimiento
-          </option>
-          {result.open && <option value="reminder">Recordar por correo</option>}
-          <option value="deadline">Ajustar plazo</option>
-        </Select>
+      <h2>Participación</h2>
+      <p>
+        {stateLabel(result)} · {participation(result)} · {pending} pendientes
+      </p>
+      {result.cutoff && (
+        <p>
+          Último cierre consolidado · {date.format(new Date(result.cutoff))} · {summary?.submitted}{' '}
+          respuestas
+        </p>
       )}
-      {deadline && (
-        <fieldset>
-          <legend>Ajustar plazo</legend>
-          <label>
-            Último día para responder (hora de Madrid)
-            <input
-              type="date"
-              value={deadline.day}
-              min={deadlineDay(new Date().toISOString())}
-              onChange={(event) => setDeadline({ ...deadline, day: event.target.value })}
-            />
-          </label>
-          <label>
-            Motivo
-            <input
-              maxLength={400}
-              value={deadline.reason}
-              onChange={(event) => setDeadline({ ...deadline, reason: event.target.value })}
-            />
-          </label>
+      {result.open && result.frozenAt && (
+        <p role="status">
+          Evaluación reabierta. Hay {extra} nuevas respuestas pendientes de incorporar a los
+          resultados. Se actualizarán al cerrar la evaluación.
+        </p>
+      )}
+      {result.conclusionDate &&
+        result.participation?.latest &&
+        Date.parse(result.conclusionDate) < Date.parse(result.participation.latest) && (
+          <p>
+            Hay nuevas respuestas desde la última actualización de las conclusiones. Puedes
+            revisarlas y actualizar el informe.
+          </p>
+        )}
+      <div className="evaluation-controls">
+        {result.responseMode !== 'anonymous' && (
           <button
             type="button"
-            className="primary"
-            disabled={busy || !deadline.day || !deadline.reason.trim()}
+            className="secondary"
+            disabled={busy}
             onClick={() =>
-              void run(async () => {
-                await api(endpoint + '/' + selected.id + '/deadline', 'PUT', {
-                  previous: new Date(result.dueAt).toISOString(),
-                  dueAt: deadlineISO(deadline.day),
-                  reason: deadline.reason,
-                });
-                await openResult(selected.id);
-                setStatus('Plazo actualizado.');
-              })
+              people
+                ? setPeople(undefined)
+                : void run(async () => setPeople((await api(path + '/people')).people))
             }
           >
-            Guardar plazo
+            {people ? 'Ocultar' : 'Ver'} participantes
           </button>
-          {!!deadline.history.length && (
-            <ul>
-              {deadline.history.map((entry) => (
-                <li key={entry.changedAt}>
-                  {date.format(new Date(entry.dueAt))} · {entry.reason}
-                </li>
-              ))}
-            </ul>
+        )}
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() =>
+            changes
+              ? setChanges(undefined)
+              : void run(async () => setChanges(await api(path + '/deadline')))
+          }
+        >
+          Historial de plazos
+        </button>
+        {(result.open ||
+          (!result.paused &&
+            !result.cancelledAt &&
+            pending > 0 &&
+            result.responseMode !== 'anonymous')) && (
+          <button type="button" disabled={busy} className="primary" onClick={() => setDeadline('')}>
+            {result.open ? 'Modificar plazo' : 'Reabrir evaluación'}
+          </button>
+        )}
+        {result.open && (
+          <button
+            className="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => transition('close')}
+          >
+            Cerrar ahora
+          </button>
+        )}
+        {summary && (
+          <button type="button" className="primary" onClick={() => setPreview(true)}>
+            Exportar PDF consolidado
+          </button>
+        )}
+      </div>
+      {deadline !== null && (
+        <fieldset className="evaluation-section">
+          {!result.open && (
+            <p>
+              Las personas que todavía no hayan respondido podrán hacerlo hasta la nueva fecha de
+              cierre. Los resultados actuales se mantendrán disponibles hasta que la evaluación
+              vuelva a finalizar.
+            </p>
           )}
+          <label>
+            Nueva fecha de cierre (Madrid)
+            <input
+              type="date"
+              value={deadline}
+              min={deadlineDay(new Date().toISOString())}
+              onChange={(event) => setDeadline(event.target.value)}
+            />
+          </label>
+          <div className="evaluation-controls">
+            <button type="button" className="secondary" onClick={() => setDeadline(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || !deadline}
+              onClick={() => transition(result.open ? 'deadline' : 'reopen')}
+            >
+              {result.open ? 'Guardar plazo' : 'Reabrir evaluación'}
+            </button>
+          </div>
         </fieldset>
       )}
-      {summary && (
-        <Select
-          aria-label="Opciones del informe"
-          value=""
-          disabled={busy}
-          onChange={(event) => {
-            if (allowAnnex && event.target.value !== 'aggregate') {
-              if (!window.confirm('¿Incluir nombres y respuestas individuales en el documento?'))
-                return;
-              void run(async () => {
-                if (!annex) {
-                  const { answers } = await api(
-                    endpoint + '/' + selected.id + '/annex',
-                    'POST',
-                    {},
-                  );
-                  setAnnex(answers);
-                }
-                setPreview(true);
-              });
-            } else {
-              setAnnex(undefined);
-              setShowIndividuals(false);
-              setPreview(true);
-            }
-          }}
-        >
-          <option value="" disabled>
-            Opciones del informe
-          </option>
-          <option value="print">Vista previa y PDF</option>
-          {allowAnnex && <option value="aggregate">PDF de resultados agregados</option>}
-        </Select>
+      {people && (
+        <ul>
+          {people.map((p, i) => (
+            <li key={i}>
+              {p.name} · {p.sent ? 'Enviada' : 'Pendiente'}
+            </li>
+          ))}
+        </ul>
+      )}
+      {changes && (
+        <ul>
+          {changes.length ? (
+            changes.map((c, i) => (
+              <li key={i}>
+                {date.format(new Date(c.changedAt))} · {c.reason} · {date.format(new Date(c.dueAt))}
+              </li>
+            ))
+          ) : (
+            <li>Sin modificaciones</li>
+          )}
+        </ul>
+      )}
+      {result.open && (
+        <details>
+          <summary>Interrumpir recogida</summary>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => transition('cancel')}
+          >
+            Cancelar evaluación
+          </button>
+        </details>
       )}
       {result.conclusionRevision && savedBody && (
         <Select
@@ -680,9 +778,11 @@ export default function EvaluationResults({
       )}
       {!summary ? (
         <p>
-          {result.responseMode === 'anonymous' && !result.open && !result.paused
-            ? 'Los resultados anónimos requieren al menos cinco respuestas.'
-            : 'Los resultados estarán disponibles cuando termine el plazo.'}
+          {result.cancelledAt
+            ? 'Recogida cancelada sin cierre consolidado.'
+            : result.responseMode === 'anonymous' && !result.open && !result.paused
+              ? 'Los resultados anónimos requieren al menos cinco respuestas.'
+              : 'Los resultados estarán disponibles cuando termine el plazo.'}
         </p>
       ) : (
         <>
@@ -768,7 +868,7 @@ export default function EvaluationResults({
             structure={{ ...result.structure, sections: shownScope?.sections ?? [] }}
             summary={summary}
           />
-          {result.projectName && allowAnnex && !!shownScope?.sections.length && (
+          {allowAnnex && !!shownScope?.sections.length && (
             <button
               type="button"
               className="secondary"

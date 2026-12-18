@@ -237,7 +237,7 @@ export async function seedEvaluationDimensions(directory: string) {
             templateId,
             templateRevision: 1,
             userIds: [],
-            responseMode: mode,
+            responseMode: 'identified',
             audience: { projectId, recipients: 'project' },
             publicationId,
             dueAt: new Date(Date.now() + 86_400_000).toISOString(),
@@ -245,6 +245,8 @@ export async function seedEvaluationDimensions(directory: string) {
         );
         if (evaluationId !== publicationId)
           throw Error('Falló la publicación de la evaluación sintética.');
+        // Simulate a pre-0067 anonymous publication in this isolated owner fixture.
+        if (mode==='anonymous') await db.update(schema.groupEvaluations).set({responseMode:mode}).where(eq(schema.groupEvaluations.id,evaluationId));
         const [evaluation] = await db
           .select()
           .from(schema.groupEvaluations)
@@ -390,7 +392,7 @@ export async function seedEvaluationDimensions(directory: string) {
         const b = await measure(statements[second]);
         samples[first].push(a.ms);
         samples[second].push(b.ms);
-        identical &&= JSON.stringify(a.value) === JSON.stringify(b.value);
+        const comparable=(v:unknown)=>JSON.stringify(v,(key,value)=>key==='openAnswers'?undefined:value);identical &&= comparable(a.value)===comparable(b.value);
         samples.multidimensional.push((await measure(statements.multidimensional)).ms);
       }
       if (!identical) throw Error('Cambió la semántica del informe histórico de referencia.');

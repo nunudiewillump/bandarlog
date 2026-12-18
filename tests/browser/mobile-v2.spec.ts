@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 import { artworkCatalog } from '../../shared/scout-catalog';
@@ -65,7 +66,7 @@ async function setup(
   const calls: string[] = [];
   await page.setViewportSize({ width: options.width || 390, height: 900 });
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });
     if (path === '/api/artwork/catalog') return route.fulfill({ json: artworkCatalog });
     if (path === '/api/me')
@@ -96,7 +97,7 @@ async function setup(
     }
     return route.fulfill({ status: 404, json: { error: 'No disponible en esta prueba aislada' } });
   });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.mobile-focus')).toBeVisible();
   return { ...fixture, calls };
 }

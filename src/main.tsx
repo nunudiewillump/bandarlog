@@ -48,6 +48,7 @@ import { lockBodyScroll } from './scroll-lock';
 import { createRoot } from 'react-dom/client';
 import {
   Home,
+  ChartColumn,
   ClipboardCheck,
   Users,
   UserRound,
@@ -265,6 +266,7 @@ function App() {
     const pop = () => {
       const route = readNavigation(location.search);
       setView(route.view);
+      restoreEvaluationRoute(route);
       setProject(route.project);
       setCommission(route.commission);
       setSelected(route.view === 'tutorial' ? '' : route.task);
@@ -287,12 +289,24 @@ function App() {
   const invitationAccess = loginToken.startsWith('invite.');
   const manage = me?.role === 'admin' || me?.role === 'coordination';
   const showGroupEvaluations = view === 'home' && groupEvaluationsEnabled && groupEvaluationsOpen;
+  function restoreEvaluationRoute(route: ReturnType<typeof readNavigation>) {
+    setEvaluationOrigin(route.view === 'evaluations' ? route.evaluation || null : null);
+    setEvaluationClosingProject(null);
+    setEvaluationTemplatesOpen(false);
+    setInitialEvaluationId(route.view === 'home' ? route.evaluation || undefined : undefined);
+    setGroupEvaluationsOpen(route.view === 'home' && !!route.evaluation);
+  }
+  const evaluationNav = manage && evaluationTemplatesEnabled && groupEvaluationsEnabled
+    ? [['evaluations', 'Evaluaciones', ChartColumn]]
+    : [];
   function openEvaluations(id?: string) {
     setInitialEvaluationId(id);
     setGroupEvaluationsOpen(true);
   }
   const showEvaluationTemplates =
-    (view === 'projects' || showGroupEvaluations) && manage && evaluationTemplatesEnabled && evaluationTemplatesOpen;
+    manage && evaluationTemplatesEnabled &&
+    ((view === 'evaluations' && groupEvaluationsEnabled) ||
+      ((view === 'projects' || showGroupEvaluations) && evaluationTemplatesOpen));
   const [openGuideFor, setOpenGuideFor] = useState('');
   const guideScope = me && data.group ? JSON.stringify([data.group.id, me.id, me.role]) : '';
   const showAdminGuide = Boolean(manage && guideScope && openGuideFor === guideScope);
@@ -538,6 +552,7 @@ function App() {
       setEvaluationTemplatesEnabled(session.evaluationTemplatesEnabled === true);
       const route = readNavigation(location.search);
       setView(route.view);
+      restoreEvaluationRoute(route);
       setProject(route.project);
       setCommission(route.commission);
       if (route.task && route.view !== 'tutorial') {
@@ -607,7 +622,7 @@ function App() {
       setBusy(operations.current > 0);
     }
   }
-  const navigate = (v: string, p = '', c = '') => {
+  const navigate = (v: string, p = '', c = '', evaluation='') => {
     v = projectView(v);
     setGroupEvaluationsOpen(false);
     setEvaluationTemplatesOpen(false);
@@ -631,6 +646,10 @@ function App() {
     setDeadline('');
     setSidebar(false);
     const route = navigationURL(location.href, v, p, c);
+    if (evaluation) {
+      route.searchParams.set('evaluation', evaluation);
+      setEvaluationOrigin(evaluation);
+    }
     if (route.href !== location.href) history.pushState({}, '', route);
   };
   const commissionsById = useMemo(
@@ -1654,6 +1673,7 @@ function App() {
               ['tasks', manage ? 'Tareas' : 'Mis tareas', ClipboardCheck],
               ['commissions', 'Comisiones', Users],
               ['projects', 'Proyectos', Flag],
+              ...evaluationNav,
               ['people', 'Personas', UserRound],
               ['alerts', 'Alertas', Bell],
             ].map(([v, label, Icon]: any) => (
@@ -1744,6 +1764,7 @@ function App() {
                         tasks: manage ? 'Tareas' : 'Mis tareas',
                         commissions: 'Comisiones',
                         projects: 'Proyectos',
+                        evaluations: 'Evaluaciones',
                         people: 'Personas',
                         alerts: 'Alertas',
                         profile: 'Mi perfil',
@@ -1968,7 +1989,7 @@ function App() {
                 <GroupEvaluations
                   key={me.id}
                   initialId={initialEvaluationId}
-                  onBack={() => setGroupEvaluationsOpen(false)}
+                  onBack={() => navigate('home')}
                   onTemplates={manage && evaluationTemplatesEnabled ? () => {
                     setInitialEvaluationId(undefined);
                     setEvaluationTemplatesOpen(true);
@@ -2014,17 +2035,20 @@ function App() {
                 </section>
               </>
             )}
+            {view === 'evaluations' && !showEvaluationTemplates && (
+              <p role="alert">La gestión de evaluaciones no está disponible para esta cuenta.</p>
+            )}
             {showEvaluationTemplates && (
               <Suspense fallback={<p role="status">Cargando plantillas…</p>}>
                 <EvaluationTemplates
-                  key={me.id + ':' + (evaluationOrigin ?? '')}
+                  key={guideScope + ':' + (evaluationOrigin ?? '')}
                   initialResultId={evaluationOrigin}
                   closingProjectId={evaluationClosingProject}
                   commissions={data.commissions}
                   memberships={data.members}
                   projectMemberships={data.projectMembers}
                   canPublish={groupEvaluationsEnabled}
-                  canExportAnnex={me.role === 'admin'}
+                  canViewIndividuals={manage} onNavigate={(id)=>navigate('evaluations','','',id)}
                   people={data.users}
                   group={data.group}
                   projects={data.projects}
@@ -2033,7 +2057,7 @@ function App() {
                   onClosed={() => { void load().catch(() => {}); }}
                   backLabel={showGroupEvaluations ? 'Volver a Mis evaluaciones' : undefined}
                   onBack={() => {
-                    if (evaluationClosingProject) navigate('project', evaluationClosingProject);
+                    if(view==='evaluations') navigate('evaluations'); else if (evaluationClosingProject) navigate('project', evaluationClosingProject);
                     else {
                       setEvaluationTemplatesOpen(false);
                       setEvaluationOrigin(null);
@@ -2051,18 +2075,7 @@ function App() {
                       <button className="primary" onClick={() => setModal('project')}>
                         <Plus size={18} aria-hidden="true" /> Nuevo proyecto
                       </button>
-                      {evaluationTemplatesEnabled && (
-                        <button
-                          type="button"
-                          className="primary evaluation-templates-shortcut"
-                          aria-label="Plantillas de evaluación"
-                          title="Plantillas de evaluación"
-                          onClick={() => setEvaluationTemplatesOpen(true)}
-                        >
-                          <ClipboardCheck size={19} aria-hidden="true" />
-                          <span className="evaluation-templates-label">Plantillas de evaluación</span>
-                        </button>
-                      )}
+
                     </div>
                   )}
                 </div>
@@ -2680,6 +2693,7 @@ function App() {
             ['home', 'Inicio', Home],
             ['tasks', 'Mis tareas', ClipboardCheck],
             ['projects', 'Proyectos', Flag],
+              ...evaluationNav,
             ['commissions', 'Comisiones', Users],
           ].map(([v, label, Icon]: any) => {
             const active =
@@ -2691,11 +2705,11 @@ function App() {
               <button
                 key={v}
                 className={active ? 'active' : ''}
-                aria-current={active ? 'page' : undefined}
+                aria-label={v==="evaluations"?"Evaluaciones":undefined} aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(v)}
               >
                 <Icon size={21} aria-hidden="true" />
-                <span>{label}</span>
+                <span>{v==='evaluations'?<><span className='eval-short'>Evaluar</span><span className='eval-full'>Evaluaciones</span></>:label}</span>
               </button>
             );
           })}
@@ -2833,10 +2847,8 @@ function App() {
                 <h3>Descripción</h3>
                 <p className="description">{detail.description || 'Sin descripción.'}</p>
                 {manage && groupEvaluationsEnabled && evaluationTemplatesEnabled && (
-                  <TaskEvaluationOrigin key={detail.id} taskId={detail.id} onOpen={(evaluationId) => {
-                    navigate('projects');
-                    setEvaluationOrigin(evaluationId);
-                    setEvaluationTemplatesOpen(true);
+                  <TaskEvaluationOrigin key={'evaluation-' + detail.id} taskId={detail.id} onOpen={(evaluationId) => {
+                    navigate('evaluations', '', '', evaluationId);
                   }} />
                 )}
                 {detail.blockedReason && (
@@ -3397,6 +3409,7 @@ function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number;
       : project,
   );
   const [cid, setCid] = useState(fixedCommission);
+  const actionRequest = useRef<{ key: string; id: string }>(null);
   return (
     <form
       onSubmit={async (e) => {
@@ -3411,12 +3424,15 @@ function TaskForm({ evaluation }: { evaluation?: { id: string; revision: number;
               due: deadlineISO(String(f.get('due'))),
               responsibleIds: f.getAll('responsibleIds'),
             };
+            const key = JSON.stringify([evaluation, input]);
+            if (evaluation && actionRequest.current?.key !== key)
+              actionRequest.current = { key, id: crypto.randomUUID() };
             const result = evaluation
               ? await api('/group-evaluations/manage/' + evaluation.id + '/actions', 'POST', {
                   conclusionRevision: evaluation.revision,
                   scopeId: evaluation.scopeId,
                   task: input,
-                })
+                }, actionRequest.current?.id)
               : await api('/tasks', 'POST', input);
             setSelected(result.id);
           }, 'Tarea creada')

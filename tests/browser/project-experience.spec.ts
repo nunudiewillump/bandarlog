@@ -1,3 +1,4 @@
+import { sessionHome } from '../fixtures/session-route';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -27,7 +28,7 @@ for (const width of [390, 1440])
   }) => {
     await page.setViewportSize({ width, height: 950 });
     await login(page);
-    await page.goto('/acceso');
+    await page.goto(await sessionHome(page));
     await page
       .locator(width === 390 ? '.bottom-nav' : '.sidebar nav')
       .getByRole('button', { name: 'Proyectos', exact: true })
@@ -51,7 +52,7 @@ for (const width of [390, 1440])
     await dialog.getByLabel('Inicio', { exact: true }).fill('2028-01-01');
     await dialog.getByLabel('Fin', { exact: true }).fill('2028-01-03');
     const sent = page.waitForRequest(
-      (r) => new URL(r.url()).pathname === '/api/projects' && r.method() === 'POST',
+      (r) => new URL(r.url()).pathname.endsWith('/api/projects') && r.method() === 'POST',
     );
     await dialog.getByRole('button', { name: 'Crear proyecto', exact: true }).click();
     expect((await sent).postDataJSON()).not.toHaveProperty('parentId');

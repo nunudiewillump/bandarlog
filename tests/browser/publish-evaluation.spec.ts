@@ -52,26 +52,8 @@ test('coordination assigns a published version from the template menu', async ({
     return route.fulfill({ json: [] });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?view=projects');
-  const templates = page.getByRole('button', { name: 'Plantillas de evaluación' });
-  const newProject = page.getByRole('button', { name: 'Nuevo proyecto' });
-  await expect(templates).toBeVisible();
-  await expect(newProject).toBeVisible();
-  const left = (await newProject.boundingBox())!;
-  const right = (await templates.boundingBox())!;
-  expect(left.x + left.width).toBeLessThan(right.x);
-  expect(left.y + left.height / 2).toBeCloseTo(right.y + right.height / 2);
-  for (const style of ['background-color', 'color'])
-    await expect(templates).toHaveCSS(
-      style,
-      await newProject.evaluate(
-        (button, property) => getComputedStyle(button).getPropertyValue(property),
-        style,
-      ),
-    );
+  await page.goto('/?view=evaluations&evaluation=templates');
   await page.setViewportSize({ width: 390, height: 850 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await templates.click();
   const actions = page.locator('.evaluation-template-list-actions');
   await expect(actions).toHaveCSS('padding-top', '20px');
   await expect(actions).toHaveCSS('padding-bottom', '20px');
@@ -85,7 +67,7 @@ test('coordination assigns a published version from the template menu', async ({
   await panel.getByLabel('Buscar participantes').fill('ana');
   await expect(panel.getByText('Ana Baja')).toHaveCount(0);
   await panel.getByRole('checkbox', { name: /Ana Pérez/ }).check();
-  const publish = panel.getByRole('button', { name: 'Publicar', exact: true });
+  const publish = panel.getByRole('button', { name: 'Publicar evaluación', exact: true });
   await publish.click();
   await expect(panel.getByRole('alert')).toHaveText('Vuelve a intentarlo.');
   await expect(panel.getByRole('checkbox', { name: /Ana Pérez/ })).toBeChecked();
@@ -96,6 +78,7 @@ test('coordination assigns a published version from the template menu', async ({
   expect(commands).toEqual(
     Array.from({ length: 2 }, () => ({
       title: template.title,
+      publicationId: (commands[0] as { publicationId: string }).publicationId,
       templateId: template.id,
       templateRevision: 1,
       userIds: ['active'],
