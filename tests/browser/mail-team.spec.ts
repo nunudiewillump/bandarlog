@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { renderMail } from '../../server/mail-template';
@@ -94,7 +95,7 @@ for (const width of [320, 1440])
       for (const task of fixture.data.tasks) task.status = 'done';
       for (const task of others.slice(0, pending)) task.status = 'pending';
       await page.route('**/api/**', (route) => {
-        const path = new URL(route.request().url()).pathname;
+        const path = apiPath(route.request().url());
         if (path === '/api/health') return route.fulfill({ json: { ok: true } });
         if (path === '/api/me')
           return route.fulfill({
@@ -104,7 +105,7 @@ for (const width of [320, 1440])
         return route.fulfill({ status: 404, json: { error: 'No disponible' } });
       });
       await page.setViewportSize({ width, height: 950 });
-      await page.goto('/acceso');
+      await page.goto(groupHome);
       await expect(page.getByRole('heading', { name: /Tareas del equipo/ })).toBeVisible();
       const count = page.locator('.team-task-count:visible');
       await expect(count).toHaveAttribute('data-pending', String(pending));

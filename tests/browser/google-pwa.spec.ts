@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
@@ -11,7 +12,7 @@ test('installed PWA keeps email access available when the OAuth window cannot op
   await page.route('**/api/auth/config', (route) =>
     route.fulfill({ json: { googleEnabled: true, group: { name: 'Synthetic' } } }),
   );
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Utiliza el código de correo');
   await expect(page.getByRole('button', { name: 'Recibir código', exact: true })).toBeEnabled();
@@ -21,7 +22,7 @@ test('popup return stays in the PWA and retains additional email verification', 
   page,
 }) => {
   // Vite serves this test document; reproduce the production SPA's narrowly scoped COOP policy.
-  await page.route('**/acceso', async (route) => {
+  await page.route('**' + groupHome, async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,
@@ -50,7 +51,7 @@ test('popup return stays in the PWA and retains additional email verification', 
     expect(input.ticket).toBe('a'.repeat(64));
     await route.fulfill({ json: { needsEmailVerification: true, email: 'verified@example.test' } });
   });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   const original = page.url();
   await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('solicita un código');
@@ -101,7 +102,7 @@ for (const pendingResponses of [0, 5, 99])
         });
       });
       await page.route('**/api/**', async (route) => {
-        const path = new URL(route.request().url()).pathname;
+        const path = apiPath(route.request().url());
         if (path.endsWith('/auth/config'))
           return route.fulfill({ json: { googleEnabled: true, group: { name: 'Synthetic' } } });
         if (path.endsWith('/auth/google/resume')) {
@@ -134,7 +135,7 @@ for (const pendingResponses of [0, 5, 99])
           return route.fulfill({ json: { events: { tutorial_skipped: '2026-11-01T00:00:00Z' } } });
         return route.fulfill({ json: [] });
       });
-      await page.goto('/acceso');
+      await page.goto(groupHome);
       const opened = page.waitForEvent('popup');
       await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
       const popup = await opened;

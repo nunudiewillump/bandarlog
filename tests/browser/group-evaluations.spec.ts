@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -71,7 +72,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
   let remaining = true;
   let noAssignments = false;
   await page.route('**/api/**', (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/me')
       return route.fulfill({
         json: { user: fixture.user, csrf: 'fixture', groupEvaluationsEnabled: true },
@@ -115,7 +116,7 @@ test('participant opens an evaluation from Inicio, resumes a draft and sends it 
     return route.fulfill({ json: {} });
   });
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   const entry = page.getByRole('button', { name: 'Mis evaluaciones' });
   await expect(entry).toBeVisible();
   await expect(

@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 
@@ -25,7 +26,7 @@ async function preparedUser(page: Page, role = 'member') {
   };
   const profileChanges: Record<string, unknown>[] = [];
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });
     if (path === '/api/auth/config')
       return route.fulfill({ json: { googleEnabled: false, codeEnabled: true } });
@@ -145,7 +146,7 @@ test('a loose leaf uses the canopy artwork, can fall centrally and never interce
   await page.clock.install();
   await preparedUser(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toBeVisible();
   await expect(page.locator('.botanical-decoration:visible')).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
@@ -197,7 +198,7 @@ test('installed PWA declares a dark forest status area and preserves safe-area l
 }) => {
   await preparedUser(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#103b2d');
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
     'content',
@@ -243,7 +244,7 @@ for (const [chance, count, kind] of [
     await page.clock.install();
     await preparedUser(page);
     await page.setViewportSize({ width: 390, height: 950 });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await expect(page.locator('.botanical-decoration:visible')).toHaveCount(1);
     await page.clock.runFor(100);
     await page.clock.runFor(17000 + chance * 33000 + 100);

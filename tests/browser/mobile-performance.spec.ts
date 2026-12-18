@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -8,7 +9,7 @@ async function fixture(page: Page, holdHealth = false) {
   const gate = new Promise<void>((done) => (release = done));
   let requested = false;
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/health') {
       if (holdHealth) await gate;
       return route.fulfill({ json: { ok: true, mail: 'preview' } });
@@ -29,7 +30,7 @@ test('data starts before a slow health check finishes and loading stays paper', 
   await page.setViewportSize({ width: 393, height: 852 });
   const control = await fixture(page, true);
   try {
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await expect.poll(control.requested).toBe(true);
     await expect(page.locator('.loading')).toHaveCSS('background-color', 'rgb(250, 248, 242)');
     await expect(page.locator('.app-shell')).toHaveCount(0);
@@ -43,7 +44,7 @@ test('portrait/landscape uses cached canopy paint, keeps native scrolling and su
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await fixture(page);
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.mobile-focus')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   if (!process.env.BANDARLOG_BASELINE)
@@ -119,7 +120,7 @@ test('offline status and cached reads use readonly transactions and reuse the co
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await fixture(page);
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.mobile-focus')).toBeVisible();
   const result = await page.evaluate(async () => {
     let writes = 0,
@@ -155,7 +156,7 @@ test('paper startup exists before the application module, and missing raster art
   await page.route('**/src/main.tsx', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: '' }),
   );
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.initial-loading')).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 248, 242)');
   await page.unroute('**/src/main.tsx');
@@ -172,7 +173,7 @@ test('mobile canopy keeps the approved geometry and depth; desktop remains vecto
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await fixture(page);
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('.app-forest-header .botanical-decoration')).toHaveClass(
@@ -197,7 +198,7 @@ test.describe('coarse pointer during rotation', () => {
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await fixture(page);
-    await page.goto('/acceso?view=project&project=round-v2');
+    await page.goto(groupHome + '?view=project&project=round-v2');
     await expect(page.locator('.main > .back')).toBeVisible();
     await page.setViewportSize({ width: 852, height: 700 });
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 248, 242)');

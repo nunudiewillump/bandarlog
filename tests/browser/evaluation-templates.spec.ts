@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { mobileFixture } from '../fixtures/mobile';
@@ -16,7 +17,7 @@ test('coordination opens the lazy editor, saves and publishes a template on mobi
   let revision = 1;
   let requests = 0;
   await page.route('**/api/**', (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/me')
       return route.fulfill({ json: { user, csrf: 'fixture', groupEvaluationsEnabled:true,evaluationTemplatesEnabled: true } });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
@@ -232,7 +233,7 @@ for (const role of ['coordination', 'member'] as const) {
     fixture.user.role = role;
     fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
     await page.route('**/api/**', (route) => {
-      const path = new URL(route.request().url()).pathname;
+      const path = apiPath(route.request().url());
       if (path === '/api/me')
         return route.fulfill({ json: {
           user: fixture.user, csrf: 'fixture', groupEvaluationsEnabled: true,
@@ -245,7 +246,7 @@ for (const role of ['coordination', 'member'] as const) {
       return route.fulfill({ json: { items: [], next: null } });
     });
     await page.setViewportSize({ width: 390, height: 850 });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await page.getByRole('button', { name: 'Mis evaluaciones', exact: true }).click();
     const shortcut = page.getByRole('button', { name: 'Plantillas de evaluación', exact: true });
     if (role === 'member') {

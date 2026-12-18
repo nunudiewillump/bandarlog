@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -18,7 +19,7 @@ async function prepare(page: Page, width = 390, view = 'tasks') {
   const changes: Record<string, unknown>[] = [];
   await page.setViewportSize({ width, height: 844 });
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/health') return route.fulfill({ json: { ok: true, mail: 'development' } });
     if (path === '/api/me')
       return route.fulfill({
@@ -39,7 +40,7 @@ async function prepare(page: Page, width = 390, view = 'tasks') {
     }
     return route.fulfill({ status: 404, json: { error: 'Fuera del escenario aislado.' } });
   });
-  await page.goto('/acceso?view=' + view);
+  await page.goto(groupHome + '?view=' + view);
   await expect(page.locator('.app-shell')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await mkdir('artifacts/mobile-canopy', { recursive: true });

@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 for (const method of ['email', 'google'] as const) {
@@ -7,7 +8,7 @@ for (const method of ['email', 'google'] as const) {
     let authenticated = false;
     const passkeyRequests: string[] = [];
     await page.route('**/api/**', async (route) => {
-      const path = new URL(route.request().url()).pathname;
+      const path = apiPath(route.request().url());
       if (path.includes('/passkeys/')) {
         passkeyRequests.push(path);
         return route.fulfill({ status: 404, json: { error: 'Removed' } });
@@ -25,7 +26,7 @@ for (const method of ['email', 'google'] as const) {
       }
       if (path.endsWith('/auth/google/start')) {
         authenticated = true;
-        return route.fulfill({ status: 302, headers: { location: '/acceso' } });
+        return route.fulfill({ status: 302, headers: { location: groupHome } });
       }
       if (path.endsWith('/tutorial'))
         return route.fulfill({ json: { events: { tutorial_skipped: '2026-11-01T00:00:00Z' } } });
@@ -39,7 +40,7 @@ for (const method of ['email', 'google'] as const) {
       if (path.endsWith('/data')) return route.fulfill({ json: fixture.data });
       return route.fulfill({ json: [] });
     });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     if (method === 'email') {
       await page.getByLabel('Tu correo electrónico').fill('synthetic@example.test');
       await page.getByRole('button', { name: 'Recibir código', exact: true }).click();

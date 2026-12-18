@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { expect, test } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 
@@ -10,7 +11,7 @@ test('voluntary feedback from Perfil reaches the authorized platform inbox', asy
   const csrf = 'a'.repeat(64);
   await page.route('**/api/**', async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const path = apiPath(request.url());
     if (path === '/api/me')
       return route.fulfill({
         json: { user: fixture.user, csrf: 'fixture', productFeedbackEnabled: true, calendarSyncEnabled: true },
@@ -122,7 +123,7 @@ test('an optional follow-up survey opens from Inicio and sends explicit ratings'
   let submitted: unknown;
   await page.route('**/api/**', (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const path = apiPath(request.url());
     if (path === '/api/me')
       return route.fulfill({
         json: { user: fixture.user, csrf: 'fixture', productCampaignsEnabled: true },
@@ -142,7 +143,7 @@ test('an optional follow-up survey opens from Inicio and sends explicit ratings'
     return route.fulfill({ json: {} });
   });
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator('.home-notices > .home-notice').filter({
     has: page.getByRole('button', { name: 'Dar mi opinión' }),
   })).toBeVisible();
@@ -169,7 +170,7 @@ test('platform administration previews and versions a campaign and reads privacy
   let published: any;
   await page.route('**/api/platform/**', (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const path = apiPath(request.url());
     if (path.endsWith('/me'))
       return route.fulfill({
         json: { name: 'Administración', csrf, productFeedbackEnabled: true },

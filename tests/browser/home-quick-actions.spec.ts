@@ -1,3 +1,4 @@
+import { groupHome, apiPath } from '../fixtures/group-route';
 import { test, expect, type Page } from '@playwright/test';
 import { mobileFixture } from '../fixtures/mobile';
 import { mkdir } from 'node:fs/promises';
@@ -36,7 +37,7 @@ async function setup(
   let network = true;
   await page.setViewportSize({ width, height: 900 });
   await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const path = apiPath(route.request().url());
     if (path === '/api/me')
       return route.fulfill({ json: { user: fixture.user, csrf: 'synthetic-csrf' } });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
@@ -79,7 +80,7 @@ async function setup(
     }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/acceso');
+  await page.goto(groupHome);
   await expect(page.locator(width >= 768 ? '.desktop-focus' : '.mobile-focus')).toBeVisible();
   const notification = page.getByRole('button', { name: 'Ahora no', exact: true });
   if (await notification.count()) await notification.click();

@@ -1,3 +1,4 @@
+import { groupHome, groupBase, apiPath } from '../fixtures/group-route';
 import { test, expect } from '@playwright/test';
 import { renderMail } from '../../server/mail-template';
 import { mkdir } from 'node:fs/promises';
@@ -15,7 +16,7 @@ for (const width of [390, 1440]) {
     });
     await page.setViewportSize({ width, height: 844 });
     await page.route('**/api/**', async (route) => {
-      const path = new URL(route.request().url()).pathname;
+      const path = apiPath(route.request().url());
       if (path.endsWith('/auth/config'))
         return route.fulfill({
           json: { googleEnabled: false, group: { name: 'Grupo de prueba' } },
@@ -45,7 +46,7 @@ for (const width of [390, 1440]) {
       }
       return route.fulfill({ status: 404, json: { error: 'Fuera del caso' } });
     });
-    await page.goto('/acceso');
+    await page.goto(groupHome);
     await page.getByLabel('Tu correo electrónico').fill('one@example.test');
     await page.evaluate(() => {
       const button = document.querySelector<HTMLButtonElement>('form button.primary')!;
@@ -93,7 +94,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect.poll(() => verified).toBe(true);
     await expect
-      .poll(() => page.evaluate(() => sessionStorage.getItem('bandarlog:pending-access:')))
+      .poll(() => page.evaluate((base) => sessionStorage.getItem('bandarlog:pending-access:' + base), groupBase))
       .toBeNull();
   });
 }
