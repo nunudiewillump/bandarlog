@@ -253,6 +253,8 @@ BEGIN
  RETURN NEW;
 END $$;
 --> statement-breakpoint
+REVOKE ALL ON FUNCTION bandarlog_api.schedule_evaluation() FROM PUBLIC;
+--> statement-breakpoint
 CREATE TRIGGER evaluation_publication AFTER INSERT ON public.group_evaluation_assignments FOR EACH ROW EXECUTE FUNCTION bandarlog_api.schedule_evaluation();
 --> statement-breakpoint
 CREATE TRIGGER evaluation_rescheduled AFTER UPDATE ON public.group_evaluations FOR EACH ROW EXECUTE FUNCTION bandarlog_api.schedule_evaluation();

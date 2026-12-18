@@ -16,6 +16,16 @@ export async function exerciseServiceBoundary(owner: pg.Pool, url: string, secre
     'retired authentication capabilities are not executable',
   );
 
+  const scheduling = await owner.query(
+    `select tgname, has_function_privilege('bandarlog_group_app', tgfoid, 'EXECUTE') as direct
+     from pg_trigger where tgfoid = 'bandarlog_api.schedule_evaluation()'::regprocedure
+     and tgenabled in ('O', 'A') order by tgname`,
+  );
+  assert.deepEqual(scheduling.rows, [
+    { tgname: 'evaluation_publication', direct: false },
+    { tgname: 'evaluation_rescheduled', direct: false },
+  ]);
+
   const unsafe = await owner.query(
     `select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='bandarlog_api' and p.prosecdef and (not coalesce(p.proconfig @> array['search_path=pg_catalog'],false) or exists(select from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE'))`,
   );
