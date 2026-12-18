@@ -208,6 +208,16 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
 test('returning home clears the evaluation deep link across reloads', async ({ page }) => {
   const fixture = mobileFixture(1);
   fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
+  const privateId = 'd'.repeat(32);
+  const base = `/g/${privateId}`;
+  fixture.data.group = {
+    id: 'synthetic',
+    privateId,
+    name: 'Grupo Scout Ejemplo',
+    colorPrimary: '#276cae',
+    colorSecondary: '#f7c948',
+    plan: 'free',
+  };
   const item = {
     id: 'closed',
     title: 'Balance final',
@@ -216,10 +226,12 @@ test('returning home clears the evaluation deep link across reloads', async ({ p
     submittedAt: null,
   };
   await page.route('**/api/**', (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const { pathname } = new URL(route.request().url());
+    if (!pathname.startsWith(`${base}/api/`)) return route.abort();
+    const path = pathname.slice(base.length);
     if (path === '/api/me')
       return route.fulfill({
-        json: { user: fixture.user, csrf: 'fixture', groupEvaluationsEnabled: true },
+        json: { user: fixture.user, group: fixture.data.group, csrf: 'fixture', groupEvaluationsEnabled: true },
       });
     if (path === '/api/health') return route.fulfill({ json: { ok: true } });
     if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
@@ -231,12 +243,12 @@ test('returning home clears the evaluation deep link across reloads', async ({ p
     return route.fulfill({ json: [] });
   });
   await page.setViewportSize({ width: 390, height: 850 });
-  // The bare / serves the public landing page once navigation clears the query.
-  await page.goto('/acceso?evaluation=closed');
+  await page.goto(`${base}/?evaluation=closed`);
   const back = page.locator('.evaluations-list-actions').getByRole('button', { name: 'Volver a Inicio' });
   await back.click();
-  await expect(page).toHaveURL('/acceso');
+  await expect(page).toHaveURL(`${base}/`);
   await page.reload();
+  await expect(page).toHaveURL(`${base}/`);
   await expect(page.locator('.app-shell')).toBeVisible();
   await expect(back).toHaveCount(0);
 });
