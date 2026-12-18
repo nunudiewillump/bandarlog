@@ -138,7 +138,7 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
   await page.reload();
   const panel = page.locator('.evaluation-templates');
   await expect(panel.getByText('3 de 4 participantes han enviado su evaluación.')).toBeVisible();
-  await expect(panel.getByText('2 respuestas · 1 omitidas · Media 4')).toBeVisible();
+  await expect(panel.getByText('2 respuestas · 1 omitida · Media 4')).toBeVisible();
   await panel
     .getByLabel('Conclusiones de Coordinación')
     .fill('Confirmar el material antes de salir.');

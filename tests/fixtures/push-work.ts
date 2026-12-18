@@ -23,6 +23,15 @@ export async function exercisePushWork(db: any, owner: any) {
         nextAttemptAt: n === 0 ? null : new Date(Date.now() + 3600000).toISOString(),
       })),
     );
+    // Scheduled reminders must not compete with immediately executable work.
+    const reminder = group.id + '-reminder';
+    const scheduledAt = new Date(Date.now() + 86400000).toISOString();
+    await db.insert(s.pushOutbox).values({ id: reminder, userId, payload: '{}', scheduledAt });
+    const planned = await db.execute(
+      sql`select ready_at = scheduled_at as deferred from (${pendingPushWork}) work
+          join push_outbox using (id) where work.id = ${reminder}`,
+    );
+    assert.equal(planned.rows[0].deferred, true);
     const ready = () =>
       db.execute(
         sql`select id from (${pendingPushWork}) work where ready_at<=now() order by ready_at,id limit 100`,

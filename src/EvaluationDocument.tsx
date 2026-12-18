@@ -53,21 +53,21 @@ export function EvaluationStatistics({
         const stats = summary.questions[question.id];
         if (!stats) return null;
         const mean = evaluationMean(question.type, stats);
+        const omitted = (stats.submitted ?? summary.submitted) - stats.answered;
         return (
           <div key={question.id} className="evaluation-question">
             <h3>{question.label}</h3>
             <p>
-              {stats.answered} respuestas
-              {stats.submitted !== null &&
-                ' · ' + ((stats.submitted ?? summary.submitted) - stats.answered) + ' omitidas'}
+              {stats.answered} {stats.answered === 1 ? 'respuesta' : 'respuestas'}
+              {stats.submitted !== null && ` · ${omitted} ${omitted === 1 ? 'omitida' : 'omitidas'}`}
               {stats.assigned != null &&
                 stats.submitted != null &&
                 ' · ' +
                   (stats.assigned - stats.submitted) +
-                  ' pendientes' +
+                  (stats.assigned - stats.submitted === 1 ? ' pendiente' : ' pendientes') +
                   ' · ' +
                   (summary.assigned - stats.assigned) +
-                  ' no aplicables'}
+                  (summary.assigned - stats.assigned === 1 ? ' no aplicable' : ' no aplicables')}
               {mean !== null && ' · Media ' + number.format(mean)}
             </p>
             {stats.distribution.length > 0 && (

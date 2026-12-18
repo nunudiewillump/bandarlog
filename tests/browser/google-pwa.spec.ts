@@ -1,6 +1,18 @@
 import { groupHome, apiPath } from '../fixtures/group-route';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
+
+async function mockSignedOutGroup(page: Page) {
+  await page.route(groupHome + 'api/health', (route) =>
+    route.fulfill({ json: { ok: true } }),
+  );
+  await page.route(groupHome + 'api/me', (route) =>
+    route.fulfill({ status: 401, json: { error: 'Inicia sesión' } }),
+  );
+  await page.route(groupHome + 'api/auth/config', (route) =>
+    route.fulfill({ json: { googleEnabled: true, group: { name: 'Synthetic' } } }),
+  );
+}
 
 test('installed PWA keeps email access available when the OAuth window cannot open', async ({
   page,
@@ -9,10 +21,9 @@ test('installed PWA keeps email access available when the OAuth window cannot op
     Object.defineProperty(navigator, 'standalone', { value: true });
     window.open = () => null;
   });
-  await page.route('**/api/auth/config', (route) =>
-    route.fulfill({ json: { googleEnabled: true, group: { name: 'Synthetic' } } }),
-  );
+  await mockSignedOutGroup(page);
   await page.goto(groupHome);
+  await expect(page.getByLabel('Tu correo electrónico')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Utiliza el código de correo');
   await expect(page.getByRole('button', { name: 'Recibir código', exact: true })).toBeEnabled();
@@ -30,9 +41,7 @@ test('popup return stays in the PWA and retains additional email verification', 
     });
   });
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
-  await page.route('**/api/auth/config', (route) =>
-    route.fulfill({ json: { googleEnabled: true, group: { name: 'Synthetic' } } }),
-  );
+  await mockSignedOutGroup(page);
   let challenge = '';
   let exchanges = 0;
   await page.context().route(/\/api\/auth\/google\/start\?handoff_challenge=/, async (route) => {
