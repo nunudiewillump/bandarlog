@@ -1,3 +1,4 @@
+import {deadlineISO,deadlineDay} from "../src/deadline";
 import { randomUUID } from 'node:crypto';
 import { publicInfo } from '../shared/public-info';
 import { test, before, after } from 'node:test';
@@ -845,6 +846,14 @@ test('assigned evaluations use a published snapshot and allow one current respon
   assert.equal((await write('submission', 3, { [questionId]: false }, b)).status, 404);
   assert.deepEqual((await call(path, 'GET', undefined, a)).body.answers, updated.body.answers);
   assert.deepEqual((await call(root + '/pending', 'GET', undefined, a)).body, { id: null });
+  const beforeClose=(await call(managed,"GET",undefined,a)).body;
+  const close={action:"close",previous:beforeClose.dueAt,revision:beforeClose.revision};
+  const closed=await call(managed+"/deadline","PUT",close,a);
+  assert.equal(closed.status,200,JSON.stringify([close,closed.body]));
+  assert.equal((await call(managed+"/deadline","PUT",close,a)).status,409);
+  assert.equal((await call(managed,"GET",undefined,a)).body.summary.submitted,1);
+  assert.equal((await call(managed+"/annex","POST",{},b)).status,404);
+  assert.equal((await call(managed+"/people","GET",undefined,b)).status,404);
 
 });
 
@@ -921,18 +930,16 @@ test('close and evaluate assigns atomically and pauses the same draft on reopeni
   assert.equal(history[0].kind, 'closed');
   assert.deepEqual(history[0].evaluations, ['Balance general', 'Cierre con evaluación']);
   const deadline = '/api/group-evaluations/manage/' + evaluationId + '/deadline';
-  const dueAt = new Date(Date.now() + 172_800_000).toISOString();
-  const adjustment = { previous: evaluation.dueAt, dueAt, reason: 'Reunión aplazada' };
+  const dueAt = deadlineISO(deadlineDay(new Date(Date.now()+172800000).toISOString()));
+  const adjustment = { previous:evaluation.dueAt,dueAt,action:"deadline",revision:0 };
   assert.equal((await call(deadline, 'PUT', adjustment, b)).status, 409);
   assert.equal((await call(deadline, 'PUT', adjustment, a)).status, 200);
   assert.equal((await call(deadline, 'PUT', adjustment, a)).status, 409);
   const changes = (await call(deadline, 'GET', undefined, a)).body;
-  assert.equal(changes[0].reason, 'Reunión aplazada');
+  assert.equal(changes[0].reason, 'Cambio de plazo');
   assert.equal((await call('/api/group-evaluations/' + generalId, 'GET', undefined, a)).status, 200);
   const reminder = '/api/group-evaluations/manage/' + evaluationId + '/reminder';
-  assert.equal((await call(reminder, 'POST', {}, b)).status, 409);
-  assert.equal((await call(reminder, 'POST', {}, a)).body.queued, 1);
-  assert.equal((await call(reminder, 'POST', {}, a)).body.queued, 0);
+  assert.equal((await call(reminder,"POST",{},a)).status,404);
 
   const path = '/api/group-evaluations/' + evaluationId;
   const draft = { action: 'draft', revision: 0, answers: { [questionId]: false } };
@@ -966,7 +973,7 @@ test('product feedback requires a session and accepts only explicit contact and 
   assert.match(created.body.id, /^[a-f0-9-]{36}$/);
 });
 
-test('anonymous submission removes identified answers and collective mode requires one representative', async () => {
+test('new anonymous publication is rejected and collective mode requires one representative', async () => {
   const [a, b] = await evaluationGroupFixtures();
   const root = '/api/group-evaluations';
   const questionId = randomUUID();
@@ -986,18 +993,7 @@ test('anonymous submission removes identified answers and collective mode requir
   assert.equal((await call(root + '/' + collective.body.id, 'GET', undefined, a)).body.responseMode, 'collective');
   assert.equal((await call(root, 'POST', { ...evaluation, responseMode: 'collective', userIds: [a.userId, b.userId] }, a)).status, 400);
   const anonymous = await call(root, 'POST', { ...evaluation, responseMode: 'anonymous' }, a);
-  assert.equal(anonymous.status, 201);
-  const path = root + '/' + anonymous.body.id;
-  const draft = { action: 'draft', revision: 0, answers: { [questionId]: false } };
-  assert.equal((await call(path + '/response', 'PUT', draft, a)).status, 200);
-  const submission = await call(path + '/response', 'PUT', { ...draft, revision: 1, action: 'submission' }, a);
-  assert.equal(submission.status, 200);
-  assert.deepEqual(submission.body.answers, {});
-  const saved = await call(path, 'GET', undefined, a);
-  assert.equal(saved.body.responseMode, 'anonymous');
-  assert.deepEqual(saved.body.answers, {});
-  assert.ok(saved.body.submittedAt);
-  assert.equal((await call(path + '/response', 'PUT', { ...draft, revision: 2, action: 'submission' }, a)).status, 409);
+  assert.equal(anonymous.status,400);
 });
 
 test('one project questionnaire exposes only the assigned commission sections', async () => {

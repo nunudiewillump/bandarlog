@@ -6,6 +6,7 @@ export const preferenceSchema = z.object({
   adminGuidePreview: z.boolean().default(false),
   forestEffects: z.boolean().default(true),
   notifications: z.boolean().default(true),
+  evaluations: z.boolean().default(true),
   weekly: z.boolean().default(true),
   creation: z.boolean().default(true),
   updates: z.boolean().default(true),

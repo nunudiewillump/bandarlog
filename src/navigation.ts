@@ -3,6 +3,7 @@ const views = new Set([
   'home',
   'tasks',
   'projects',
+  'evaluations',
   'commissions',
   'people',
   'alerts',
@@ -24,6 +25,7 @@ export function readNavigation(search: string) {
   );
   return {
     view: views.has(requested) ? requested : 'home',
+    evaluation:params.get('evaluation')||'',
     project,
     commission,
     task: params.get('task') || '',

@@ -338,6 +338,7 @@ export const mutationReceipts = pgTable('mutation_receipts', {
   response: text().notNull(),
 });
 export const pushOutbox = pgTable('push_outbox', {
+  scheduledAt: timestamp("scheduled_at",{withTimezone:true,mode:"string"}),
   groupId: groupColumn(),
   id: text().primaryKey(),
   userId: text('user_id')
@@ -453,6 +454,9 @@ export const groupEvaluations = pgTable('group_evaluations', {
   publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`),
   title: text().notNull(),
   dueAt: timestamp('due_at', { withTimezone: true, mode: 'string' }).notNull(),
+  frozenAt: timestamp("frozen_at",{withTimezone:true,mode:"string"}),
+  cancelledAt: timestamp("cancelled_at",{withTimezone:true,mode:"string"}),
+  noticeRevision: integer("notice_revision").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.groupId, t.id] })]);
 
 export const groupEvaluationAssignments = pgTable('group_evaluation_assignments', {

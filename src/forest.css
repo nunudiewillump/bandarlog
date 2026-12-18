@@ -1016,3 +1016,13 @@
 }
 
 .recovery-codes code { font-size: .8rem; overflow-wrap: anywhere; }
+.bottom-nav:has(button:nth-child(5)) {
+  grid-template-columns: .8fr 1fr 1.1fr 1.35fr 1.2fr;
+}
+.bottom-nav .eval-short { display:none }
+@media(max-width:480px){
+  .bottom-nav:has(button:nth-child(5)) button span {font-size:clamp(10px,2.8vw,12px)}
+  .bottom-nav .eval-full {display:none}
+  .bottom-nav .eval-short {display:inline}
+  .bottom-nav:has(button:nth-child(5)) {grid-template-columns:.75fr 1.1fr 1fr 1fr 1.15fr}
+}

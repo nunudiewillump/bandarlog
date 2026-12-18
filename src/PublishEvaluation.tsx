@@ -35,11 +35,8 @@ function LegacyPublication({
   const limit = responseMode === 'collective' ? 1 : 100;
   const [title, setTitle] = useState(template.title);
   const [revision, setRevision] = useState(versions[0]?.revision ?? 0);
-  const [day, setDay] = useState(() => {
-    if (!projectId) return '';
-    const today = deadlineDay(new Date().toISOString());
-    return new Date(Date.parse(today + 'T00:00:00Z') + 7 * 86_400_000).toISOString().slice(0, 10);
-  });
+  const [day, setDay] = useState('');
+  const publicationId = useRef(crypto.randomUUID());
   const [manualSectionMode, setSectionMode] = useState(false);
   const currentVersion = versions.find((item) => item.revision === revision);
   const requiresCommission = currentVersion?.requiresCommission;
@@ -155,7 +152,11 @@ function LegacyPublication({
                 : { action: 'close-and-evaluate-many', evaluations },
             );
             onClosed?.();
-          } else await api('/group-evaluations', 'POST', evaluation);
+          } else
+            await api('/group-evaluations', 'POST', {
+              ...evaluation,
+              publicationId: publicationId.current,
+            });
           setPublished(true);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : 'Inténtalo de nuevo.');
@@ -170,6 +171,12 @@ function LegacyPublication({
         <p role="status">
           {projectId ? 'Proyecto cerrado. ' : ''}Evaluación publicada. Las personas asignadas pueden
           abrirla en Inicio.
+        </p>
+      )}
+      {!published && day && (
+        <p>
+          {title} · {template.title} · {responseMode === 'collective' ? 'Colectiva' : 'Individual'}{' '}
+          · {recipients.length} participantes · Cierre {day}
         </p>
       )}
       <div className="evaluation-controls">
@@ -190,7 +197,7 @@ function LegacyPublication({
               !sectionSelectionValid
             }
           >
-            {saving ? 'Publicando…' : projectId ? 'Cerrar y evaluar' : 'Publicar'}
+            {saving ? 'Publicando…' : projectId ? 'Cerrar y evaluar' : 'Publicar evaluación'}
           </button>
         )}
       </div>
@@ -253,7 +260,7 @@ function LegacyPublication({
                   }}
                 >
                   <option value="identified">Individual identificada</option>
-                  <option value="anonymous">Individual anónima</option>
+
                   <option value="collective">Colectiva</option>
                 </select>
               </label>
@@ -368,11 +375,9 @@ function LegacyPublication({
                   {recipients.length} de {limit}
                 </legend>
                 <p>
-                  {responseMode === 'anonymous'
-                    ? 'El envío se separa de la cuenta. Los resultados se ocultan si hay menos de cinco respuestas.'
-                    : responseMode === 'collective'
-                      ? 'Una persona enviará la respuesta consensuada por el equipo.'
-                      : 'Las respuestas serán identificadas.'}
+                  {responseMode === 'collective'
+                    ? 'Una persona enviará la respuesta consensuada por el equipo.'
+                    : 'Las respuestas serán identificadas.'}
                 </p>
                 <label>
                   Buscar participantes
@@ -479,10 +484,8 @@ function ProjectPublication({
 }: PublicationProps & { targetProject: string }) {
   const [title, setTitle] = useState(template.title);
   const [revision, setRevision] = useState(versions[0]?.revision ?? 0);
-  const [day, setDay] = useState(() =>
-    new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
-  );
-  const [responseMode, setMode] = useState('identified');
+  const [day, setDay] = useState('');
+  const responseMode = 'identified';
   const [recipients, setRecipients] = useState('project');
   const [pickedCommissions, setCommissions] = useState<string[]>([]);
   const [userIds, setUsers] = useState<string[]>([]);
@@ -648,13 +651,7 @@ function ProjectPublication({
               onChange={(event) => setDay(event.target.value)}
             />
           </label>
-          <label>
-            Modalidad de respuesta
-            <select value={responseMode} onChange={(event) => setMode(event.target.value)}>
-              <option value="identified">Individual identificada</option>
-              <option value="anonymous">Individual anónima</option>
-            </select>
-          </label>
+          <p>Respuesta individual identificada</p>
           <label>
             Destinatarios
             <select value={recipients} onChange={(event) => setRecipients(event.target.value)}>
@@ -737,6 +734,9 @@ function ProjectPublication({
             <section className="evaluation-section" aria-label="Previsualización">
               <h2>Previsualización</h2>
               <p>
+                {title} · {template.title} · {projects.find((p) => p.id === targetProject)?.name}
+              </p>
+              <p>
                 {reviewed.participants.length} participantes únicos ·{' '}
                 {reviewed.commissions.filter(({ participants }) => participants > 0).length}{' '}
                 comisiones evaluadas
@@ -745,10 +745,7 @@ function ProjectPublication({
                 {reviewed.generalQuestions} preguntas generales · Entre {reviewed.minQuestions} y{' '}
                 {reviewed.maxQuestions} preguntas por persona
               </p>
-              <p>
-                {responseMode === 'anonymous' ? 'Individual anónima' : 'Individual identificada'} ·
-                Fecha límite {day}
-              </p>
+              <p>Individual identificada · Fecha límite {day}</p>
               {reviewed.emptyCommissions.length > 0 && (
                 <p>Comisiones sin participantes activos · {reviewed.emptyCommissions.join(', ')}</p>
               )}
@@ -776,7 +773,7 @@ function ProjectPublication({
                 ? 'Revisar asignación'
                 : projectId
                   ? 'Cerrar y evaluar'
-                  : 'Publicar'}
+                  : 'Publicar evaluación'}
           </button>
         </fieldset>
       )}

@@ -14,6 +14,7 @@ type Entry = {
   dueAt: string;
   open: boolean;
   paused?: boolean;
+  cancelledAt?: string;
   responseMode?: 'identified' | 'anonymous' | 'collective';
   submittedAt: string | null;
 };
@@ -39,7 +40,15 @@ const canEdit = (item: Omit<Entry, 'id'>) =>
   item.open && (!item.submittedAt || item.responseMode !== 'anonymous');
 
 const statusOf = (item: Omit<Entry, 'id'>) =>
-  item.submittedAt ? 'Enviada' : item.paused ? 'Pausada' : item.open ? 'Pendiente' : 'Cerrada';
+  item.cancelledAt
+    ? 'Cancelada'
+    : item.submittedAt
+      ? 'Enviada'
+      : item.paused
+        ? 'Pausada'
+        : item.open
+          ? 'Pendiente'
+          : 'Cerrada';
 
 const visibleChoiceLimit = 6;
 const visibleScaleLimit = 11;
@@ -415,6 +424,12 @@ export default function GroupEvaluations({
         <>
           <div className="evaluation-context">
             <time dateTime={detail.dueAt}>Hasta el {deadline.format(new Date(detail.dueAt))}</time>
+            {detail.responseMode !== 'anonymous' && (
+              <p>
+                Administración y Coordinación podrán consultar tus respuestas identificadas tras el
+                cierre.
+              </p>
+            )}
             {detail.responseMode === 'anonymous' && !detail.submittedAt && <p>Respuesta anónima</p>}
             {detail.responseMode === 'collective' && <p>Respuesta de equipo</p>}
             {detail.structure.description && <p>{detail.structure.description}</p>}

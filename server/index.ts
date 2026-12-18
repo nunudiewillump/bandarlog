@@ -499,13 +499,22 @@ async function deliverPlatformNow() {
 const sending = new Set();
 const pushing = new Set();
 type PushBatch = Pick<typeof s.pushOutbox.$inferSelect, 'id' | 'userId' | 'payload'>[];
+async function evaluationAllowed(event:{evaluation:string;user:string;revision:number},email?:string){
+  if(process.env.GROUP_EVALUATIONS_ENABLED!=='true') return false;
+  const {rows}=await db.execute(sql`select bandarlog_api.can_deliver_evaluation(${event.evaluation},${event.user},${event.revision},${email??null}) as allowed`);
+  return rows[0]?.allowed===true;
+}
 async function deliverPush(pending: PushBatch) {
   const key = groupContext.getStore()!.id;
   if (pushing.has(key)) return;
   pushing.add(key);
   try {
     for (const entry of pending) {
-      if (await push.send(entry.userId, JSON.parse(entry.payload), entry.id))
+      const payload=JSON.parse(entry.payload);
+      const {title,body,tag}=payload;
+      const skip=payload.evaluation && (payload.user!==entry.userId || !await evaluationAllowed(payload));
+      const message=payload.evaluation ? {title,body,tag,url:canonicalGroupPath()+"/?evaluation="+encodeURIComponent(payload.evaluation)}:payload;
+      if (skip || await push.send(entry.userId, message, entry.id))
         await db.update(s.pushOutbox).set({ sentAt: now() }).where(eq(s.pushOutbox.id, entry.id));
     }
   } finally {
@@ -572,15 +581,20 @@ El enlace caduca en 10 minutos. La invitación está disponible durante 7 días;
             continue;
           }
         }
+        const event=m.body.startsWith('evaluation-v2:')?JSON.parse(m.body.slice('evaluation-v2:'.length)):null;
+        if(m.body==='evaluation-reminder-v1:' || (event && !await evaluationAllowed(event,m.email))){
+          await db.update(s.notifications).set({status:'cancelled',leaseId:null,leaseUntil:null,nextAttemptAt:null}).where(and(eq(s.notifications.id,m.id),eq(s.notifications.leaseId,lease)));
+          continue;
+        }
         const content = m.body.startsWith('task-event-v1:')
           ? (() => {
               const v = JSON.parse(m.body.slice('task-event-v1:'.length));
               return taskMessage(v.t, v.c, v.p, v.user, v.rows, v.subject, v.event);
             })()
-          : m.body === 'evaluation-reminder-v1:'
+          : event
             ? {
-                subject: 'Evaluación pendiente · Bandarlog',
-                body: 'Tienes una evaluación pendiente. Entra en Mis evaluaciones desde Inicio.\n\n' + groupUrl(appUrl),
+                subject: m.subject,
+                body: 'Tienes una evaluación pendiente. Entra en Mis evaluaciones desde Inicio.\n\n' + groupUrl(appUrl)+'?evaluation='+encodeURIComponent(event.evaluation),
                 html: '',
               }
             : m.body === 'product-survey-reminder-v1:'
@@ -1514,7 +1528,7 @@ const evaluationTemplatesEnabled = process.env.EVALUATION_TEMPLATES_ENABLED === 
 if (evaluationTemplatesEnabled)
   app.use('/api/evaluation-templates', evaluationTemplateRoutes(db));
 const groupEvaluationsEnabled = process.env.GROUP_EVALUATIONS_ENABLED === 'true';
-if (groupEvaluationsEnabled) app.use('/api/group-evaluations', groupEvaluationRoutes(db));
+if (groupEvaluationsEnabled) app.use('/api/group-evaluations', groupEvaluationRoutes(db,()=>void deliver()));
 const productFeedbackEnabled = process.env.PRODUCT_FEEDBACK_ENABLED === 'true';
 const productCampaignsEnabled = process.env.PRODUCT_CAMPAIGNS_ENABLED === 'true';
 if (productCampaignsEnabled) app.post('/api/product-survey',
@@ -1565,15 +1579,6 @@ if (productFeedbackEnabled) app.post('/api/product-feedback',
     r.status(201).json(result);
   },
 );
-if (groupEvaluationsEnabled) app.post('/api/group-evaluations/manage/:id/reminder', async (q,r) => {
-  if (!globalManage(r.locals.user)) fail(403, 'Solo Coordinación y Administración pueden recordar evaluaciones.');
-  const evaluationId = z.uuid().parse(q.params.id);
-  const result = await db.execute(sql`select bandarlog_api.queue_group_evaluation_reminder(${evaluationId}) as count`);
-  const queued = result.rows[0]?.count;
-  if (queued === null) fail(409, 'La evaluación no está disponible para recordatorios.');
-  if (typeof queued === 'number' && queued > 0) void deliver();
-  r.json({ queued });
-});
 async function adoptionState(userId: string): Promise<AdoptionState> {
   const result = await db.execute(sql`select bandarlog_api.adoption_state(${userId}) as value`);
   return result.rows[0].value as AdoptionState;
@@ -2127,6 +2132,7 @@ app.patch('/api/profile', async (q, r) => {
         forestEffects: z.boolean().optional(),
         adminGuideCompleted: z.boolean().optional(),
         notifications: z.boolean().optional(),
+        evaluations:z.boolean().optional(),
         weekly: z.boolean().optional(),
         creation: z.boolean().optional(),
         updates: z.boolean().optional(),
@@ -2574,6 +2580,7 @@ if (groupEvaluationsEnabled) {
         ...(action === 'close-and-evaluate-many' ? { evaluationIds } : { evaluationId: evaluationIds[0] }),
       };
     });
+    void deliver();
     r.json(result);
   });
 }

@@ -1,3 +1,4 @@
+import { mobileFixture } from '../fixtures/mobile';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
@@ -110,19 +111,19 @@ async function capture(page: Page, filename: string, fullPage = false) {
 }
 
 async function templates(page: Page) {
-  await page.goto(base + '/?view=projects');
-  await page.getByRole('button', { name: 'Plantillas de evaluación' }).click();
+  await page.goto(base + '/?view=evaluations&evaluation=templates');
 }
 
 async function history(page: Page) {
-  await templates(page);
-  await page.getByRole('combobox', { name: 'Opciones de plantillas' }).click();
-  await page.getByRole('option', { name: 'Histórico y resultados' }).click();
+  await page.goto(base + '/?view=evaluations');
 }
 
 async function result(page: Page, title: string) {
-  await page.getByRole('combobox', { name: 'Opciones de ' + title, exact: true }).click();
-  await page.getByRole('option', { name: 'Ver resultados' }).click();
+  await page
+    .locator('.evaluation-template-list li')
+    .filter({ has: page.getByText(title, { exact: true }) })
+    .getByRole('button', { name: 'Ver evaluación' })
+    .click();
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
 }
 
@@ -136,6 +137,7 @@ test('project publication, membership expansion, snapshot and draft in the runni
   await page.getByRole('combobox', { name: 'Acciones de Evaluación habitual' }).click();
   await page.getByRole('option', { name: 'Asignar evaluación' }).click();
   await page.getByLabel('Proyecto asociado').selectOption({ label: 'Campamento de verano' });
+  await page.getByLabel('Último día para responder').fill('2099-06-25');
   await expect(page.getByLabel('Destinatarios')).toHaveValue('project');
   await capture(page, '01-asignacion-1440');
   await page.getByRole('button', { name: 'Revisar asignación' }).click();
@@ -149,7 +151,7 @@ test('project publication, membership expansion, snapshot and draft in the runni
   await capture(page, '02-previsualizacion-1440', true);
   await page.getByLabel('Título de la evaluación').fill('Campamento · publicación abierta');
   await page.getByRole('button', { name: 'Revisar asignación' }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await page.getByRole('button', { name: 'Publicar evaluación', exact: true }).click();
   await expect(page.getByText('Evaluación publicada.', { exact: true })).toBeVisible();
 
   const active = await admin.request.get(
@@ -490,9 +492,8 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
     expect(annexResponse.ok()).toBeTruthy();
     const annex: EvaluationAnnex = (await annexResponse.json()).answers;
     if (index === 101) {
-      expect(annex).toHaveLength(32);
-      expect(annex.filter(({ submitted }) => submitted === false)).toHaveLength(4);
-      expect(annex.find(({ name }) => name === 'Persona ficticia 08')?.answers).toEqual({});
+      expect(annex).toHaveLength(28);
+      expect(annex.some((a) => a.name === 'Persona ficticia 08')).toBe(false);
     }
     const expected = new Map(
       annex.flatMap(({ answers }, index) =>
@@ -529,17 +530,15 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
       await material.click();
       await capture(page, '07-comision-80-participantes-1280', true);
     }
-    await page.getByRole('combobox', { name: 'Opciones del informe' }).click();
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('option', { name: 'Vista previa y PDF' }).click();
+    await page.getByRole('button', { name: 'Exportar PDF consolidado' }).click();
     await expect(page.getByRole('heading', { name: 'Resumen ejecutivo' })).toBeVisible({
       timeout: 20_000,
     });
     if (index === 101 || index === 102) {
       const material = page.getByRole('region', { name: 'Comisión Material' });
       await expect(
-        material.getByRole('list', { name: 'Personas asignadas a Material' }).getByRole('listitem'),
-      ).toHaveCount(index === 102 ? 80 : 10);
+        material.getByRole('list', { name: 'Personas asignadas a Material' }),
+      ).toHaveCount(0);
       await expect(material.locator('.commission-icon')).toBeVisible();
       await expect(material.getByRole('heading', { name: 'Respuestas abiertas' })).toBeVisible();
       if (output) {
@@ -558,25 +557,17 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
       })),
     );
     expect(printedHeaders).toHaveLength(
-      1 + report.summary.scopes.filter(({ id }: { id: string | null }) => id !== null).length,
+      1 +
+        report.summary.scopes.filter(
+          ({ id, assigned }: { id: string | null; assigned: number }) =>
+            id !== null && assigned > 0,
+        ).length,
     );
     for (const header of printedHeaders) {
       expect(header.name).toBe('Grupo Scout de Pruebas');
       expect(header.bands).toMatch(/135deg.*rgb\(39, 108, 174\).*rgb\(247, 201, 72\)/);
     }
-    const presented = await page
-      .locator('.evaluation-print [data-answer]')
-      .evaluateAll((nodes) =>
-        nodes.map(
-          (node) =>
-            [
-              node.getAttribute('data-person') + '|' + node.getAttribute('data-question'),
-              node.getAttribute('data-answer'),
-            ] as const,
-        ),
-      );
-    expect(presented).toHaveLength(expected.size);
-    expect(new Map(presented)).toEqual(expected);
+    await expect(page.locator('.evaluation-print [data-person]')).toHaveCount(0);
     const pdfStart = performance.now();
     const path = join(output ?? directory, filename + '.pdf');
     await page.pdf({ path, preferCSSPageSize: true, printBackground: true });
@@ -597,21 +588,12 @@ test('results, audited annex and complete PDFs rendered by Chromium', async ({ b
     );
     const text = lines
       .filter((line) => line && !coverLabels.has(line) && !/^\d+ \/ \d+$/.test(line))
-      .join(' ');
-    const matrix = await page
-      .locator('.evaluation-print .evaluation-matrix tbody tr')
-      .evaluateAll((rows) =>
-        rows.map((row) =>
-          Array.from(row.children)
-            .map((cell) => cell.textContent?.trim())
-            .join(' ')
-            .replace(/\s+/g, ' '),
-        ),
-      );
-    expect(lines.filter((line) => /^\d+\. /.test(line)).sort()).toEqual(matrix.sort());
+      .join(' ')
+      .replaceAll('Bandarlog Grupo Scout de Pruebas ', '');
+    expect(raw).not.toMatch(/Persona ficticia|P0[1-9]\b|Anexo de respuestas/);
     const destinations = execFileSync('pdfinfo', ['-dests', path], { encoding: 'utf8' });
     expect(destinations).toContain('-results');
-    expect(destinations).toContain('-matrix');
+    expect(destinations).not.toContain('-matrix');
     expect(destinations).toContain('-open');
     expect(destinations).toContain('-commission-0');
     for (const answer of expected.values()) {
@@ -668,12 +650,25 @@ test('same historical PDF workload before and after the compact layout', async (
   async function benchmark(option: string, version: string) {
     const context = await session(browser, 0, 1440);
     const page = await context.newPage();
-    await history(page);
-    await result(page, 'Control histórico de rendimiento');
-    await page.getByRole('combobox', { name: 'Opciones del informe' }).click();
-    page.once('dialog', (dialog) => dialog.accept());
+    if (version === 'compacto') {
+      await history(page);
+      await result(page, 'Control histórico de rendimiento');
+    } else {
+      await page.goto(base + '/?view=projects');
+      await page.getByRole('button', { name: 'Plantillas de evaluación' }).click();
+      await page.getByRole('combobox', { name: 'Opciones de plantillas' }).click();
+      await page.getByRole('option', { name: 'Histórico y resultados' }).click();
+      await page
+        .getByRole('combobox', { name: 'Opciones de Control histórico de rendimiento' })
+        .click();
+      await page.getByRole('option', { name: 'Ver resultados' }).click();
+      await page.getByRole('combobox', { name: 'Opciones del informe' }).click();
+      page.once('dialog', (dialog) => dialog.accept());
+    }
     const start = performance.now();
-    await page.getByRole('option', { name: option }).click();
+    if (version === 'compacto')
+      await page.getByRole('button', { name: 'Exportar PDF consolidado' }).click();
+    else await page.getByRole('option', { name: option }).click();
     await page.getByRole('button', { name: 'Imprimir o guardar PDF' }).waitFor();
     await page.emulateMedia({ media: 'print' });
     const path = join(directory, 'control-' + version + '.pdf');
@@ -710,4 +705,82 @@ test('same historical PDF workload before and after the compact layout', async (
     join(output!, 'comparativa-pdf.json'),
     JSON.stringify([previous, compact], null, 2) + '\n',
   );
+});
+
+test('PDF shows only the latest closed figures, including reopened and collective evaluations', async ({
+  page,
+}) => {
+  const fixture = mobileFixture(1);
+  fixture.user.role = 'admin';
+  fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
+  test.setTimeout(90000);
+  const cases = [
+    [5, 5],
+    [25, 25],
+    [60, 60],
+    [1, 1],
+    [0, 5],
+    [15, 20],
+    [18, 20],
+  ];
+  let assigned = 0,
+    submitted = 0;
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/me')
+      return route.fulfill({
+        json: {
+          user: fixture.user,
+          csrf: 'test',
+          groupEvaluationsEnabled: true,
+          evaluationTemplatesEnabled: true,
+        },
+      });
+    if (path === '/api/data') return route.fulfill({ json: fixture.summary() });
+    if (path === '/api/tutorial')
+      return route.fulfill({ json: { events: { tutorial_skipped: '2026-01-01T00:00:00Z' } } });
+    if (path.endsWith('/manage/sample'))
+      return route.fulfill({
+        json: {
+          title: 'Balance de ronda',
+          templateRevision: 1,
+          responseMode: assigned === 1 ? 'collective' : 'identified',
+          participation: { assigned, submitted: assigned === 20 ? 18 : submitted },
+          open: submitted === 15,
+          frozenAt: submitted === 15 ? '2026-01-01T12:00:00Z' : null,
+          dueAt: '2099-12-01T12:00:00Z',
+          cutoff: '2026-01-01T12:00:00Z',
+          structure: {
+            sections: [
+              {
+                id: 's',
+                title: 'General',
+                questions: [{ id: 'q', label: '¿Qué conservarías?', type: 'longText' }],
+              },
+            ],
+          },
+          summary: {
+            assigned,
+            submitted,
+            questions: { q: { answered: submitted, distribution: [] } },
+            openAnswers: { q: Array.from({ length: submitted }, (_, i) => 'Propuesta ' + (i + 1)) },
+          },
+        },
+      });
+    return route.fulfill({ json: {} });
+  });
+  for ([submitted, assigned] of cases) {
+    await page.goto('/?view=evaluations&evaluation=sample');
+    await page.getByRole('button', { name: 'Exportar PDF consolidado' }).click();
+    await page.emulateMedia({ media: 'print' });
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const text = execFileSync('pdftotext', ['-', '-'], { input: pdf, encoding: 'utf8' }).replace(
+      /\s+/g,
+      ' ',
+    );
+    expect(text).toContain(submitted + ' de ' + assigned + ' participantes');
+    expect(text.match(/Propuesta \d+/g) ?? []).toHaveLength(submitted);
+    expect(text).not.toMatch(/P0\d|Anexo de respuestas|2099/);
+    await page.emulateMedia({ media: 'screen' });
+  }
 });

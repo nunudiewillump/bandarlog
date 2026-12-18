@@ -4,7 +4,7 @@ import { mobileFixture } from '../fixtures/mobile';
 
 test('coordination consults closed results and saves a conclusion', async ({ page }) => {
   const fixture = mobileFixture(1);
-  fixture.user.role = 'admin';
+  fixture.user.role = 'coordination';
   fixture.data.group = {
     id: 'synthetic',
     privateId: 'synthetic',
@@ -16,6 +16,8 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
   fixture.user.onboardingCompletedAt = '2026-01-01T00:00:00Z';
   const item = {
     id: 'example',
+    participation: { assigned: 4, submitted: 3 },
+    cutoff: '2026-11-20T18:00:00Z',
     title: 'Balance del campamento',
     templateRevision: 2,
     templateId: 'template',
@@ -81,7 +83,8 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
     }
     if (path.endsWith('/manage/example/actions')) {
       action = route.request().postDataJSON();
-      fixture.data.tasks.push(linkedTask);
+      if (!fixture.data.tasks.some((t) => t.id === linkedTask.id))
+        fixture.data.tasks.push(linkedTask);
       return route.fulfill({ status: 201, json: { id: linkedTask.id } });
     }
     if (path.endsWith('/manage/task/' + linkedTask.id))
@@ -96,10 +99,25 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
     return route.fulfill({ json: { items: [], next: null } });
   });
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto('/?view=projects');
-  await page.getByRole('button', { name: 'Plantillas de evaluación' }).click();
-  await page.getByRole('combobox', { name: 'Opciones de plantillas' }).click();
-  await page.getByRole('option', { name: 'Histórico y resultados' }).click();
+  await page.goto('/?view=evaluations');
+  await expect(page.getByRole('heading', { name: 'Evaluaciones', exact: true })).toBeVisible();
+  for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [390, 844],
+    [412, 915],
+    [768, 1024],
+    [1366, 768],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (process.env.EVALUATION_PDF_DIR && [390, 1366].includes(width))
+      await page.screenshot({
+        path: process.env.EVALUATION_PDF_DIR + '/evaluaciones-' + width + '.png',
+      });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel('Estado', { exact: true }).selectOption('closed');
   await expect.poll(() => historyStatus).toBe('closed');
   await page.getByRole('checkbox', { name: 'Incluir en memoria: Balance del campamento' }).check();
@@ -116,26 +134,28 @@ test('coordination consults closed results and saves a conclusion', async ({ pag
   );
   await page.getByRole('button', { name: 'Volver', exact: true }).click();
 
-  await page.getByRole('combobox', { name: 'Opciones de Balance del campamento' }).click();
-  await page.getByRole('option', { name: 'Ver resultados' }).click();
+  await page.getByRole('button', { name: 'Ver evaluación' }).first().click();
+  await page.reload();
   const panel = page.locator('.evaluation-templates');
   await expect(panel.getByText('3 de 4 participantes han enviado su evaluación.')).toBeVisible();
   await expect(panel.getByText('2 respuestas · 1 omitidas · Media 4')).toBeVisible();
-  await expect(panel.getByRole('button')).toHaveCount(2);
   await panel
     .getByLabel('Conclusiones de Coordinación')
     .fill('Confirmar el material antes de salir.');
   await panel.getByRole('button', { name: 'Guardar conclusiones' }).click();
   await expect(panel.getByRole('status')).toHaveText('Conclusiones guardadas.');
-  await panel.getByRole('combobox', { name: 'Opciones del informe' }).click();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('option', { name: 'Vista previa y PDF' }).click();
+  await panel.getByRole('button', { name: 'Consultar respuestas individuales' }).click();
+  await panel
+    .locator('details')
+    .filter({ hasText: 'Persona de prueba' })
+    .locator('summary')
+    .click();
   await expect(panel.getByText('Persona de prueba', { exact: true })).toBeVisible();
-  await panel.getByRole('button', { name: 'Volver', exact: true }).click();
 
   expect(conclusion).toEqual({ body: 'Confirmar el material antes de salir.', revision: 0 });
-  await panel.getByRole('combobox', { name: 'Opciones del informe' }).click();
-  await page.getByRole('option', { name: 'PDF de resultados agregados' }).click();
+  await panel.getByRole('button', { name: 'Exportar PDF consolidado' }).click();
+  await expect(panel.getByText('Persona de prueba')).toHaveCount(0);
   await expect(panel.getByText('Grupo Scout Ejemplo')).toBeVisible();
   await expect(panel.getByText('Confirmar el material antes de salir.')).toBeVisible();
   await expect(panel.getByRole('button')).toHaveCount(2);

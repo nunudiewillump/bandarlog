@@ -8,6 +8,7 @@ import './evaluation-document.css';
 
 type Distribution = { value: string | number | boolean; count: number };
 export type EvaluationSummary = {
+  openAnswers?: Record<string, Answer[]> | null;
   assigned: number;
   submitted: number;
   questions: Record<
@@ -106,7 +107,7 @@ export type EvaluationReport = {
 
 export function EvaluationDocument({
   report,
-  annex,
+
   summary,
   group,
   commissions,
@@ -114,7 +115,7 @@ export function EvaluationDocument({
 }: {
   report: EvaluationReport;
   summary: EvaluationSummary;
-  annex?: EvaluationAnnex;
+
   group?: ScoutGroup;
   commissions?: Commission[];
   onBack: () => void;
@@ -122,7 +123,7 @@ export function EvaluationDocument({
   const [cover, setCover] = useState(true);
   const [charts, setCharts] = useState(true);
   const [actions, setActions] = useState(true);
-  const [individual, setIndividual] = useState(Boolean(annex));
+
   const [selectedScopes, setSelectedScopes] = useState<string[]>();
   const scopes = evaluationScopes(report.structure);
   return (
@@ -153,16 +154,7 @@ export function EvaluationDocument({
           />{' '}
           Acciones de mejora
         </label>
-        {annex && (
-          <label>
-            <input
-              type="checkbox"
-              checked={individual}
-              onChange={(event) => setIndividual(event.target.checked)}
-            />{' '}
-            Respuestas individuales
-          </label>
-        )}
+
         {scopes.length > 1 && (
           <details>
             <summary>Ámbitos incluidos</summary>
@@ -190,7 +182,7 @@ export function EvaluationDocument({
         group={group}
         commissions={commissions}
         summary={summary}
-        annex={individual ? annex : undefined}
+
         selectedScopes={selectedScopes}
         cover={cover}
         charts={charts}
@@ -237,7 +229,8 @@ export function evaluationScopes(structure: EvaluationResponseStructure) {
   return [...scopes.values()];
 }
 
-const openQuestion = ({ type }: Question) => ['shortText', 'longText', 'tags'].includes(type);
+const openQuestion = ({ type }: Question) =>
+  ['shortText', 'longText', 'tags', 'date'].includes(type);
 const printable = (answer: Answer) =>
   typeof answer === 'boolean'
     ? answer
@@ -246,19 +239,12 @@ const printable = (answer: Answer) =>
     : Array.isArray(answer)
       ? answer.join(', ')
       : String(answer);
-const optionCode = (index: number) => String.fromCharCode(65 + index);
-const matrixValue = (question: Question, value: Answer) =>
-  'options' in question
-    ? (Array.isArray(value) ? value : [value])
-        .map((entry) => optionCode(question.options.indexOf(String(entry))))
-        .join('')
-    : printable(value);
 
 function EvaluationReportContent({
   report,
   group,
   summary,
-  annex,
+
   commissions = [],
   selectedScopes,
   cover = true,
@@ -268,7 +254,7 @@ function EvaluationReportContent({
   report: EvaluationReport;
   group?: ScoutGroup;
   summary: EvaluationSummary;
-  annex?: EvaluationAnnex;
+
   commissions?: Commission[];
   selectedScopes?: string[];
   cover?: boolean;
@@ -279,51 +265,16 @@ function EvaluationReportContent({
   const scopes = evaluationScopes(report.structure).filter(
     ({ key }) => !selectedScopes || selectedScopes.includes(key),
   );
-  const selectedSections = new Set(scopes.flatMap(({ sections }) => sections.map(({ id }) => id)));
-  const roster = annex
-    ?.map((row, index) => ({
-      ...row,
-      code: 'P' + String(index + 1).padStart(Math.max(2, String(annex.length).length), '0'),
-      applies: row.sectionIds ? new Set(row.sectionIds) : null,
-    }))
-    .filter(({ applies }) => !applies || [...applies].some((id) => selectedSections.has(id)));
-  const participants = roster?.filter(({ submitted }) => submitted !== false);
+
   const hasOpen = (scopes: ReturnType<typeof evaluationScopes>) =>
     scopes.some(({ sections }) =>
       sections.some(({ questions }) =>
         questions.some(
-          (question) =>
-            openQuestion(question) &&
-            participants?.some(({ answers }) => answers[question.id] !== undefined),
+          (question) => openQuestion(question) && !!summary.openAnswers?.[question.id]?.length,
         ),
       ),
     );
-  const optionSets = new Map<string, { code: string; options: string[] }>();
-  for (const { sections } of scopes) {
-    for (const { questions } of sections) {
-      for (const question of questions) {
-        if (!('options' in question)) continue;
-        const key = JSON.stringify(question.options);
-        if (!optionSets.has(key))
-          optionSets.set(key, { code: 'L' + (optionSets.size + 1), options: question.options });
-      }
-    }
-  }
-  const dates = new Map<string, string>();
-  if (participants) {
-    for (const { sections } of scopes) {
-      for (const { questions } of sections) {
-        for (const question of questions) {
-          if (question.type !== 'date') continue;
-          for (const { answers } of participants) {
-            const answer = answers[question.id];
-            if (typeof answer === 'string' && !dates.has(answer))
-              dates.set(answer, 'F' + String(dates.size + 1).padStart(2, '0'));
-          }
-        }
-      }
-    }
-  }
+
   const conclusions = scopes.flatMap(({ key, name }) => {
     const body = key === 'general' ? report.body : report.scopeBodies?.[key];
     const linked = actions
@@ -363,7 +314,7 @@ function EvaluationReportContent({
                       <td>{stats?.answered ?? '—'}</td>
                       <td>{mean === null ? '—' : number.format(mean)}</td>
                       <td>
-                        {participants?.length && question.type === 'tags'
+                        {summary.openAnswers?.[question.id]?.length
                           ? 'Ver respuestas abiertas'
                           : stats?.distribution
                               .map(({ value, count }) => printable(value) + ' (' + count + ')')
@@ -379,119 +330,20 @@ function EvaluationReportContent({
       ))}
     </>
   );
-  const renderMatrices = (scopes: Scope[]) =>
-    participants && (
-      <>
-        {scopes.map(({ key, name, sections }) => {
-          const rows = sections.flatMap((section) =>
-            section.questions
-              .filter((q) => !openQuestion(q))
-              .map((question) => ({ section, question })),
-          );
-          const applicable = participants.filter(
-            ({ applies }) => !applies || sections.some(({ id }) => applies.has(id)),
-          );
-          if (!rows.length || !applicable.length) return null;
-          const width =
-            participants.length > 999 ? 18 : participants.length > 99 || dates.size > 99 ? 23 : 28;
-          return (
-            <section key={key}>
-              {Array.from({ length: Math.ceil(applicable.length / width) }, (_, index) => {
-                const columns = applicable.slice(index * width, (index + 1) * width);
-                return (
-                  <div key={index} className="evaluation-matrix-scroll">
-                    <table className="evaluation-print-table evaluation-matrix">
-                      <caption>
-                        {name} · {columns[0].code}–{columns.at(-1)?.code}
-                      </caption>
-                      <colgroup>
-                        <col className="evaluation-question-column" />
-                        <col className="evaluation-matrix-count" />
-                        <col className="evaluation-matrix-mean" />
-                        {columns.map(({ code }) => (
-                          <col key={code} />
-                        ))}
-                      </colgroup>
-                      <thead>
-                        <tr>
-                          <th>Pregunta</th>
-                          <th>n</th>
-                          <th>Media</th>
-                          {columns.map(({ code }) => (
-                            <th key={code} scope="col">
-                              {code}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map(({ section, question }, rowIndex) => {
-                          const stats = summary.questions[question.id];
-                          const mean = stats ? evaluationMean(question.type, stats) : null;
-                          return (
-                            <tr key={question.id}>
-                              <th scope="row">
-                                {rowIndex + 1}. {question.label}
-                                {'options' in question &&
-                                  ' · ' + optionSets.get(JSON.stringify(question.options))?.code}
-                              </th>
-                              <td>{stats?.answered ?? '—'}</td>
-                              <td>{mean === null ? '—' : number.format(mean)}</td>
-                              {columns.map(({ code, answers, applies }) => {
-                                const value = answers[question.id];
-                                return (
-                                  <td
-                                    key={code}
-                                    data-answer={
-                                      value === undefined ? undefined : JSON.stringify(value)
-                                    }
-                                    data-question={question.id}
-                                    data-person={code}
-                                  >
-                                    {value !== undefined
-                                      ? question.type === 'date' && typeof value === 'string'
-                                        ? dates.get(value)
-                                        : matrixValue(question, value)
-                                      : applies && !applies.has(section.id)
-                                        ? '×'
-                                        : '—'}
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })}
-            </section>
-          );
-        })}
-      </>
-    );
+
   const renderOpen = (scopes: Scope[]) => (
     <div className="evaluation-print-open">
       {scopes.flatMap(({ sections }) =>
         sections.flatMap(({ questions }) =>
           questions.filter(openQuestion).map((question) => {
-            const entries = participants?.filter(
-              ({ answers }) => answers[question.id] !== undefined,
-            );
+            const entries = summary.openAnswers?.[question.id];
             return (
               !!entries?.length && (
                 <section className="evaluation-print-open-question" key={question.id}>
                   <h4>{question.label}</h4>
-                  {entries.map(({ code, answers }) => (
-                    <p
-                      className="evaluation-document-conclusions"
-                      key={code}
-                      data-question={question.id}
-                      data-person={code}
-                      data-answer={JSON.stringify(answers[question.id])}
-                    >
-                      <strong>{code}</strong> · {printable(answers[question.id])}
+                  {entries.map((value, index) => (
+                    <p className="evaluation-document-conclusions" key={index}>
+                      {printable(value)}
                     </p>
                   ))}
                 </section>
@@ -503,7 +355,10 @@ function EvaluationReportContent({
     </div>
   );
   const general = scopes.filter(({ key }) => key === 'general');
-  const commissionScopes = scopes.filter(({ key }) => key !== 'general');
+  const commissionScopes = scopes.filter(
+    ({ key }) =>
+      key !== 'general' && summary.scopes?.find((scope) => scope.id === key)?.assigned !== 0,
+  );
   return (
     <>
       <h1>{report.title}</h1>
@@ -511,7 +366,7 @@ function EvaluationReportContent({
       <p>
         Versión {report.templateRevision} ·{' '}
         {report.publishedAt && 'Publicada ' + date.format(new Date(report.publishedAt)) + ' · '}
-        Plazo {date.format(new Date(report.dueAt))}
+        Cierre consolidado {date.format(new Date(report.dueAt))}
       </p>
       {cover && (
         <section>
@@ -563,7 +418,7 @@ function EvaluationReportContent({
       )}
       <nav className="evaluation-document-index" aria-label="Índice del informe">
         <a href={'#' + id + '-results'}>Resultados agregados</a>
-        {!!participants?.length && <a href={'#' + id + '-matrix'}>Matrices y equivalencias</a>}
+
         {hasOpen(general) && <a href={'#' + id + '-open'}>Respuestas abiertas</a>}
         {commissionScopes.map(({ key, name }, index) => (
           <a href={'#' + id + '-commission-' + index} key={key}>
@@ -576,47 +431,7 @@ function EvaluationReportContent({
         <h2>Resultados agregados</h2>
         {renderAggregates(general)}
       </section>
-      {!!participants?.length && (
-        <section id={id + '-matrix'}>
-          <h2>Anexo de respuestas identificadas</h2>
-          <p>
-            — Omitida · × No aplicable · A–T remite a la leyenda de opciones de la pregunta. F
-            remite a la equivalencia de fecha.
-          </p>
-          <dl className="evaluation-print-people">
-            {(commissionScopes.length && !general.length ? [] : participants).map(
-              ({ code, name }) => (
-                <div key={code}>
-                  <dt>{code}</dt>
-                  <dd>{name}</dd>
-                </div>
-              ),
-            )}
-          </dl>
-          {!!optionSets.size && (
-            <dl className="evaluation-print-legend">
-              {[...optionSets.values()].map(({ code, options }) => (
-                <div key={code}>
-                  <dt>{code}</dt>
-                  <dd>{options.map((option, i) => optionCode(i) + ' = ' + option).join(' · ')}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
 
-          {!!dates.size && (
-            <dl className="evaluation-print-people evaluation-print-dates">
-              {[...dates].map(([value, code]) => (
-                <div key={code}>
-                  <dt>{code}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </section>
-      )}
-      {general.length > 0 && renderMatrices(general)}
       {hasOpen(general) && (
         <section id={id + '-open'}>
           <h2>Respuestas abiertas</h2>
@@ -626,10 +441,7 @@ function EvaluationReportContent({
       {commissionScopes.map((scope, index) => {
         const { key, name, sections } = scope;
         const live = commissions.find(({ id }) => id === key);
-        const sectionIds = new Set(sections.map(({ id }) => id));
-        const members = roster?.filter(
-          ({ applies }) => applies && [...applies].some((id) => sectionIds.has(id)),
-        );
+
         const stats = summary.scopes?.find(({ id }) => id === key);
         return (
           <section
@@ -655,22 +467,9 @@ function EvaluationReportContent({
                 </div>
                 {group && <EvaluationGroupIdentity group={group} />}
               </div>
-              {!!members?.length && (
-                <div className="evaluation-print-commission-roster">
-                  <h3>Personas asignadas</h3>
-                  <ul aria-label={'Personas asignadas a ' + name}>
-                    {members.map(({ code, name, submitted }) => (
-                      <li key={code}>
-                        {submitted !== false && <strong>{code} · </strong>}
-                        {name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </header>
             {renderAggregates([scope])}
-            {renderMatrices([scope])}
+
             {hasOpen([scope]) && (
               <section>
                 <h3>Respuestas abiertas</h3>

@@ -34,6 +34,9 @@ export function evaluationTemplateRoutes(db: Database) {
       .select({
         id: templates.id,
         title: sql<string>`${templates.structure}->>'title'`,
+        description:sql<string>`${templates.structure}->>'description'`,
+        blocks:sql<number>`jsonb_array_length(${templates.structure}->'sections')`,
+        questions:sql<number>`jsonb_array_length(jsonb_path_query_array(${templates.structure},'$.sections[*].questions[*]'))`,
         revision: templates.revision,
         archived: templates.archived,
       })
